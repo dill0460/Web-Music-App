@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="seed-radio" content="1">
+<title>Seed Radio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seed Radio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>Seed&nbsp;Radio</h1>
+    <button id="btnSettings" class="icon-btn" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="viewHome">
+      <form id="seedForm" autocomplete="off">
+        <label for="seedInput">Start a station from any band or artist</label>
+        <div class="row">
+          <input id="seedInput" type="text" placeholder="e.g. Radiohead" enterkeyhint="go" autocapitalize="words" spellcheck="false">
+          <button type="submit" class="primary" id="seedGo">Start</button>
+        </div>
+      </form>
+      <div id="choices" class="choices" hidden></div>
+      <div id="setupNudge" class="nudge" hidden>
+        <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
+        <button id="nudgeOpen" class="link">Open Settings</button>
+      </div>
+      <h2 id="stationsHeading" hidden>Your stations</h2>
+      <ul id="stationList" class="stations"></ul>
+
+      <h2 id="listsHeading" hidden>Your playlists</h2>
+      <ul id="listList" class="stations lists"></ul>
+
+      <details class="card" id="importBox">
+        <summary>Add a playlist (paste, file, or from Pandora)</summary>
+        <form id="impForm" autocomplete="off">
+          <p class="hint">Paste one song per line, like <code>Radiohead - Creep</code>. Or choose a file (.txt, .csv or .json). Playlists you grab with the Pandora extension appear here by themselves.</p>
+          <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
+          <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
+          <div class="btnrow"><button type="submit" class="primary">Save playlist</button>
+          <label class="filebtn">Choose a file<input id="impFile" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" hidden></label></div>
+        </form>
+      </details>
+
+      <div id="bridgeCard" class="card" hidden>
+        <h3>Pandora, without the ads <small>(computer only)</small></h3>
+        <p id="bridgeInfo" class="hint"></p>
+        <button id="btnBridge" class="primary" disabled>Play my Pandora station here</button>
+      </div>
+    </section>
+
+    <!-- PLAYER -->
+    <section id="viewPlayer" hidden>
+      <button id="btnBack" class="link back">&larr; All stations</button>
+      <div class="playerWrap"><div id="ytPlayer"></div></div>
+
+      <div class="now">
+        <img id="art" alt="" width="72" height="72">
+        <div class="meta">
+          <div id="npTitle" class="title">&nbsp;</div>
+          <div id="npArtist" class="artist">&nbsp;</div>
+          <div id="npStation" class="station"></div>
+        </div>
+      </div>
+
+      <div class="bar"><div id="barFill"></div></div>
+
+      <div class="controls">
+        <button id="btnDown" class="ctl" aria-label="Thumbs down: never play this song again" title="Never play this again">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+        </button>
+        <button id="btnPlay" class="ctl big" aria-label="Play or pause">
+          <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
+        </button>
+        <button id="btnUp" class="ctl" aria-label="Thumbs up: play more like this" title="More like this">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        </button>
+      </div>
+
+      <button id="btnRadio" class="link radiobtn" hidden>Start a radio from this artist</button>
+      <div id="bridgeBar" class="bridgebar" hidden>
+        <p id="bridgeInfo2" class="hint"></p>
+        <label class="chk"><input type="checkbox" id="bridgeFollow" checked><span>Keep in step with Pandora<span class="hint">If you skip ahead in the Pandora tab, jump to that song here too.</span></span></label>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <p id="nextUp" class="nextup"></p>
+
+      <form id="addForm" class="addrow" autocomplete="off">
+        <input id="addInput" type="text" placeholder="Add another artist to this station" spellcheck="false">
+        <button type="submit">Add</button>
+      </form>
+
+      <details id="historyBox">
+        <summary>Recently played</summary>
+        <ol id="history" class="history"></ol>
+      </details>
+    </section>
+  </main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="settings">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head"><h2>Settings</h2><button class="icon-btn" value="close" aria-label="Close">&times;</button></div>
+
+    <h3>YouTube key <small>(needed to find songs)</small></h3>
+    <p class="hint">A free Google key lets this app look songs up on YouTube. Google allows about <b>100 song look-ups per day</b> on a free key; songs you've heard before are remembered and cost nothing. The setup guide (README) shows how to get one.</p>
+    <input id="setYt" type="password" placeholder="Paste your YouTube key here" autocomplete="off" spellcheck="false">
+    <div id="usage" class="hint"></div>
+
+    <h3>Variety</h3>
+    <select id="setVariety">
+      <option value="familiar">Familiar: the artist you typed, often</option>
+      <option value="balanced">Balanced (like Pandora)</option>
+      <option value="adventurous">Adventurous: wander further</option>
+    </select>
+
+    <label class="chk"><input type="checkbox" id="setWake"><span>Keep the screen on while playing<span class="hint">Helps on phones that pause the music when the screen locks.</span></span></label>
+
+    <details>
+      <summary>Advanced</summary>
+      <label class="lbl">Last.fm key (optional, needs Last.fm Pro now)</label>
+      <input id="setLf" type="password" placeholder="Optional" autocomplete="off" spellcheck="false">
+      <label class="lbl">ListenBrainz recipe name (optional, only if "similar artists" stops working)</label>
+      <input id="setAlg" type="text" placeholder="Leave empty" autocomplete="off" spellcheck="false">
+    </details>
+
+    <div class="btnrow">
+      <button type="button" id="btnSave" class="primary">Save</button>
+      <button type="button" id="btnTest">Test connections</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" id="btnCopyLink">Copy phone setup link</button>
+      <button type="button" id="btnClear" class="danger">Clear remembered songs</button>
+    </div>
+    <ul id="diag" class="diag"></ul>
+    <p class="hint">Your keys are stored only on this device, in this browser. The "phone setup link" contains your key, so only send it to yourself.</p>
+  </form>
+</dialog>
+
+<dialog id="exportDlg">
+  <div class="dlg">
+    <div class="dlg-head"><h2>Share playlist</h2><button type="button" id="expClose" class="icon-btn" aria-label="Close">&times;</button></div>
+    <p id="expTitle" class="hint"></p>
+    <div id="expBaseRow" hidden>
+      <label class="lbl" for="expBase">Your phone's Seed Radio address (the web address you use on the phone, e.g. your GitHub address)</label>
+      <input id="expBase" type="text" placeholder="https://yourname.github.io/seed-radio/" spellcheck="false" autocapitalize="off">
+    </div>
+    <div class="btnrow"><button type="button" id="expLink" class="primary">Copy phone link</button><button type="button" id="expJson">Save as file (.json)</button><button type="button" id="expTxt">Save as text (.txt)</button><button type="button" id="expCopy">Copy list</button></div>
+    <p id="expMsg" class="hint" role="status"></p>
+    <p class="hint">iPhone tip: copy the link, open <b>Brave</b>, paste it into the address bar. Tapping a link in Messages opens Safari instead, and Safari does not share Brave's saved data.</p>
+  </div>
+</dialog>
+
+<script src="radio-core.js"></script>
+<script src="playlist-io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
