@@ -14,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem('sr.' + k, JSON.stringify(v)); } catch (e) { console.warn('storage full?', e); } if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
   };
-  const DEFAULTS = { skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
+  const DEFAULTS = { theme: 'dark', skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
   // Back works like a real app: every screen you open adds a browser-history step, so the phone's back button and our Back button agree
@@ -35,7 +35,14 @@
   });
   var artHooks = {}, colSort = (function () { try { return JSON.parse(localStorage.getItem('sr.colSort')) || 'recent'; } catch (e) { return 'recent'; } })();
   let hist = LS.get('hist', {});   // {songKey: {a: artist, t: title, n: plays, l: last played}} for this account        // radio-style layout: which tab the "back" button returns to
-  function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); }
+  const sysDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    const t = settings.theme || 'dark', r = t === 'system' ? (sysDark && sysDark.matches ? 'dark' : 'light') : t;
+    document.documentElement.dataset.theme = r;
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', (settings.skin === 'radio' ? (r === 'light' ? '#ffffff' : '#0a0a0f') : (r === 'light' ? '#fbf7f2' : '#14110f')));
+  }
+  if (sysDark && sysDark.addEventListener) sysDark.addEventListener('change', function () { if ((settings.theme || 'dark') === 'system') applyTheme(); });
+  function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); applyTheme(); }
   applySkin(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
   const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
   const tile = function (name, thumb) { return thumb ? '<span class="tile hasimg"><img class="timg" src="' + esc(thumb) + '" alt="" loading="lazy"></span>' : '<span class="tile" style="--h:' + hue(name) + '"><b class="ico">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</b></span>'; };
@@ -1523,13 +1530,14 @@
   // ------------------------------------------------------------------ settings dialog
   function openSettings() {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
+    $('#setTheme').value = settings.theme || 'dark'; $('#secYt').open = !settings.ytKey;
     $('#setPre').checked = settings.prefetch !== false; $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
     $('#diag').innerHTML = ''; renderUsage();
     $('#settings').showModal();
   }
   function saveSettings() {
     settings.ytKey = $('#setYt').value.trim(); settings.lfKey = $('#setLf').value.trim(); settings.lbAlg = $('#setAlg').value.trim();
-    settings.prefetch = $('#setPre').checked; settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
+    settings.prefetch = $('#setPre').checked; settings.theme = $('#setTheme').value; settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
     LS.set('settings', settings);
     const u = usage(); if (u.out && settings.ytKey) { u.out = false; LS.set('ytUsage', u); }
     toast('Saved.'); renderStations(); renderUsage();
@@ -1605,6 +1613,9 @@
   $('#expClose').addEventListener('click', function () { $('#exportDlg').close(); });
   $('#btnSettings').addEventListener('click', openSettings);
   $('#nudgeOpen').addEventListener('click', openSettings);
+  // theme and layout apply the moment you change them
+  $('#setTheme').addEventListener('change', function (e) { settings.theme = e.target.value; LS.set('settings', settings); applyTheme(); });
+  $('#setSkin').addEventListener('change', function (e) { settings.skin = e.target.value; LS.set('settings', settings); applySkin(); });
   $('#btnSave').addEventListener('click', function () { saveSettings(); $('#settings').close(); });
   $('#btnTest').addEventListener('click', runDiagnostics);
   $('#btnCopyLink').addEventListener('click', copySetupLink);

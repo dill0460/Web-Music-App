@@ -4,6 +4,8 @@
   --r:14px;
 }
 *{box-sizing:border-box}
+html{color-scheme:dark}
+html[data-theme=light]{color-scheme:light;--bg:#fbf7f2;--panel:#ffffff;--panel2:#f1e9df;--line:#dccfc1;--text:#201813;--muted:#6b5e52;--accent:#d97706;--accent-ink:#ffffff;--danger:#c43d2f}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 #app{max-width:680px;margin:0 auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
@@ -20,7 +22,7 @@ button.danger{color:var(--danger)}
 button.link{background:none;border:0;padding:4px 0;color:var(--accent);text-decoration:underline}
 .icon-btn{background:none;border:0;padding:8px;color:var(--muted);font-size:1.6rem;line-height:1}
 .icon-btn:hover{color:var(--text)}
-input[type=text],input[type=password],input[type=email],select{color-scheme:dark;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+input[type=text],input[type=password],input[type=email],select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 label{display:block;margin-bottom:8px;color:var(--muted)}
 .row{display:flex;gap:8px}.row input{flex:1}
@@ -213,5 +215,28 @@ body.skin-radio[data-tab=search] #dcMix,body.skin-radio[data-tab=collection] #dc
 .chip{flex:0 0 auto;border-radius:999px;padding:9px 15px;background:var(--panel2);white-space:nowrap;font-size:.95rem}
 .chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 .crumb{margin:4px 0}
+/* light theme touches */
+html[data-theme=light] body.skin-radio{--bg:#ffffff;--panel:#f4f5f8;--panel2:#e8eaf0;--line:#d8dbe4;--text:#101218;--muted:#5f6573;--accent:#3668ff;--accent-ink:#ffffff}
+html[data-theme=light] .ok{color:#2e7d32}
+html[data-theme=light] #toast{background:#fffffff2;color:#101218;box-shadow:0 4px 18px #0003}
+html[data-theme=light] .back.link{box-shadow:0 2px 8px #0002}
+html[data-theme=light] dialog::backdrop{background:#0006}
+html[data-theme=light] .nudge{background:#d977060f}
+/* settings: tidy sections */
+.sec{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--panel)}
+.sec>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;gap:2px;color:var(--text)}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary b{font-size:1.05rem}
+.sec>summary small{color:var(--muted);font-size:.8rem}
+.sec>summary::after{content:"\203A";position:absolute;right:16px;top:14px;font-size:1.4rem;color:var(--muted);transition:transform .15s}
+.sec{position:relative}
+.sec[open]>summary::after{transform:rotate(90deg)}
+.sec[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:4px 16px 14px}
+.secbody .lbl{margin-top:14px}
+.secbody input,.secbody select{margin-top:8px}
+.dlg-foot{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);margin-top:12px}
+.dlg-foot button{flex:1;padding:13px 16px}
+.dlg-foot .plain{background:var(--panel2)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
