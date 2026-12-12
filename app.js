@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 58, silentEl = null;
+  var APP_VER = 59, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1502,22 +1502,25 @@
       const hit = await findApple(t);
       if (!hit) { toast('I could not find the album for this song.'); return; }
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(hit.collectionId) + '&entity=song', { timeout: 10000 });
-      const tracks = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return (x.trackNumber || 0) - (y.trackNumber || 0); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      const tracks = albumTracks(j);
       if (!tracks.length) { toast('I could not load that album.'); return; }
-      const at = tracks.findIndex(function (x) { return C.norm(x.title) === C.norm(hit.trackName); });
-      await openList({ id: 'tmp_' + Date.now(), name: hit.collectionName, source: 'Album', tracks: tracks }, false, Math.max(0, at));
+      openPlaylistPage({ id: 'tmp_' + hit.collectionId, name: hit.collectionName, source: 'Album by ' + hit.artistName, tracks: tracks });   // opens the song list; the music keeps playing
     } catch (e) { toast('Could not reach the album right now.'); }
   }
   $('#btnAlbum').addEventListener('click', goToAlbum);
   $('#btnBand').addEventListener('click', function () { if (!current) { toast('Play a song first.'); return; } artistStack = []; openArtist(current.artist); });
 
+  // an Apple album lookup -> its songs in album order (disc 1 first, then disc 2...)
+  function albumTracks(j) {
+    return (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return ((x.discNumber || 1) - (y.discNumber || 1)) || ((x.trackNumber || 0) - (y.trackNumber || 0)); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+  }
   async function playAlbum(a) {
     toast('Opening “' + a.name + '”…');
     try {
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(a.cid) + '&entity=song', { timeout: 10000 });
-      const tracks = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return (x.trackNumber || 0) - (y.trackNumber || 0); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      const tracks = albumTracks(j);
       if (!tracks.length) { toast('I could not load that album.'); return; }
-      await openList({ id: 'tmp_' + Date.now(), name: a.name, source: 'Album', tracks: tracks }, false);
+      openPlaylistPage({ id: 'tmp_' + a.cid, name: a.name, source: 'Album by ' + (a.artist || tracks[0].artist), tracks: tracks });   // the song list, in album order; tap one to play from there
     } catch (e) { toast('Could not load that album right now.'); }
   }
   function onSearchInput() {
