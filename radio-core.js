@@ -199,7 +199,7 @@
   // Which already-played artist should we look up "more like this" for next? (the radio drifts that way)
   function pickExpansionCandidate(st, rng) {
     rng = rng || Math.random;
-    const c = Object.values(st.artists).filter(function (a) { return a.plays > 0 && !a.expanded && a.weight > 0.05 && !a.banned; });
+    const c = Object.values(st.artists).filter(function (a) { return a.plays > 0 && !a.expanded && a.weight > 0.05 && !a.banned && (a.seed || a.ups > 0); });   // grow only from the starting artists (or ones you thumbed up), so stations don't drift
     return weighted(c, function (a) { return a.weight * (1 + a.ups * 2); }, rng);
   }
 
