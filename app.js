@@ -719,16 +719,6 @@
     if (!quiet) toast('Saved “' + name + '” (' + tracks.length + ' songs).');
     return ex;
   }
-  function renderLists() {
-    $('#listsHeading').hidden = lists.length === 0;
-    $('#listList').innerHTML = lists.map(function (l) {
-      return '<li><button class="go" data-pl="' + esc(l.id) + '">' + tile(l.name) + '<b>' + esc(l.name) + '</b><small>' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
-        '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
-        '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
-        '<button class="mini" data-share="' + esc(l.id) + '" title="Send to phone / save as file">Share</button>' +
-        '<button class="del" data-dellist="' + esc(l.id) + '" aria-label="Delete playlist">&times;</button></li>';
-    }).join('');
-  }
 
   async function openList(l, shuffle) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
