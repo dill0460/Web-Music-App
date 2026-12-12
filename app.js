@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 62, silentEl = null;
+  var APP_VER = 63, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1601,8 +1601,8 @@
   }
   var artistIdNow = null, discog = [], discogId = null, discogFilter = 'all';
   function renderDiscog() {
-    const F = [['all', 'All'], ['album', 'Albums'], ['live', 'Live'], ['small', 'Singles & EPs']];
     const cnt = function (k) { return k === 'all' ? discog.length : discog.filter(function (x) { return x.kindOf === k; }).length; };
+    const F = [['all', 'All'], ['album', 'Albums'], ['live', 'Live'], ['small', 'Singles & EPs'], ['comp', 'Best of & compilations'], ['deluxe', 'Deluxe & remasters']].filter(function (f) { return f[0] === 'all' || cnt(f[0]); });   // only groups this artist has
     $('#brChips').innerHTML = '<div class="chiprow">' + F.map(function (f) { return '<button class="chip' + (discogFilter === f[0] ? ' on' : '') + '" data-act="chip" data-ck="disc" data-f="' + f[0] + '">' + f[1] + ' (' + cnt(f[0]) + ')</button>'; }).join('') + '</div>';
     const rows = discog.filter(function (x) { return discogFilter === 'all' || x.kindOf === discogFilter; });
     $('#brSub').textContent = rows.length ? rows.length + ' releases. Tap one to see its songs.' : 'Nothing in this group.';
@@ -1620,7 +1620,7 @@
       const seen = {};
       discog = (j.results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName && !seen[x.collectionId] && (seen[x.collectionId] = 1); })
         .sort(function (x, y) { return String(y.releaseDate).localeCompare(String(x.releaseDate)); })
-        .map(function (x) { const n = x.collectionName; x.kindOf = /\blive\b/i.test(n) ? 'live' : (/ - (single|ep)$/i.test(n) || (x.trackCount || 0) <= 3) ? 'small' : 'album'; return x; });
+        .map(function (x) { const n = x.collectionName; x.kindOf = /\blive\b/i.test(n) ? 'live' : (/ - (single|ep)$/i.test(n) || (x.trackCount || 0) <= 3) ? 'small' : /greatest hits|best of|anthology|collection|essential|very best|\bhits\b|rarities/i.test(n) ? 'comp' : /remaster|deluxe|expanded|anniversary|edition|reissue/i.test(n) ? 'deluxe' : 'album'; return x; });
       discogId = id; discogFilter = 'all'; if (browseKey !== 'disc' + id) return;
       renderDiscog();
     } catch (e) { $('#brSub').textContent = 'Could not load the releases right now. Try again in a moment.'; }
