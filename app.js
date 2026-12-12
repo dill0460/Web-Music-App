@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 51, silentEl = null;
+  var APP_VER = 52, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -498,7 +498,12 @@
   function evLog(msg) { try { var a = JSON.parse(localStorage.getItem('sr.evlog') || '[]'); a.push(new Date().toTimeString().slice(0, 8) + '.' + String(Date.now() % 1000).padStart(3, '0') + ' ' + msg); localStorage.setItem('sr.evlog', JSON.stringify(a.slice(-40))); } catch (e) { /* ignore */ } }
   document.addEventListener('visibilitychange', function () { evLog('page ' + document.visibilityState); });
   window.addEventListener('pageshow', function () { evLog('pageshow'); });
+  // iPhone briefly pauses the YouTube frame as the page returns to the screen; restart it at once (only if the pause lands within 0.8 s of the return, so a real pause is never overridden)
+  var visAt = 0, pausedAt = 0, wasPlaying = false;
+  function quickResume() { if (wasPlaying && Math.abs(visAt - pausedAt) < 800 && player && playerState === YT_STATE.PAUSED) { wasPlaying = false; userPaused = false; evLog('quick resume'); try { player.playVideo(); } catch (e) { /* ignore */ } } }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { visAt = Date.now(); quickResume(); } });
   function onPlayerState(e) {
+    if (e.data === YT_STATE.PAUSED) { wasPlaying = playerState === YT_STATE.PLAYING; pausedAt = Date.now(); setTimeout(quickResume, 0); }
     playerState = e.data; evLog('YouTube state ' + e.data + ({ '-1': ' unstarted', 0: ' ended', 1: ' playing', 2: ' paused', 3: ' buffering', 5: ' cued' }[e.data] || ''));
     if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
     try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED) { silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
