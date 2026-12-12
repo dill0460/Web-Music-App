@@ -944,14 +944,18 @@
     const gm = [];
     if (g) gm.push({ kind: 'genre', name: g[0], sub: 'Genre station · top songs', gid: g[1] });
     if (mi >= 0) gm.push({ kind: 'mood', name: MOODS[mi].n, sub: 'Mood station', i: mi });
-    let songs = [], artists = [], albums = [];
+    let songs = [], artists = [], albums = [], failed = false;
+    const tryGet = async function (url) { try { return await getJson(url, { timeout: 10000 }); } catch (e) { await sleep(1200); return getJson(url, { timeout: 10000 }); } };   // one retry: Apple's search is rate-limited
     try {
       const u = ITUNES + '?term=' + enc(q) + '&media=music&limit=';
-      const r = await Promise.all([getJson(u + '10&entity=song', { timeout: 10000 }), getJson(u + '5&entity=musicArtist', { timeout: 10000 }), getJson(u + '5&entity=album', { timeout: 10000 })]);
-      songs = (r[0].results || []).filter(function (x) { return x.trackName && x.artistName; }).map(function (x) { return { kind: 'song', title: x.trackName, artist: x.artistName, name: x.trackName, sub: x.artistName, extra: 'Song — ' + fmtDur(x.trackTimeMillis), explicit: x.trackExplicitness === 'explicit', art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      const r = await Promise.all([tryGet(u + '40&entity=song'), tryGet(u + '5&entity=musicArtist').catch(function () { return { results: [] }; })]);
+      const rows = r[0].results || [];
+      songs = rows.filter(function (x) { return x.trackName && x.artistName; }).slice(0, 12).map(function (x) { return { kind: 'song', title: x.trackName, artist: x.artistName, name: x.trackName, sub: x.artistName, extra: 'Song — ' + fmtDur(x.trackTimeMillis), explicit: x.trackExplicitness === 'explicit', art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
       artists = (r[1].results || []).filter(function (x) { return x.artistName; }).map(function (x) { return { kind: 'artist', name: x.artistName, id: x.artistId, sub: 'Artist', extra: x.primaryGenreName || '' }; });
-      albums = (r[2].results || []).filter(function (x) { return x.collectionName && x.collectionId; }).map(function (x) { return { kind: 'album', name: x.collectionName, sub: x.artistName, extra: 'Album — ' + x.trackCount + ' songs', explicit: x.collectionExplicitness === 'explicit', cid: x.collectionId, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
-    } catch (e) { if (my === searchSeq) searchData = null; }
+      if (!artists.length) { const seenN = {}; rows.forEach(function (x) { if (x.artistName && x.artistId && !seenN[x.artistName]) { seenN[x.artistName] = 1; artists.push({ kind: 'artist', name: x.artistName, id: x.artistId, sub: 'Artist', extra: x.primaryGenreName || '' }); } }); }
+      albums = rows.filter(function (x) { return x.collectionName && x.collectionId; }).map(function (x) { return { kind: 'album', name: x.collectionName, sub: x.artistName, extra: 'Album — ' + x.trackCount + ' songs', explicit: x.collectionExplicitness === 'explicit', cid: x.collectionId, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+    } catch (e) { failed = true; }
+    if (failed) { if (my === searchSeq) { searchData = null; renderSearch(); } return; }
     const uniq = function (arr, key) { const seen = {}; return arr.filter(function (x) { const k = key(x).toLowerCase(); return seen[k] ? false : (seen[k] = 1); }); };
     artists = uniq(artists, function (x) { return x.name; }); songs = uniq(songs, function (x) { return x.name + '|' + x.artist; }); albums = uniq(albums, function (x) { return x.name + '|' + x.artist; });
     if (my !== searchSeq) return;      // they kept typing: drop this answer
@@ -982,7 +986,7 @@
   function onSearchInput() {
     clearTimeout(searchTimer); const q = $('#seedInput').value.trim();
     if (q.length < 2) { searchSeq++; searchData = null; $('#choices').hidden = true; return; }
-    searchTimer = setTimeout(function () { searchFor(q); }, 450);
+    searchTimer = setTimeout(function () { searchFor(q); }, 650);
   }
   async function playSong(t) {
     toast('Starting “' + t.title + '”…');
