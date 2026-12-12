@@ -156,5 +156,21 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .srow span{min-width:0;flex:1;text-align:left}.srow b,.srow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sbox{flex:1;position:relative;min-width:0}.sbox input{padding-right:42px}
 .sclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border-radius:50%;background:var(--panel2);border:0;color:var(--muted);font-size:1.2rem;line-height:1}
+/* ---------- Home like a radio app: picks grid, category cards, graphics ---------- */
+.dtile,.tile{position:relative;overflow:hidden}
+.dtile::before,.tile::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.11) 0 2px,transparent 2px 11px)}
+.dtile::after,.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.2),transparent 45%)}
+.ico{position:relative;z-index:1;display:grid;place-items:center;width:58%;aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.3);font-style:normal;font-weight:800;font-size:1.9rem;line-height:1}
+.picktitle{font-size:1.5rem;color:var(--text);text-transform:none;letter-spacing:0;text-align:center;margin:18px 0 14px}
+.pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}
+.pick{flex:none;width:100%}
+.pick b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.cat{flex:0 0 190px;height:92px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:1.1rem;text-align:left;padding:14px;background:linear-gradient(135deg,hsl(var(--h) 55% 38%),hsl(calc(var(--h) + 35) 60% 28%));position:relative;overflow:hidden}
+.cat::before{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.18) 0 2px,transparent 2px 9px)}
+body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
+body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #importBox,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
+body.skin-radio[data-tab=search] #discover>div:not(#dcCats){display:none}
+body.skin-radio[data-tab=collection][data-filter=all] .stations{display:flex;overflow-x:auto;gap:14px;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+body.skin-radio[data-tab=collection][data-filter=all] .stations li{flex:0 0 150px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
