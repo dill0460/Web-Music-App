@@ -46,6 +46,17 @@
   function setStatus(msg, isErr) { const s = $('#status'); s.textContent = msg || ''; s.classList.toggle('err', !!isErr); }
 
   // ------------------------------------------------------------------ network
+  // JSONP: loads the answer through a <script> tag. Some phones' browsers refuse the normal request to Apple ("Load failed"), but allow this.
+  function jsonp(url, ms) {
+    return new Promise(function (resolve, reject) {
+      const cb = '__sr' + Math.random().toString(36).slice(2), s = document.createElement('script');
+      const done = function () { clearTimeout(t); delete window[cb]; s.remove(); };
+      const t = setTimeout(function () { done(); reject(new Error('timed out')); }, ms || 10000);
+      window[cb] = function (d) { done(); resolve(d); };
+      s.onerror = function () { done(); reject(new Error('blocked')); };
+      s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + cb; document.head.appendChild(s);
+    });
+  }
   async function getJson(url, opt) {
     opt = opt || {};
     const ctl = new AbortController(); const timer = setTimeout(function () { ctl.abort(); }, opt.timeout || 10000);
@@ -53,6 +64,9 @@
       const r = await fetch(url, { signal: ctl.signal });
       if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; try { e.body = await r.json(); } catch (x) { /* no body */ } throw e; }
       return await r.json();
+    } catch (e) {
+      if (!e.status && url.indexOf('https://itunes.apple.com/') === 0) return jsonp(url, opt.timeout);   // network-level failure only
+      throw e;
     } finally { clearTimeout(timer); }
   }
 
