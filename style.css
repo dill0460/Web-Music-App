@@ -154,5 +154,7 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .srow{display:flex;align-items:center;gap:12px;padding:8px 10px}
 .srow img{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
 .srow span{min-width:0;flex:1;text-align:left}.srow b,.srow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbox{flex:1;position:relative;min-width:0}.sbox input{padding-right:42px}
+.sclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border-radius:50%;background:var(--panel2);border:0;color:var(--muted);font-size:1.2rem;line-height:1}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

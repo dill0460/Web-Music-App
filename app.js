@@ -985,6 +985,7 @@
   }
   function onSearchInput() {
     clearTimeout(searchTimer); const q = $('#seedInput').value.trim();
+    $('#seedClear').hidden = !$('#seedInput').value;
     if (q.length < 2) { searchSeq++; searchData = null; $('#choices').hidden = true; return; }
     searchTimer = setTimeout(function () { searchFor(q); }, 650);
   }
@@ -1037,6 +1038,7 @@
     else if (r.kind === 'mylist') { const l = lists.find(function (x) { return x.id === r.id; }); if (l) openList(l, false); }
   });
   $('#seedInput').addEventListener('input', onSearchInput);
+  $('#seedClear').addEventListener('click', function () { const i = $('#seedInput'); i.value = ''; onSearchInput(); i.focus(); });
   $('#brMake').addEventListener('click', function () { makePlaylistFor($('#brTitle').textContent); });
 
 

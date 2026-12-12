@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <div id="app">
@@ -30,7 +30,7 @@
       <form id="seedForm" autocomplete="off">
         <label for="seedInput">Search for a song, artist, genre or mood</label>
         <div class="row">
-          <input id="seedInput" type="text" placeholder="e.g. Free Phish, Radiohead, chill" enterkeyhint="go" autocapitalize="words" spellcheck="false">
+          <div class="sbox"><input id="seedInput" type="text" placeholder="e.g. Free Phish, Radiohead, chill" enterkeyhint="go" autocapitalize="words" spellcheck="false"><button type="button" id="seedClear" class="sclear" aria-label="Clear search" hidden>&times;</button></div>
           <button type="submit" class="primary" id="seedGo">Search</button>
         </div>
       </form>
@@ -225,10 +225,10 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=19"></script>
-<script src="playlist-io.js?v=19"></script>
-<script src="sync-config.js?v=19"></script>
-<script src="sync.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="radio-core.js?v=20"></script>
+<script src="playlist-io.js?v=20"></script>
+<script src="sync-config.js?v=20"></script>
+<script src="sync.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
