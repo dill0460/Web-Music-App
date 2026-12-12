@@ -123,7 +123,9 @@
   function addSimilar(st, parentKey, list, parentWeight) {
     let added = 0;
     const pw = parentWeight == null ? 1 : parentWeight;
-    for (const it of list || []) {
+    // only the closest 20: the tail of the similar-artists list drifts (e.g. Jane's Addiction for Phish)
+    const top = (list || []).slice().sort(function (a, b) { return (Number(b.match) || 0) - (Number(a.match) || 0); }).slice(0, 20);
+    for (const it of top) {
       const k = norm(it.name);
       if (!k || st.artists[k]) continue;
       if (Object.keys(st.artists).length >= MAX_ARTISTS) break;
