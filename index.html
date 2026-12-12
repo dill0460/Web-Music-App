@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 <div id="app">
@@ -71,16 +71,18 @@
 
     <!-- BROWSE (genre / mood page) -->
     <section id="viewBrowse" hidden>
-      <button id="btnBrowseBack" class="link back">&larr; Back</button>
+      <button id="btnBrowseBack" class="link back">Back</button>
       <h2 id="brTitle" class="brtitle"></h2>
       <p id="brSub" class="hint"></p>
+      <div id="brCrumb" class="hint crumb"></div>
+      <div id="brChips" class="chiprows"></div>
       <div class="btnrow"><button id="brStart" class="primary"></button><button id="brMake">Make a playlist</button></div>
       <div id="brGrid" class="dgrid"></div>
     </section>
 
     <!-- ARTIST PAGE -->
     <section id="viewArtist" hidden>
-      <button id="btnArtistBack" class="link back">&larr; Back</button>
+      <button id="btnArtistBack" class="link back">Back</button>
       <div class="ahead"><img id="arArt" alt=""><div><h2 id="arName" class="brtitle"></h2><p id="arGenre" class="hint"></p></div></div>
       <div class="btnrow"><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button><button id="arSend" hidden>Send artist</button></div>
       <div id="arLatestBox"><h2>Latest release</h2><div id="arLatest" class="slist"></div></div>
@@ -91,7 +93,7 @@
 
     <!-- PLAYER -->
     <section id="viewPlayer" hidden>
-      <button id="btnBack" class="link back">&larr; All stations</button>
+      <button id="btnBack" class="link back">Back</button>
       <div class="playerWrap"><div id="ytPlayer"></div></div>
 
       <div class="now">
@@ -245,11 +247,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=38"></script>
-<script src="playlist-io.js?v=38"></script>
-<script src="sync-config.js?v=38"></script>
-<script src="sync.js?v=38"></script>
-<script src="partner.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="radio-core.js?v=39"></script>
+<script src="playlist-io.js?v=39"></script>
+<script src="sync-config.js?v=39"></script>
+<script src="sync.js?v=39"></script>
+<script src="partner.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
