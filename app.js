@@ -929,24 +929,57 @@
     if (i < 0 && n.length >= 4) i = MOODS.findIndex(function (m) { return m.n.toLowerCase().indexOf(n) === 0; });
     return i;
   }
-  let searchHits = [];
-  async function runSearch(q) {
-    const box = $('#choices'); box.hidden = false; box.dataset.q = q; box.innerHTML = '<small>Searching…</small>';
-    const g = matchGenre(q), mi = matchMood(q);
-    let songs = [], artists = [];
+  // Pandora-style search: results appear as you type, with tabs (All / Artists / Songs / Albums / Stations)
+  const SEARCH_TABS = [['all', 'All'], ['artist', 'Artists'], ['song', 'Songs'], ['album', 'Albums'], ['station', 'Stations']];
+  let searchTab = 'all', searchData = null, searchSeq = 0, searchTimer = null;
+  const fmtDur = function (ms) { const t = Math.round((ms || 0) / 1000); return t ? Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : ''; };
+  async function searchFor(q) {
+    const my = ++searchSeq, box = $('#choices'); box.hidden = false; box.dataset.q = q;
+    if (!searchData || searchData.q !== q) box.innerHTML = '<small>Searching…</small>';
+    const g = matchGenre(q), mi = matchMood(q), n = q.toLowerCase();
+    const mine = [];
+    stations.forEach(function (s) { if (s.name.toLowerCase().indexOf(n) >= 0) mine.push({ kind: 'mystation', name: s.name, sub: 'Your station', id: s.id }); });
+    lists.forEach(function (l) { if (l.name.toLowerCase().indexOf(n) >= 0) mine.push({ kind: 'mylist', name: l.name, sub: 'Your playlist · ' + l.tracks.length + ' songs', id: l.id }); });
+    const gm = [];
+    if (g) gm.push({ kind: 'genre', name: g[0], sub: 'Genre station · top songs', gid: g[1] });
+    if (mi >= 0) gm.push({ kind: 'mood', name: MOODS[mi].n, sub: 'Mood station', i: mi });
+    let songs = [], artists = [], albums = [];
     try {
-      const r = await Promise.all([getJson(ITUNES + '?term=' + enc(q) + '&media=music&entity=song&limit=8', { timeout: 10000 }), getJson(ITUNES + '?term=' + enc(q) + '&media=music&entity=musicArtist&limit=3', { timeout: 10000 })]);
-      songs = (r[0].results || []).filter(function (x) { return x.trackName && x.artistName; }).map(function (x) { return { title: x.trackName, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
-      artists = (r[1].results || []).map(function (x) { return x.artistName; }).filter(Boolean);
-    } catch (e) { /* offline or busy: still offer the playlist option */ }
-    searchHits = songs;
-    let h = '';
-    if (g) h += '<button class="srow" data-gm="genre" data-gid="' + g[1] + '" data-name="' + esc(g[0]) + '"><span><b>' + esc(g[0]) + '</b><small>Genre · top songs, radio, playlist</small></span></button>';
-    if (mi >= 0) h += '<button class="srow" data-gm="mood" data-i="' + mi + '"><span><b>' + esc(MOODS[mi].n) + '</b><small>Mood · radio, playlist</small></span></button>';
-    if (songs.length) h += '<h2>Songs</h2>' + songs.map(function (t, i) { return '<button class="srow" data-song="' + i + '">' + (t.art ? '<img src="' + esc(t.art) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></span></button>'; }).join('');
-    if (artists.length) h += '<h2>Artists</h2>' + artists.map(function (a) { return '<button class="srow" data-artist="' + esc(a) + '"><span><b>' + esc(a) + '</b><small>Start radio</small></span></button>'; }).join('');
-    h += '<h2>Playlist</h2><button class="srow" data-make="1"><span><b>Make a playlist for “' + esc(q) + '”</b><small>Songs picked for this genre, mood or artist</small></span></button>';
-    box.innerHTML = h;
+      const u = ITUNES + '?term=' + enc(q) + '&media=music&limit=';
+      const r = await Promise.all([getJson(u + '10&entity=song', { timeout: 10000 }), getJson(u + '5&entity=musicArtist', { timeout: 10000 }), getJson(u + '5&entity=album', { timeout: 10000 })]);
+      songs = (r[0].results || []).filter(function (x) { return x.trackName && x.artistName; }).map(function (x) { return { kind: 'song', title: x.trackName, artist: x.artistName, name: x.trackName, sub: x.artistName, extra: 'Song — ' + fmtDur(x.trackTimeMillis), explicit: x.trackExplicitness === 'explicit', art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      artists = (r[1].results || []).filter(function (x) { return x.artistName; }).map(function (x) { return { kind: 'artist', name: x.artistName, sub: 'Artist', extra: x.primaryGenreName || '' }; });
+      albums = (r[2].results || []).filter(function (x) { return x.collectionName && x.collectionId; }).map(function (x) { return { kind: 'album', name: x.collectionName, sub: x.artistName, extra: 'Album — ' + x.trackCount + ' songs', explicit: x.collectionExplicitness === 'explicit', cid: x.collectionId, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+    } catch (e) { if (my === searchSeq) searchData = null; }
+    if (my !== searchSeq) return;      // they kept typing: drop this answer
+    const stationRows = gm.concat(mine, artists.slice(0, 3).map(function (a) { return { kind: 'artistradio', name: a.name + ' Radio', sub: 'Station', artist: a.name }; }));
+    searchData = { q: q, artist: artists, song: songs, album: albums, station: stationRows, all: gm.concat(artists.slice(0, 2), songs.slice(0, 4), albums.slice(0, 2), mine.slice(0, 2)) };
+    renderSearch();
+  }
+  function renderSearch() {
+    const box = $('#choices'), d = searchData; if (!d) { box.innerHTML = '<small>Search is busy right now. Try again in a moment.</small>'; return; }
+    const rows = d[searchTab] || [];
+    const tabs = '<div class="stabs">' + SEARCH_TABS.map(function (t) { return '<button type="button" data-tab2="' + t[0] + '"' + (t[0] === searchTab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
+    const list = rows.map(function (r, i) {
+      const face = r.art ? '<img src="' + esc(r.art) + '" alt="" loading="lazy">' : dface(r.name);
+      return '<button class="srow" data-i="' + i + '">' + face + '<span><b>' + esc(r.name) + '</b>' + (r.kind === 'song' ? '<small>' + esc(r.sub) + '</small><small>' + esc(r.extra) + '</small>' : '<small>' + esc(r.sub) + '</small>' + (r.extra && r.kind !== 'artist' ? '<small>' + esc(r.extra) + '</small>' : '')) + '</span>' + (r.explicit ? '<em class="expl">E</em>' : '') + '<i class="pl">&#9654;</i></button>';
+    }).join('');
+    const make = '<button type="button" class="srow make" data-make="1"><span><b>Make a playlist for “' + esc(d.q) + '”</b><small>Songs picked for this genre, mood or artist</small></span><i class="pl">+</i></button>';
+    box.innerHTML = tabs + (list || '<small>Nothing found in this tab.</small>') + ((searchTab === 'all' || searchTab === 'station') ? make : '');
+  }
+  async function playAlbum(a) {
+    toast('Opening “' + a.name + '”…');
+    try {
+      const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(a.cid) + '&entity=song', { timeout: 10000 });
+      const tracks = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return (x.trackNumber || 0) - (y.trackNumber || 0); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      if (!tracks.length) { toast('I could not load that album.'); return; }
+      await openList({ id: 'tmp_' + Date.now(), name: a.name, source: 'Album', tracks: tracks }, false);
+    } catch (e) { toast('Could not load that album right now.'); }
+  }
+  function onSearchInput() {
+    clearTimeout(searchTimer); const q = $('#seedInput').value.trim();
+    if (q.length < 2) { searchSeq++; searchData = null; $('#choices').hidden = true; return; }
+    searchTimer = setTimeout(function () { searchFor(q); }, 450);
   }
   async function playSong(t) {
     toast('Starting “' + t.title + '”…');
@@ -981,13 +1014,21 @@
     if (l) { toast('Made “' + l.name + '” (' + l.tracks.length + ' songs). It is saved in My Collection.', 6000); await openList(l, false); }
   }
   $('#choices').addEventListener('click', function (e) {
-    const b = e.target.closest('button'), box = $('#choices'); if (!b) return;
-    if (b.dataset.song !== undefined) { box.hidden = true; playSong(searchHits[Number(b.dataset.song)]); }
-    else if (b.dataset.artist) { box.hidden = true; startArtist(b.dataset.artist); }
-    else if (b.dataset.gm === 'genre') { box.hidden = true; openGenre(b.dataset.gid, b.dataset.name); }
-    else if (b.dataset.gm === 'mood') { box.hidden = true; openMood(Number(b.dataset.i)); }
-    else if (b.dataset.make) { box.hidden = true; makePlaylistFor(box.dataset.q); }
+    const box = $('#choices'), tb = e.target.closest('[data-tab2]');
+    if (tb) { searchTab = tb.dataset.tab2; renderSearch(); return; }
+    const b = e.target.closest('button.srow'); if (!b || !searchData) return;
+    if (b.dataset.make) { box.hidden = true; makePlaylistFor(box.dataset.q); return; }
+    const r = (searchData[searchTab] || [])[Number(b.dataset.i)]; if (!r) return;
+    box.hidden = true;
+    if (r.kind === 'song') playSong(r);
+    else if (r.kind === 'artist' || r.kind === 'artistradio') startArtist(r.kind === 'artist' ? r.name : r.artist, '');
+    else if (r.kind === 'album') playAlbum(r);
+    else if (r.kind === 'genre') openGenre(r.gid, r.name);
+    else if (r.kind === 'mood') openMood(r.i);
+    else if (r.kind === 'mystation') { const s = stations.find(function (x) { return x.id === r.id; }); if (s) openStation(s); }
+    else if (r.kind === 'mylist') { const l = lists.find(function (x) { return x.id === r.id; }); if (l) openList(l, false); }
   });
+  $('#seedInput').addEventListener('input', onSearchInput);
   $('#brMake').addEventListener('click', function () { makePlaylistFor($('#brTitle').textContent); });
 
   $('#discover').addEventListener('click', discoverClick); $('#brGrid').addEventListener('click', discoverClick);
@@ -1036,8 +1077,8 @@
 
   // ------------------------------------------------------------------ wiring
   $('#seedForm').addEventListener('submit', function (e) {
-    e.preventDefault(); const q = $('#seedInput').value.trim(); if (!q) return;
-    runSearch(q);
+    e.preventDefault(); clearTimeout(searchTimer); const q = $('#seedInput').value.trim(); if (!q) return;
+    searchFor(q);
   });
   $('#addForm').addEventListener('submit', function (e) {
     e.preventDefault(); const q = $('#addInput').value.trim(); if (!q) return; $('#addInput').value = '';
