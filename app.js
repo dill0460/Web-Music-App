@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 66, silentEl = null;
+  var APP_VER = 67, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -962,7 +962,7 @@
     { n: 'Feel Good', a: ['Pharrell Williams', 'Earth, Wind & Fire', 'Bruno Mars', 'Stevie Wonder'] },
     { n: 'Romance', a: ['Marvin Gaye', 'Sade', 'Al Green', 'John Legend'] },
     { n: 'Heartbreak', a: ['Adele', 'Radiohead', 'Elliott Smith', 'Lana Del Rey'] },
-    { n: 'Jam Band', a: ['Phish', 'Grateful Dead', 'Widespread Panic', 'Umphrey’s McGee'] },
+    { n: 'Jam Band', a: ['Phish', 'Grateful Dead', 'Widespread Panic', 'Umphrey’s McGee'], pool: ['moe.', 'The String Cheese Incident', 'Trey Anastasio', 'Gov’t Mule', 'Railroad Earth', 'Yonder Mountain String Band', 'Keller Williams', 'Medeski Martin & Wood', 'Blues Traveler', 'Leftover Salmon', 'Jerry Garcia Band', 'Dark Star Orchestra', 'The Disco Biscuits', 'Little Feat', 'The Allman Brothers Band', 'Tedeschi Trucks Band', 'Lotus', 'Goose', 'Billy Strings', 'STS9', 'Béla Fleck and the Flecktones', 'Joe Russo’s Almost Dead'] },
     { n: '90s Throwback', a: ['Nirvana', 'Oasis', 'Red Hot Chili Peppers', 'Pearl Jam'] },
     { n: 'Acoustic Coffeehouse', a: ['Jack Johnson', 'Iron & Wine', 'Jason Mraz', 'Damien Rice'] },
     { n: 'Summer', a: ['The Beach Boys', 'Sublime', 'Vampire Weekend', 'Jimmy Buffett'] }
@@ -1233,13 +1233,21 @@
     } catch (e) { toast('The artist directory is busy. Try again in a moment.'); }
   }
   async function startMood(m) {
-    if (!m.songs) return startSeeded(m.n, m.a);
+    if (!m.songs) return startSeeded(m.n, m.a, m.pool);
     toast('Building your ' + m.n + ' mix…', 5000);
     const l = upsertList({ name: m.n + ' Mix', source: 'Made for you', tracks: m.songs }, true);
     if (l) await openList(l, false);
   }
-  async function startSeeded(title, names) {
+  async function startSeeded(title, names, pool) {
     toast('Starting ' + title + ' Radio…', 6000);
+    if (pool) {   // a hand-picked list: these artists only, no growing into "similar" ones
+      const s = C.newStation({ name: names[0] });
+      names.slice(1).forEach(function (n) { C.addSeed(s, { name: n }); });
+      C.addSimilar(s, C.norm(names[0]), pool.map(function (n) { return { name: n, match: 0.7 }; }), 1);
+      Object.values(s.artists).forEach(function (a) { a.expanded = true; });
+      s.name = title + ' Radio'; stations.unshift(s); LS.set('stations', stations);
+      return openStation(s);
+    }
     const found = [];
     for (const n of names) {
       try { const m = await artistToMb(n); if (m) found.push(m); } catch (e) { if (!found.length) { toast('The artist directory is busy. Try again in a moment.'); return; } break; }
