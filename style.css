@@ -68,7 +68,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 body:has(dialog[open]){overflow:hidden}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--panel) inset;-webkit-text-fill-color:var(--text)}
 dialog::backdrop{background:#000a}
-.dlg{padding:0 20px 20px;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.dlg{padding:0 20px 0;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:0 0 4px}
 .dlg-head h2{margin:14px 0 4px;color:var(--text);text-transform:none;letter-spacing:0;font-size:1.25rem}
 .hint{color:var(--muted);font-size:.85rem;margin:6px 0}
