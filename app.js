@@ -951,6 +951,8 @@
       artists = (r[1].results || []).filter(function (x) { return x.artistName; }).map(function (x) { return { kind: 'artist', name: x.artistName, sub: 'Artist', extra: x.primaryGenreName || '' }; });
       albums = (r[2].results || []).filter(function (x) { return x.collectionName && x.collectionId; }).map(function (x) { return { kind: 'album', name: x.collectionName, sub: x.artistName, extra: 'Album — ' + x.trackCount + ' songs', explicit: x.collectionExplicitness === 'explicit', cid: x.collectionId, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
     } catch (e) { if (my === searchSeq) searchData = null; }
+    const uniq = function (arr, key) { const seen = {}; return arr.filter(function (x) { const k = key(x).toLowerCase(); return seen[k] ? false : (seen[k] = 1); }); };
+    artists = uniq(artists, function (x) { return x.name; }); songs = uniq(songs, function (x) { return x.name + '|' + x.artist; }); albums = uniq(albums, function (x) { return x.name + '|' + x.artist; });
     if (my !== searchSeq) return;      // they kept typing: drop this answer
     const stationRows = gm.concat(mine, artists.slice(0, 3).map(function (a) { return { kind: 'artistradio', name: a.name + ' Radio', sub: 'Station', artist: a.name }; }));
     searchData = { q: q, artist: artists, song: songs, album: albums, station: stationRows, all: gm.concat(artists.slice(0, 2), songs.slice(0, 4), albums.slice(0, 2), mine.slice(0, 2)) };

@@ -134,8 +134,9 @@ body.skin-radio #seedForm,body.skin-radio #choices,body.skin-radio #setupNudge{o
 body.skin-radio #discover{order:-2}
 body.skin-radio[data-tab=collection] #discover{display:none}
 .choices h2{margin:14px 0 4px}
-.stabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 4px}
+.stabs{scrollbar-width:none;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 4px}
 .stabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:.82rem;white-space:nowrap;width:auto}
+.stabs::-webkit-scrollbar{display:none}
 .stabs button.on{color:var(--text);border-bottom-color:var(--text)}
 .choices .srow{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px}
 .choices{gap:0}
