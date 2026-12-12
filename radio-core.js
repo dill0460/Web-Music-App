@@ -55,12 +55,18 @@
     'live', 'parody', 'slowed', 'reverb', 'sped up', 'nightcore', 'mashup', 'full album', 'compilation',
     'greatest hits', 'playlist', 'hour', 'hours', 'lofi', 'piano version', 'guitar lesson', 'chords'];
 
+  // "Flower In A Hurricane [From GTAVI: Original Score]" -> "flower in a hurricane" (drop bracketed bits and " - suffix")
+  function coreTitle(t) { return norm(String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\s+-\s+.*$/, ' ')); }
+  // "Justice, Tame Impala, SZA & King Gizzard" -> each artist on its own, so any one of them matching the video counts
+  function artistParts(a) { return String(a || '').split(/\s*(?:,|&|\band\b|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b)\s*/i).map(norm).filter(function (x) { return x.length > 1; }); }
+
   function scoreCandidate(c, want) {
     const t = norm(c.title), ch = norm(c.channel);
-    const a = norm(want.artist), w = norm(cleanTitle(want.title)), wFull = norm(want.title);
+    const a = norm(want.artist), w = norm(cleanTitle(want.title)), wFull = norm(want.title), core = coreTitle(want.title);
     let s = 0;
-    if (w && (' ' + t + ' ').includes(' ' + w + ' ')) s += 4;
-    if (a && ((' ' + t + ' ').includes(' ' + a + ' ') || ch.includes(a))) s += 3;
+    const has = function (x) { return x && (' ' + t + ' ').includes(' ' + x + ' '); };
+    if (has(w) || (core && has(core))) s += 4;
+    if (a && (has(a) || ch.includes(a) || artistParts(want.artist).some(function (p) { return has(p) || ch.includes(p); }))) s += 3;
     if (/ topic$/.test(ch) || /vevo$/.test(ch.replace(/ /g, ''))) s += 2;
     if (/\bofficial\b/.test(t)) s += 1;
     for (const bw of BAD_WORDS) {

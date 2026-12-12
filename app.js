@@ -1046,7 +1046,8 @@
   }
   async function playSong(t) {
     toast('Starting “' + t.title + '”…');
-    let m = null; try { m = await artistToMb(t.artist); } catch (e) { /* artist directory busy: just play the song */ }
+    const lead = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0] || t.artist;   // collaborations: the first artist leads the radio
+    let m = null; try { m = await artistToMb(lead); } catch (e) { /* artist directory busy: just play the song */ }
     if (m) { const s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; stations.unshift(s); LS.set('stations', stations); await openStation(s, t); }
     else await openList({ id: 'tmp_' + Date.now(), name: t.title, source: 'Search', tracks: [t] }, false);
   }
