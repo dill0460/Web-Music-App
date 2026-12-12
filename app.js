@@ -17,11 +17,12 @@
   const DEFAULTS = { skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
+  var artHooks = {}, colSort = (function () { try { return JSON.parse(localStorage.getItem('sr.colSort')) || 'recent'; } catch (e) { return 'recent'; } })();
   let hist = LS.get('hist', {});   // {songKey: {a: artist, t: title, n: plays, l: last played}} for this account        // radio-style layout: which tab the "back" button returns to
   function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); }
   applySkin(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
   const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
-  const tile = function (name) { return '<span class="tile" style="--h:' + hue(name) + '"><b class="ico">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</b></span>'; };
+  const tile = function (name, thumb) { return thumb ? '<span class="tile hasimg"><img class="timg" src="' + esc(thumb) + '" alt="" loading="lazy"></span>' : '<span class="tile" style="--h:' + hue(name) + '"><b class="ico">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</b></span>'; };
 
   // "phone setup link": #setup=<base64 json>. Import then wipe it from the address bar.
   (function importSetupLink() {
@@ -605,11 +606,26 @@
     const ul = $('#stationList');
     $('#stationsHeading').hidden = stations.length === 0;
     $('#setupNudge').hidden = !!settings.ytKey;
-    ul.innerHTML = stations.map(function (s) {
-      const seeds = Object.values(s.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; }).join(', ');
-      return '<li><button class="go" data-id="' + esc(s.id) + '">' + tile(s.name) + '<b>' + esc(s.name) + '</b><small>' + esc(seeds) + ' · ' + s.played.length + ' songs played</small></button>' +
+    const sorted = stations.slice().sort(colSort === 'az' ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0); });
+    ul.innerHTML = sorted.map(function (s) {
+      const names = Object.values(s.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; }), seed = names[0] || s.name;
+      return '<li><button class="go" data-id="' + esc(s.id) + '" data-art-for="' + esc(seed) + '">' + tile(s.name, artHooks.thumb && artHooks.thumb(seed)) + '<b>' + esc(s.name) + '</b><small>Station · ' + esc(names.join(', ')) + '</small></button>' +
         '<button class="del" data-del="' + esc(s.id) + '" aria-label="Delete station">&times;</button></li>';
     }).join('');
+    if (artHooks.lazy) artHooks.lazy(ul);
+  }
+  function renderLists() {
+    $('#listsHeading').hidden = lists.length === 0;
+    const sorted = lists.slice().sort(colSort === 'az' ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return (b.lastPlayed || b.added || 0) - (a.lastPlayed || a.added || 0); });
+    $('#listList').innerHTML = sorted.map(function (l) {
+      const first = (l.tracks[0] || {}).artist || l.name;
+      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
+        '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
+        '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
+        '<button class="mini" data-share="' + esc(l.id) + '" title="Send to phone / save as file">Share</button>' +
+        '<button class="del" data-dellist="' + esc(l.id) + '" aria-label="Delete playlist">&times;</button></li>';
+    }).join('');
+    if (artHooks.lazy) artHooks.lazy($('#listList'));
   }
 
   // switching to something new: forget the old queue, stop old look-ups from landing, tell the extension
@@ -625,7 +641,7 @@
   }
 
   async function openStation(s, first) {
-    resetPlayback({ kind: 'station' }); st = s;
+    resetPlayback({ kind: 'station' }); st = s; s.lastPlayed = Date.now(); saveStations();
     showPlayer(); $('#npTitle').textContent = 'Tuning in…'; $('#npArtist').textContent = ''; $('#npStation').textContent = st.name;
     $('#art').removeAttribute('src'); $('#nextUp').textContent = ''; $('#history').innerHTML = '';
     setStatus('Starting ' + st.name + '…');
@@ -715,6 +731,7 @@
   }
 
   async function openList(l, shuffle) {
+    if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
     const order = shuffle ? shuffled(l.tracks.length) : l.tracks.map(function (_, i) { return i; });
     resetPlayback({ kind: 'list', list: l, shuffle: !!shuffle, order: order, pos: 0, loop: !!shuffle });
     showPlayer(); $('#npTitle').textContent = 'Getting ready…'; $('#npArtist').textContent = ''; $('#npStation').textContent = l.name;
@@ -919,12 +936,14 @@
         } catch (e) { await sleep(5000); continue; }
         await sleep(1300);
       }
-      const f = el.querySelector('.dtile'); if (url && f) f.outerHTML = '<img class="dimg" src="' + esc(url) + '" alt="" loading="lazy">';
+      const f = el.querySelector('.dtile, .tile');
+      if (url && f) f.outerHTML = f.classList.contains('tile') ? '<span class="tile hasimg"><img class="timg" src="' + esc(url) + '" alt="" loading="lazy"></span>' : '<img class="dimg" src="' + esc(url) + '" alt="" loading="lazy">';
     }
     artBusy = false;
   }
   const artSeen = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { artSeen.unobserve(e.target); artQueue.push(e.target); artPump(); } }); }, { rootMargin: '250px' }) : null;
-  function lazyArt(root) { if (artSeen) root.querySelectorAll('[data-art-for]').forEach(function (el) { if (el.querySelector('.dtile')) artSeen.observe(el); }); }
+  function lazyArt(root) { if (artSeen) root.querySelectorAll('[data-art-for]').forEach(function (el) { if (el.querySelector('.dtile, .tile:not(.hasimg)')) artSeen.observe(el); }); }
+  artHooks.thumb = thumbForArtist; artHooks.lazy = lazyArt;
 
   const pickBtn = function (attrs, label, o) {
     o = o || {}; const img = o.thumb || '';
@@ -1227,7 +1246,7 @@
   $('#discover').addEventListener('click', discoverClick); $('#brGrid').addEventListener('click', discoverClick);
   $('#brStart').addEventListener('click', function () { if (browseStart) browseStart(); });
   $('#btnBrowseBack').addEventListener('click', showHome);
-  renderDiscover();
+  renderDiscover(); renderStations(); renderLists();   // again now that the artwork helpers exist
 
 
   // ------------------------------------------------------------------ night top-up: spend leftover look-ups on songs you will likely play
@@ -1369,8 +1388,12 @@
   $('#btnCopyLink').addEventListener('click', copySetupLink);
   $('#btnClear').addEventListener('click', function () { Object.keys(ytCache).forEach(function (k) { delete ytCache[k]; }); Object.keys(trackCache).forEach(function (k) { delete trackCache[k]; }); LS.del('ytc'); LS.del('tracks'); LS.del('badIds'); toast('Cleared.'); });
   $('#btnNext').addEventListener('click', skip);
+  $('#colSort').value = colSort;
+  $('#colSort').addEventListener('change', function (e) { colSort = e.target.value; localStorage.setItem('sr.colSort', JSON.stringify(colSort)); renderStations(); renderLists(); });
+  $('#btnCreate').addEventListener('click', function () { setTab('search'); });
+  $('#btnShuffleSt').addEventListener('click', function () { if (!stations.length) { toast('You do not have any stations yet. Tap Create Station.'); return; } openStation(stations[Math.floor(Math.random() * stations.length)]); });
   $('#tabs').addEventListener('click', function (e) { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
-  $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
+  $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#colLabel').textContent = ({ all: 'Recent', stations: 'Stations', lists: 'Playlists' })[b.dataset.f] || 'Recent'; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
   $('#miniOpen').addEventListener('click', function () { setTab('now'); });
   $('#miniPlay').addEventListener('click', playPause); $('#miniNext').addEventListener('click', skip);
   $('#btnPrev').addEventListener('click', prev);

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="app">
@@ -39,7 +39,10 @@
         <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
         <button id="nudgeOpen" class="link">Open Settings</button>
       </div>
+      <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">Create Station</button></div>
       <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button></div>
+      <div id="colBar" class="colbar"><span id="colLabel">RECENT</span><select id="colSort" aria-label="Sort"><option value="recent">Recent</option><option value="az">A&ndash;Z</option></select></div>
+      <button id="btnShuffleSt" class="shufrow" type="button"><b>&#8645;</b> Shuffle Stations</button>
       <h2 id="stationsHeading" hidden>Your stations</h2>
       <ul id="stationList" class="stations"></ul>
 
@@ -231,10 +234,10 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=31"></script>
-<script src="playlist-io.js?v=31"></script>
-<script src="sync-config.js?v=31"></script>
-<script src="sync.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="radio-core.js?v=32"></script>
+<script src="playlist-io.js?v=32"></script>
+<script src="sync-config.js?v=32"></script>
+<script src="sync.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
