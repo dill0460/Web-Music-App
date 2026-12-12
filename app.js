@@ -379,7 +379,7 @@
     playerState = e.data;
     if (e.data === YT_STATE.PLAYING) {
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
-    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); }
+    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (document.hidden && !userPaused) setTimeout(function () { if (!userPaused && player) try { player.playVideo(); } catch (x) { /* ignore */ } }, 250); }   // phone paused us in the background: ask to keep going
     else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
   }
 
@@ -458,8 +458,8 @@
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: modeName() || 'Seed Radio', artwork: t.art ? [{ src: t.art, sizes: '300x300', type: 'image/jpeg' }] : [] });
-      navigator.mediaSession.setActionHandler('play', function () { player && player.playVideo(); });
-      navigator.mediaSession.setActionHandler('pause', function () { player && player.pauseVideo(); });
+      navigator.mediaSession.setActionHandler('play', function () { userPaused = false; player && player.playVideo(); });
+      navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
     } catch (e) { /* not supported */ }
@@ -471,7 +471,11 @@
     if (!settings.wakeLock || !('wakeLock' in navigator) || wake) return;
     try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', function () { wake = null; }); } catch (e) { wake = null; }
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && playerState === YT_STATE.PLAYING) requestWake(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (playerState === YT_STATE.PLAYING) requestWake();
+    else if (current && !userPaused && playerState === YT_STATE.PAUSED && player) try { player.playVideo(); } catch (x) { /* ignore */ }   // back from the home screen: carry on
+  });
 
   setInterval(function () {
     if (!player || !playerReady || playerState !== YT_STATE.PLAYING) return;
