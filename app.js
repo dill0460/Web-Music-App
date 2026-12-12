@@ -870,6 +870,22 @@
     { n: 'Acoustic Coffeehouse', a: ['Jack Johnson', 'Iron & Wine', 'Jason Mraz', 'Damien Rice'] },
     { n: 'Summer', a: ['The Beach Boys', 'Sublime', 'Vampire Weekend', 'Jimmy Buffett'] }
   ];
+  const songMood = function (n, lines) {
+    const songs = lines.map(function (l) { const i = l.indexOf(' - '); return { artist: l.slice(0, i), title: l.slice(i + 3) }; });
+    const a = []; songs.forEach(function (t) { if (a.indexOf(t.artist) < 0) a.push(t.artist); });
+    return { n: n, a: a.slice(0, 4), songs: songs };
+  };
+  MOODS.push(
+    { n: 'Morning', a: ['Jack Johnson', 'Norah Jones', 'Vance Joy', 'Colbie Caillat'] },
+    { n: 'Late Night', a: ['The Weeknd', 'Frank Ocean', 'Massive Attack', 'Portishead'] },
+    { n: 'Dinner Party', a: ['Diana Krall', 'Michael Bublé', 'Stan Getz', 'Nina Simone'] },
+    songMood('Holiday', ['Mariah Carey - All I Want for Christmas Is You', 'Wham! - Last Christmas', 'Brenda Lee - Rockin\' Around the Christmas Tree', 'Bing Crosby - White Christmas', 'Andy Williams - It\'s the Most Wonderful Time of the Year', 'Nat King Cole - The Christmas Song', 'Bobby Helms - Jingle Bell Rock', 'Frank Sinatra - Have Yourself a Merry Little Christmas', 'Burl Ives - A Holly Jolly Christmas', 'Dean Martin - Let It Snow! Let It Snow! Let It Snow!', 'John Lennon - Happy Xmas (War Is Over)', 'Elvis Presley - Blue Christmas', 'The Pogues - Fairytale of New York', 'Trans-Siberian Orchestra - Carol of the Bells', 'Darlene Love - Christmas (Baby Please Come Home)', 'Band Aid - Do They Know It\'s Christmas?', 'Jackson 5 - I Saw Mommy Kissing Santa Claus', 'José Feliciano - Feliz Navidad', 'Vince Guaraldi Trio - Christmas Time Is Here', 'Michael Bublé - It\'s Beginning to Look a Lot Like Christmas']),
+    songMood('Halloween', ['Michael Jackson - Thriller', 'Ray Parker Jr. - Ghostbusters', 'Bobby "Boris" Pickett - Monster Mash', 'Ramones - Pet Sematary', 'Misfits - Halloween', 'Rockwell - Somebody\'s Watching Me', 'Blue Öyster Cult - (Don\'t Fear) The Reaper', 'Screamin\' Jay Hawkins - I Put a Spell on You', 'Creedence Clearwater Revival - Bad Moon Rising', 'Black Sabbath - Black Sabbath', 'Rob Zombie - Dragula', 'Siouxsie and the Banshees - Spellbound', 'Type O Negative - Black No. 1']),
+    songMood('Valentine\'s', ['Marvin Gaye - Let\'s Get It On', 'Etta James - At Last', 'Al Green - Let\'s Stay Together', 'Stevie Wonder - Isn\'t She Lovely', 'Whitney Houston - I Will Always Love You', 'Sade - By Your Side', 'Ed Sheeran - Thinking Out Loud', 'John Legend - All of Me', 'Beyoncé - Crazy in Love', 'Elvis Presley - Can\'t Help Falling in Love', 'The Beatles - Something', 'Barry White - Can\'t Get Enough of Your Love, Babe', 'Otis Redding - These Arms of Mine']),
+    songMood('St. Patrick\'s Day', ['Dropkick Murphys - I\'m Shipping Up to Boston', 'Flogging Molly - Drunken Lullabies', 'The Pogues - Streams of Whiskey', 'The Dubliners - Whiskey in the Jar', 'Thin Lizzy - Whiskey in the Jar', 'U2 - Where the Streets Have No Name', 'Van Morrison - Brown Eyed Girl', 'The Cranberries - Zombie', 'The Chieftains - Women of Ireland']),
+    songMood('Fourth of July', ['Bruce Springsteen - Born in the U.S.A.', 'Creedence Clearwater Revival - Fortunate Son', 'Lee Greenwood - God Bless the U.S.A.', 'Neil Diamond - America', 'The Beach Boys - Surfin\' U.S.A.', 'Lynyrd Skynyrd - Sweet Home Alabama', 'John Mellencamp - Pink Houses', 'Katy Perry - Firework', 'Ray Charles - America the Beautiful', 'Toby Keith - Courtesy of the Red, White and Blue']),
+    songMood('New Year\'s Eve', ['Prince - 1999', 'Kool & The Gang - Celebration', 'Lady Gaga - Just Dance', 'Daft Punk - One More Time', 'Jay-Z - Empire State of Mind', 'Journey - Don\'t Stop Believin\'', 'Queen - Don\'t Stop Me Now', 'Robyn - Dancing on My Own', 'ABBA - Dancing Queen', 'Calvin Harris - Feel So Close', 'Whitney Houston - I Wanna Dance with Somebody'])
+  );
   const dcGet = function (k, ttl) { const v = LS.get('dc_' + k, null); return v && Date.now() - v.t < ttl ? v.d : null; };
   const dcSet = function (k, d) { LS.set('dc_' + k, { t: Date.now(), d: d }); };
   const dface = function (name, icon) { return '<span class="dtile" style="--h:' + hue(name) + '"><b class="ico">' + (icon || esc((String(name).trim()[0] || '♪').toUpperCase())) + '</b></span>'; };
@@ -910,7 +926,7 @@
   }
 
   const GENRE_ICON = { 'Rock': '🎸', 'Pop': '🎤', 'Hip-Hop/Rap': '🎧', 'Country': '🤠', 'Alternative': '⚡', 'R&B/Soul': '💜', 'Electronic': '🎛️', 'Dance': '🪩', 'Jazz': '🎺', 'Blues': '🎹', 'Metal': '🤘', 'Classical': '🎻', 'Latin': '💃', 'Reggae': '🌴', 'Singer/Songwriter': '🪕', 'Soundtrack': '🎬', 'Christian & Gospel': '🙏' };
-  const MOOD_ICON = { 'Chill': '🌊', 'Focus': '🎯', 'Workout': '💪', 'Party': '🎉', 'Road Trip': '🚗', 'Sleep': '🌙', 'Feel Good': '☀️', 'Romance': '❤️', 'Heartbreak': '💔', 'Jam Band': '🌀', '90s Throwback': '📼', 'Acoustic Coffeehouse': '☕', 'Summer': '🏖️' };
+  const MOOD_ICON = { 'Chill': '🌊', 'Focus': '🎯', 'Workout': '💪', 'Party': '🎉', 'Road Trip': '🚗', 'Sleep': '🌙', 'Feel Good': '☀️', 'Romance': '❤️', 'Heartbreak': '💔', 'Jam Band': '🌀', '90s Throwback': '📼', 'Acoustic Coffeehouse': '☕', 'Summer': '🏖️', 'Morning': '🌅', 'Late Night': '🌃', 'Dinner Party': '🍷', 'Holiday': '🎄', 'Halloween': '🎃', 'Valentine\'s': '💘', 'St. Patrick\'s Day': '☘️', 'Fourth of July': '🎆', 'New Year\'s Eve': '🥂' };
   // free artwork: a song we already looked up has a YouTube thumbnail; otherwise Apple's search gives a cover, loaded only when the card scrolls into view
   const ytThumb = function (id) { return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : ''; };
   const thumbForArtist = function (name) { const p = C.norm(name) + '|'; const k = Object.keys(ytCache).find(function (x) { return x.indexOf(p) === 0; }); return k ? ytThumb(ytCache[k].id) : ''; };
@@ -937,16 +953,69 @@
 
   const pickBtn = function (attrs, label, o) {
     o = o || {}; const img = o.thumb || '';
-    return '<button class="tb pick" ' + attrs + (o.artFor ? ' data-art-for="' + esc(o.artFor) + '"' : '') + '>' + (img ? '<img class="dimg" src="' + esc(img) + '" alt="" loading="lazy">' : dface(label, o.icon)) + '<b>' + esc(label) + '</b></button>';
+    return '<button class="tb pick" ' + attrs + (o.artFor ? ' data-art-for="' + esc(o.artFor) + '"' : '') + '>' + (img ? '<img class="dimg" src="' + esc(img) + '" alt="" loading="lazy">' : dface(label, o.icon)) + '<b>' + esc(label) + '</b>' + (o.why ? '<small>' + esc(o.why) + '</small>' : '') + '</button>';
   };
   const dayN = function () { return Math.floor(Date.now() / 864e5); };
-  function renderPicks(artistNames) {
+  const moodIdx = function (n) { return MOODS.findIndex(function (m) { return m.n === n; }); };
+
+  // What fits right now? Each entry: [mood, reason, weight]. Holidays win, then time of day, weekday and season.
+  function contextMoods(d) {
+    d = d || new Date();
+    const mo = d.getMonth() + 1, day = d.getDate(), dow = d.getDay(), h = d.getHours(), out = [];
+    const inWin = function (m1, d1, m2, d2) { const a = m1 * 100 + d1, b = m2 * 100 + d2, x = mo * 100 + day; return a <= b ? (x >= a && x <= b) : (x >= a || x <= b); };
+    if (inWin(12, 1, 12, 26)) out.push(['Holiday', 'Holiday season', 10]);
+    if (inWin(10, 15, 10, 31)) out.push(['Halloween', 'Halloween is coming', 10]);
+    if (inWin(2, 1, 2, 14)) out.push(['Valentine\'s', 'Valentine\'s Day', 10]);
+    if (inWin(3, 10, 3, 17)) out.push(['St. Patrick\'s Day', 'St. Patrick\'s Day', 10]);
+    if (inWin(6, 28, 7, 4)) out.push(['Fourth of July', 'Fourth of July', 10]);
+    if (inWin(12, 27, 1, 1)) out.push(['New Year\'s Eve', 'New Year\'s Eve', 10]);
+    if (h >= 5 && h < 10) out.push(['Morning', 'Good morning', 6]);
+    else if (h >= 10 && h < 16) out.push([dow === 0 || dow === 6 ? 'Road Trip' : 'Focus', dow === 0 || dow === 6 ? 'Weekend afternoon' : 'Workday focus', 5]);
+    else if (h >= 16 && h < 21) out.push([dow === 5 || dow === 6 ? 'Party' : 'Dinner Party', dow === 5 || dow === 6 ? (dow === 5 ? 'Friday night' : 'Saturday night') : 'Evening wind-down', 6]);
+    else out.push([h >= 21 ? 'Late Night' : 'Sleep', 'Late night', 5]);
+    if (dow === 1) out.push(['Workout', 'Monday motivation', 4]);
+    if (dow === 5) out.push(['Party', 'It\'s Friday', 5]);
+    if (dow === 0) out.push(['Acoustic Coffeehouse', 'Lazy Sunday', 4]);
+    if (mo >= 6 && mo <= 8) out.push(['Summer', 'Summer vibes', 3]);
+    else if (mo >= 9 && mo <= 11) out.push(['Acoustic Coffeehouse', 'Cozy autumn', 3]);
+    else if (mo === 12 || mo <= 2) out.push(['Chill', 'Winter evenings', 3]);
+    else out.push(['Feel Good', 'Spring energy', 3]);
+    return out;
+  }
+  // How much you play each artist, with recent plays counting more (half-life two weeks)
+  function affinity() {
+    const aff = {}, now = Date.now();
+    Object.keys(hist).forEach(function (k) { const h = hist[k], key = C.norm(h.a); (aff[key] = aff[key] || { name: h.a, w: 0 }).w += (h.n || 1) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)); });
+    stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { const key = C.norm(a.name); (aff[key] = aff[key] || { name: a.name, w: 0 }).w += 1.5; }); });
+    return aff;
+  }
+  function renderPicks(groups) {
     const have = {}; stations.forEach(function (s) { have[C.norm(s.name.replace(/ Radio$/, ''))] = 1; });
-    const tiles = [];
-    artistNames.filter(function (n) { return !have[C.norm(n)]; }).slice(0, 3).forEach(function (n) { tiles.push(pickBtn('data-act="radio" data-name="' + esc(n) + '"', n + ' Radio', { artFor: n, thumb: thumbForArtist(n) })); });
-    for (let i = 0; tiles.length < 6; i++) { const m = MOODS[(dayN() * 3 + i) % MOODS.length]; tiles.push(pickBtn('data-act="moodgo" data-i="' + MOODS.indexOf(m) + '"', m.n + ' Radio', { icon: MOOD_ICON[m.n] })); }
+    const taken = {}, tiles = [], aff = affinity(), seed = dayN() * 24 + Math.floor(new Date().getHours() / 6);   // changes through the day, steady in between
+    // 1) artists like the ones you play (up to 3, spread over your top artists)
+    let guard = 0;
+    while (tiles.length < 3 && guard++ < 30) {
+      let added = false;
+      groups.forEach(function (g) {
+        if (tiles.length >= 3) return;
+        const cands = g.names.filter(function (n) { return !have[C.norm(n)] && !taken[C.norm(n)]; });
+        if (!cands.length) return;
+        const n = cands[(seed + tiles.length) % cands.length]; taken[C.norm(n)] = 1; added = true;
+        tiles.push({ attrs: 'data-act="radio" data-name="' + esc(n) + '"', label: n + ' Radio', o: { artFor: n, thumb: thumbForArtist(n), why: 'Because you play ' + g.from } });
+      });
+      if (!added) break;
+    }
+    // 2) what fits right now (holiday, time of day, weekday, season), nudged toward moods that match your taste
+    const likes = {}; Object.keys(aff).forEach(function (k) { likes[k] = aff[k].w; }); groups.forEach(function (g) { g.names.forEach(function (n) { likes[C.norm(n)] = (likes[C.norm(n)] || 0) + 0.5; }); });
+    const taste = function (m) { return m.a.reduce(function (t, n) { return t + (likes[C.norm(n)] ? 1 : 0); }, 0); };
+    const used = {};
+    contextMoods().map(function (c) { const i = moodIdx(c[0]); return { i: i, why: c[1], score: c[2] + (i >= 0 ? taste(MOODS[i]) * 2 : 0) }; }).filter(function (c) { return c.i >= 0; })
+      .sort(function (a, b) { return b.score - a.score; }).forEach(function (c) { if (tiles.length >= 5 || used[c.i]) return; used[c.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + c.i + '"', label: MOODS[c.i].n + (MOODS[c.i].songs ? ' Mix' : ' Radio'), o: { icon: MOOD_ICON[MOODS[c.i].n], why: c.why } }); });
+    // 3) fill the rest with moods your taste points to (the best match first), then a daily rotation to keep it fresh
+    MOODS.map(function (m, i) { return { i: i, t: taste(m) }; }).filter(function (x) { return x.t > 0 && !used[x.i] && !MOODS[x.i].songs; }).sort(function (a, b) { return b.t - a.t; }).forEach(function (x) { if (tiles.length < 6) { used[x.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x.i + '"', label: MOODS[x.i].n + ' Radio', o: { icon: MOOD_ICON[MOODS[x.i].n], why: 'Matches your taste' } }); } });
+    for (let i = 0; tiles.length < 6 && i < 40; i++) { const x = (seed * 3 + i) % MOODS.length; if (used[x] || MOODS[x].songs) continue; used[x] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x + '"', label: MOODS[x].n + ' Radio', o: { icon: MOOD_ICON[MOODS[x].n], why: 'Something different' } }); }
     const day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    $('#dcPicks').innerHTML = '<h2 class="picktitle">The latest ' + day + ' picks</h2><div class="pickgrid">' + tiles.join('') + '</div>'; lazyArt($('#dcPicks'));
+    $('#dcPicks').innerHTML = '<h2 class="picktitle">The latest ' + day + ' picks</h2><div class="pickgrid">' + tiles.slice(0, 6).map(function (t) { return pickBtn(t.attrs, t.label, t.o); }).join('') + '</div>'; lazyArt($('#dcPicks'));
   }
 
   let discoverGen = 0;
@@ -965,14 +1034,14 @@
     $('#dcCats').innerHTML = '<h2>Browse by category</h2><div class="rowscroll">' + cats.map(function (c) { return '<button class="cat" data-act="cat" data-c="' + c[0] + '" style="--h:' + c[2] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
     $('#dcGenres').innerHTML = rowHtml('Browse genres', GENRES.map(function (g) { return tileBtn('data-act="genre" data-gid="' + g[1] + '" data-name="' + esc(g[0]) + '"', g[0], 'Top songs', '', { icon: GENRE_ICON[g[0]] }); }).join(''));
     $('#dcMoods').innerHTML = rowHtml('Moods & activities', MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio', '', { icon: MOOD_ICON[m.n] }); }).join(''));
-    const picks = [];
+    const groups = [];
     try {
       const seeds = topArtists();
       for (const a of seeds) {
         const sims = await similarFor(a); if (gen !== discoverGen) return;
-        sims.forEach(function (x) { if (picks.indexOf(x.name) < 0) picks.push(x.name); });
+        groups.push({ from: a.name, names: sims.map(function (x) { return x.name; }) });
         $('#dcMade').insertAdjacentHTML('beforeend', rowHtml('Because you listen to ' + a.name, sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '" data-mbid="' + esc(x.mbid) + '"', x.name, 'Artist', '', { artFor: x.name, thumb: thumbForArtist(x.name) }); }).join(''))); lazyArt($('#dcMade'));
-        renderPicks(picks);
+        renderPicks(groups);
       }
     } catch (e) { console.warn('suggestions', e); }
     try {
@@ -988,6 +1057,12 @@
       if (!m) { toast('I could not find “' + name + '” in the artist directory.'); return; }
       await startNewStation(m);
     } catch (e) { toast('The artist directory is busy. Try again in a moment.'); }
+  }
+  async function startMood(m) {
+    if (!m.songs) return startSeeded(m.n, m.a);
+    toast('Building your ' + m.n + ' mix…', 5000);
+    const l = upsertList({ name: m.n + ' Mix', source: 'Made for you', tracks: m.songs }, true);
+    if (l) await openList(l, false);
   }
   async function startSeeded(title, names) {
     toast('Starting ' + title + ' Radio…', 6000);
@@ -1023,7 +1098,7 @@
   function openMood(i) {
     const m = MOODS[i]; showBrowse(m.n, 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + m.n + ' Radio');
     $('#brGrid').innerHTML = m.a.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist'); }).join('');
-    browseStart = function () { startSeeded(m.n, m.a); };
+    browseStart = function () { startMood(m); };
   }
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1033,7 +1108,7 @@
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
-    else if (act === 'moodgo') { const m = MOODS[Number(b.dataset.i)]; startSeeded(m.n, m.a); }
+    else if (act === 'moodgo') startMood(MOODS[Number(b.dataset.i)]);
     else if (act === 'mystation') { const st0 = stations.find(function (x) { return x.id === b.dataset.id; }); if (st0) openStation(st0); }
     else if (act === 'cat') openCat(b.dataset.c);
   }
@@ -1143,7 +1218,7 @@
     try {
       const g = matchGenre(q), mi = matchMood(q);
       if (g) { title = g[0]; tracks = (await loadChart(g[1], 60)).map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; }); }
-      else if (mi >= 0) { title = MOODS[mi].n; tracks = await songsFromArtists(MOODS[mi].a, 12); }
+      else if (mi >= 0) { title = MOODS[mi].n; tracks = MOODS[mi].songs ? MOODS[mi].songs.slice() : await songsFromArtists(MOODS[mi].a, 12); }
       else {
         const tag = q.toLowerCase(), j = await mbGet('/artist?query=' + enc('tag:"' + tag + '"') + '&limit=25');
         const names = (j.artists || []).filter(function (a) { return a.name !== 'Various Artists'; }).map(function (a) { return { n: a.name, c: ((a.tags || []).find(function (t) { return t.name === tag; }) || {}).count || 0, s: a.score || 0 }; })

@@ -168,6 +168,7 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}
 .pick{flex:none;width:100%}
 .pick b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.pick small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font-size:.72rem;line-height:1.2;margin-top:2px}
 .cat{flex:0 0 190px;height:92px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:1.1rem;text-align:left;padding:14px;background:linear-gradient(135deg,hsl(var(--h) 55% 38%),hsl(calc(var(--h) + 35) 60% 28%));position:relative;overflow:hidden}
 .cat::before{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.18) 0 2px,transparent 2px 9px)}
 body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
