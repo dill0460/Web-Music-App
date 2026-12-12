@@ -11,7 +11,19 @@
   // ------------------------------------------------------------------ storage
   const LS = {
     get: function (k, d) { try { const v = localStorage.getItem('sr.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('sr.' + k, JSON.stringify(v)); } catch (e) { console.warn('storage full?', e); } if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); },
+    set: function (k, v) {
+      const key = 'sr.' + k, val = JSON.stringify(v); let ok = false;
+      try { localStorage.setItem(key, val); ok = true; }
+      catch (e) {   // the phone's storage is full: throw away things that can be rebuilt (suggestion caches first), then try again
+        const tiers = [/^sr\.dc_/, /^sr\.artc$/, /^sr\.tracks$/, /^sr\.gscore$/, /^sr\.ytc$/];
+        for (let i = 0; i < tiers.length && !ok; i++) {
+          Object.keys(localStorage).filter(function (x) { return tiers[i].test(x) && x !== key; }).forEach(function (x) { localStorage.removeItem(x); });
+          try { localStorage.setItem(key, val); ok = true; } catch (e2) { /* next tier */ }
+        }
+        if (!ok) console.warn('storage full, could not save', k);
+      }
+      if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); return ok;
+    },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
   };
   const DEFAULTS = { theme: 'dark', skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
@@ -1527,25 +1539,33 @@
 
 
   // ------------------------------------------------------------------ pick up where you left off
-  var pendingResume = null, lastResumeSave = 0;   // var: used before this line runs
+  var pendingResume = null, lastResumeSave = 0, resumeMem = null;   // var: used before this line runs
+  const idb = {
+    open: function () { return new Promise(function (res, rej) { const r = indexedDB.open('seedradio', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); },
+    set: async function (k, v) { try { const db = await idb.open(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { /* ignore */ } },
+    get: async function (k) { try { const db = await idb.open(); return await new Promise(function (res) { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); }; }); } catch (e) { return null; } }
+  };
   function saveResume() {
     if (!current || !mode || mode.kind === 'bridge') return;
     let t = 0; try { t = player && playerReady ? player.getCurrentTime() : 0; } catch (e) { /* ignore */ }
     const r = { saved: Date.now(), t: Math.floor(t || 0), song: { artist: current.artist, title: current.title, art: current.art || '', key: current.key, videoId: current.videoId } };
     if (mode.kind === 'station' && st) r.station = st.id;
     else if (mode.kind === 'list') { const l = mode.list; r.list = { id: l.id, name: l.name, tmp: lists.indexOf(l) < 0 ? l.tracks.slice(0, 300) : null, order: mode.shuffle ? mode.order : null, shuffle: !!mode.shuffle, pos: Math.max(0, (current.idx || 1) - 1) }; }
-    LS.set('resume', r); lastResumeSave = Date.now();
+    resumeMem = r; LS.set('resume', r); idb.set('resume', r); lastResumeSave = Date.now();
+    if (window.SRSync && SRSync.nowPush) SRSync.nowPush(r, document.visibilityState === 'hidden');
   }
   setInterval(function () { if (playerState === YT_STATE.PLAYING && Date.now() - lastResumeSave > 5000) saveResume(); }, 2000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveResume(); });
   window.addEventListener('pagehide', saveResume);
-  function getResume() { const r = LS.get('resume', null); return r && r.song && Date.now() - r.saved < 14 * 864e5 ? r : null; }
+  function getResume() { let r = resumeMem; const l = LS.get('resume', null); if (l && (!r || l.saved > r.saved)) r = l; return r && r.song && Date.now() - r.saved < 14 * 864e5 ? r : null; }
+  idb.get('resume').then(function (r) { if (r && r.song && (!getResume() || getResume().saved < r.saved)) { resumeMem = r; renderResume(); } });   // the backup copy, if the main one is missing
   function fmtT(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function renderResume() {
     const el = $('#dcResume'), r = getResume(); if (!el) return;
     if (!r || mode) { el.innerHTML = ''; return; }
     const img = r.song.art || ytThumb(r.song.videoId);
-    el.innerHTML = '<h2>Continue listening</h2><button class="srow resume" data-act="resume">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : dface(r.song.title)) + '<span><b>' + esc(r.song.title) + '</b><small>' + esc(r.song.artist) + (r.t > 5 ? ' · pick up at ' + fmtT(r.t) : '') + '</small></span><i class="pl">&#9654;</i></button>';
+    const other = r.dev && r.dev.id !== localStorage.getItem('sr.deviceId');
+    el.innerHTML = '<h2>' + (other ? 'Continue from ' + esc(r.dev.label) : 'Continue listening') + '</h2><button class="srow resume" data-act="resume">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : dface(r.song.title)) + '<span><b>' + esc(r.song.title) + '</b><small>' + esc(r.song.artist) + (r.t > 5 ? ' · pick up at ' + fmtT(r.t) : '') + '</small></span><i class="pl">&#9654;</i></button>';
     // the small player at the bottom shows it too, paused, like a music app
     $('#miniTitle').textContent = r.song.title; $('#miniArtist').textContent = r.song.artist; $('#miniBar').classList.add('on'); $('#miniIco').innerHTML = '&#9654;';
   }
@@ -1619,11 +1639,16 @@
   $('#btnPrefetchStop').addEventListener('click', function () { prefetchStop = true; });
 
   // ------------------------------------------------------------------ settings dialog
+  function renderStorageInfo() {
+    let bytes = 0; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sr.') === 0) bytes += (k.length + (localStorage.getItem(k) || '').length) * 2; }); } catch (e) { /* ignore */ }
+    const r = getResume(), el = $('#storageInfo'); if (!el) return;
+    el.textContent = 'Storage on this device: about ' + (bytes / 1048576).toFixed(1) + ' MB of roughly 5 MB. ' + (r ? 'Saved place: “' + r.song.title + '” at ' + fmtT(r.t) + ' (' + Math.max(0, Math.round((Date.now() - r.saved) / 60000)) + ' min ago).' : 'No saved place yet. Play a song for a few seconds.');
+  }
   function openSettings() {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
     $('#setTheme').value = settings.theme || 'dark'; $('#secYt').open = !settings.ytKey;
     $('#setPre').checked = settings.prefetch !== false; $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
-    $('#diag').innerHTML = ''; renderUsage();
+    $('#diag').innerHTML = ''; renderUsage(); renderStorageInfo();
     $('#settings').showModal();
   }
   function saveSettings() {
@@ -1710,6 +1735,7 @@
   $('#btnSave').addEventListener('click', function () { saveSettings(); $('#settings').close(); });
   $('#btnTest').addEventListener('click', runDiagnostics);
   $('#btnCopyLink').addEventListener('click', copySetupLink);
+  $('#btnFree').addEventListener('click', function () { Object.keys(localStorage).filter(function (k) { return /^sr\.(dc_|artc$|tracks$|gscore$)/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); toast('Freed up space. Suggestions will rebuild.'); renderStorageInfo(); });
   $('#btnClear').addEventListener('click', function () { Object.keys(ytCache).forEach(function (k) { delete ytCache[k]; }); Object.keys(trackCache).forEach(function (k) { delete trackCache[k]; }); LS.del('ytc'); LS.del('tracks'); LS.del('badIds'); toast('Cleared.'); });
   $('#btnNext').addEventListener('click', skip);
   $('#colSort').value = colSort;
@@ -1732,6 +1758,7 @@
   // optional account + sync (see sync.js); merged data comes back through apply()
   if (window.SRSync && SRSync.init) SRSync.init({
     getCache: function () { return ytCache; },
+    onRemoteNow: function (d) { if (mode) return; const mine = getResume(); if (!mine || d.saved > mine.saved + 5000) { resumeMem = d; renderResume(); } },
     getHist: function () { return hist; },
     applyHist: function (h) { hist = h; LS.set('hist', hist); },
     cacheMerge: function (rows) { let n = 0; rows.forEach(function (r) { if (!ytCache[r.key] && !badIds[r.video_id]) { ytCache[r.key] = { id: r.video_id, alts: r.alts || [], t: Date.now() }; n++; } }); if (n) saveYtCache(); },

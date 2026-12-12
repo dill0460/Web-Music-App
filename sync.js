@@ -175,10 +175,21 @@
       localStorage.setItem('sr.cacheSeeded', '1');
     } catch (e) { /* try again next time */ }
   }
+  // ---- hand-off: the other device can offer to continue what this one was playing
+  var nowOff = false, nowTimer = 0, devId = localStorage.getItem('sr.deviceId') || (function () { var d = Math.random().toString(36).slice(2, 10); localStorage.setItem('sr.deviceId', d); return d; })();
+  function devLabel() { var u = navigator.userAgent; return /iPhone/.test(u) ? 'your iPhone' : /iPad/.test(u) ? 'your iPad' : /Android/.test(u) ? 'your Android phone' : 'your computer'; }
+  api.nowPush = async function (r, force) {
+    if (!session || nowOff) return; var t = Date.now(); if (!force && t - nowTimer < 15000) return; nowTimer = t;
+    try { var w = await (await client()).from('seed_radio_now').upsert({ user_id: session.id, data: Object.assign({}, r, { dev: { id: devId, label: devLabel() } }), updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (w.error && missing(w.error)) nowOff = true; } catch (e) { /* offline */ }
+  };
+  api.nowPull = async function () {
+    if (!session || nowOff || !hooks.onRemoteNow) return;
+    try { var g = await (await client()).from('seed_radio_now').select('data').eq('user_id', session.id).maybeSingle(); if (g.error) { if (missing(g.error)) nowOff = true; return; } var d = g.data && g.data.data; if (d && d.dev && d.dev.id !== devId) hooks.onRemoteNow(d); } catch (e) { /* offline */ }
+  };
   api.client = client; api.user = function () { return session; };
-  api.afterLogin = function () { cachePull().then(seedCache); historySync(); if (root.SRPartner) setTimeout(root.SRPartner.refresh, 800); };
+  api.afterLogin = function () { cachePull().then(seedCache); historySync(); api.nowPull(); if (root.SRPartner) setTimeout(root.SRPartner.refresh, 800); };
   setInterval(function () { if (histDirty && document.visibilityState === 'visible') historySync(); }, 180000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (histDirty) historySync(); flushPut(); } else { cachePull(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (histDirty) historySync(); flushPut(); } else { cachePull(); api.nowPull(); } });
 
   api.init = function (h) {
     hooks = h;
