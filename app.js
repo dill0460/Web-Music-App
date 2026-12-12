@@ -537,11 +537,11 @@
   // ------------------------------------------------------------------ views
   function showHome() {
     document.body.dataset.tab = lastTab;
-    $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
+    $('#viewArtist').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     if (player && playerReady && playerState === YT_STATE.PLAYING) { /* keep playing in background */ }
     renderStations();
   }
-  function showPlayer() { document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = false; }
+  function showPlayer() { document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewBrowse').hidden = true; $('#viewArtist').hidden = true; $('#viewPlayer').hidden = false; }
   function setTab(t) {
     if (t === 'now') { if (!mode) { toast('Start a station or playlist first.'); return; } showPlayer(); return; }
     lastTab = t; showHome();
@@ -859,7 +859,7 @@
     } catch (e) { console.warn('suggestions', e); }
     try {
       const top = await loadChart(0, 20); if (gen !== discoverGen) return;
-      $('#dcTrend').innerHTML = rowHtml('Trending now', top.map(function (t) { return tileBtn('data-act="artist" data-name="' + esc(t.artist) + '"', t.title, t.artist, t.art); }).join(''));
+      $('#dcTrend').innerHTML = rowHtml('Trending now', top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join(''));
     } catch (e) { console.warn('trending', e); }
   }
 
@@ -888,7 +888,7 @@
 
   let browseStart = null;
   function showBrowse(title, sub, startLabel) {
-    $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewBrowse').hidden = false;
+    $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewArtist').hidden = true; $('#viewBrowse').hidden = false;
     $('#brTitle').textContent = title; $('#brSub').textContent = sub; $('#brStart').textContent = startLabel; $('#brGrid').innerHTML = '';
     window.scrollTo(0, 0);
   }
@@ -897,7 +897,7 @@
     try {
       const top = await loadChart(Number(gid), 30);
       $('#brSub').textContent = 'Top songs right now. Tap one to start that artist’s radio.';
-      $('#brGrid').innerHTML = top.map(function (t) { return tileBtn('data-act="artist" data-name="' + esc(t.artist) + '"', t.title, t.artist, t.art); }).join('');
+      $('#brGrid').innerHTML = top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join('');
       const artists = []; top.forEach(function (t) { if (artists.indexOf(t.artist) < 0) artists.push(t.artist); });
       browseStart = function () { startSeeded(name, artists.slice(0, 6)); };
     } catch (e) { $('#brSub').textContent = 'Could not load the list right now. Check your connection and go back to try again.'; }
@@ -910,7 +910,8 @@
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
-    if (act === 'artist') startArtist(b.dataset.name, b.dataset.mbid || '');
+    if (act === 'artist') { artistStack = []; openArtist(b.dataset.name); }
+    else if (act === 'song') playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' });
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
     else if (act === 'mood') openMood(Number(b.dataset.i));
   }
@@ -948,7 +949,7 @@
       const u = ITUNES + '?term=' + enc(q) + '&media=music&limit=';
       const r = await Promise.all([getJson(u + '10&entity=song', { timeout: 10000 }), getJson(u + '5&entity=musicArtist', { timeout: 10000 }), getJson(u + '5&entity=album', { timeout: 10000 })]);
       songs = (r[0].results || []).filter(function (x) { return x.trackName && x.artistName; }).map(function (x) { return { kind: 'song', title: x.trackName, artist: x.artistName, name: x.trackName, sub: x.artistName, extra: 'Song — ' + fmtDur(x.trackTimeMillis), explicit: x.trackExplicitness === 'explicit', art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
-      artists = (r[1].results || []).filter(function (x) { return x.artistName; }).map(function (x) { return { kind: 'artist', name: x.artistName, sub: 'Artist', extra: x.primaryGenreName || '' }; });
+      artists = (r[1].results || []).filter(function (x) { return x.artistName; }).map(function (x) { return { kind: 'artist', name: x.artistName, id: x.artistId, sub: 'Artist', extra: x.primaryGenreName || '' }; });
       albums = (r[2].results || []).filter(function (x) { return x.collectionName && x.collectionId; }).map(function (x) { return { kind: 'album', name: x.collectionName, sub: x.artistName, extra: 'Album — ' + x.trackCount + ' songs', explicit: x.collectionExplicitness === 'explicit', cid: x.collectionId, artist: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
     } catch (e) { if (my === searchSeq) searchData = null; }
     const uniq = function (arr, key) { const seen = {}; return arr.filter(function (x) { const k = key(x).toLowerCase(); return seen[k] ? false : (seen[k] = 1); }); };
@@ -1023,7 +1024,8 @@
     const r = (searchData[searchTab] || [])[Number(b.dataset.i)]; if (!r) return;
     box.hidden = true;
     if (r.kind === 'song') playSong(r);
-    else if (r.kind === 'artist' || r.kind === 'artistradio') startArtist(r.kind === 'artist' ? r.name : r.artist, '');
+    else if (r.kind === 'artist') { artistStack = []; openArtist(r.name, r.id); }
+    else if (r.kind === 'artistradio') startArtist(r.artist, '');
     else if (r.kind === 'album') playAlbum(r);
     else if (r.kind === 'genre') openGenre(r.gid, r.name);
     else if (r.kind === 'mood') openMood(r.i);
@@ -1033,6 +1035,63 @@
   $('#seedInput').addEventListener('input', onSearchInput);
   $('#brMake').addEventListener('click', function () { makePlaylistFor($('#brTitle').textContent); });
 
+
+  // ---- artist page: radio, latest release, top songs, top releases, similar artists
+  let artistStack = [], artistSeq = 0, artistSongs = [], artistAlbums = [];
+  const art600 = function (u) { return (u || '').replace(/\d+x\d+bb/, '600x600bb').replace('100x100', '600x600'); };
+  function songRow(t, i) {
+    return '<button class="srow" data-act="asong" data-i="' + i + '">' + (t.art ? '<img src="' + esc(t.art) + '" alt="" loading="lazy">' : dface(t.title)) + '<span><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small>' + (t.dur ? '<small>' + esc(t.dur) + '</small>' : '') + '</span>' + (t.explicit ? '<em class="expl">E</em>' : '') + '<i class="pl">&#9654;</i></button>';
+  }
+  function albumRow(a, i, big) {
+    return '<button class="srow" data-act="aalbum" data-i="' + i + '"><img class="' + (big ? 'bigart' : '') + '" src="' + esc(a.art) + '" alt="" loading="lazy"><span><b>' + esc(a.name) + '</b><small>' + esc(a.year) + '</small><small>Album — ' + a.n + ' songs</small></span><i class="pl">&#9654;</i></button>';
+  }
+  async function openArtist(name, id) {
+    $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewBrowse').hidden = true; $('#viewArtist').hidden = false;
+    if (!artistStack.length || artistStack[artistStack.length - 1].name !== name) artistStack.push({ name: name, id: id });
+    const my = ++artistSeq;
+    $('#arName').textContent = name; $('#arGenre').textContent = ''; $('#arArt').removeAttribute('src');
+    $('#arSongs').innerHTML = '<small class="hint">Loading…</small>'; $('#arLatest').innerHTML = ''; $('#arAlbums').innerHTML = ''; $('#arSimilar').innerHTML = '';
+    $('#arLatestBox').hidden = $('#arAlbumsBox').hidden = $('#arSimilarBox').hidden = true; artistSongs = []; artistAlbums = [];
+    window.scrollTo(0, 0);
+    try {
+      if (!id) { const r = await getJson(ITUNES + '?term=' + enc(name) + '&media=music&entity=musicArtist&limit=1', { timeout: 10000 }); id = r.results && r.results[0] && r.results[0].artistId; }
+      if (!id) { $('#arSongs').innerHTML = '<small class="hint">I could not find songs for this artist, but you can still start their radio.</small>'; }
+      else {
+        const L = 'https://itunes.apple.com/lookup?id=' + enc(id);
+        const got = await Promise.all([getJson(L + '&entity=song&limit=25', { timeout: 12000 }), getJson(L + '&entity=album&limit=40', { timeout: 12000 })]);
+        if (my !== artistSeq) return;
+        const head = got[0].results && got[0].results[0];
+        if (head) { $('#arName').textContent = head.artistName || name; $('#arGenre').textContent = head.primaryGenreName || ''; }
+        const seen = {};
+        artistSongs = (got[0].results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).filter(function (x) { const k = x.trackName.toLowerCase(); return seen[k] ? false : (seen[k] = 1); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300'), dur: fmtDur(x.trackTimeMillis), explicit: x.trackExplicitness === 'explicit' }; });
+        const seenA = {};
+        artistAlbums = (got[1].results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName; })
+          .sort(function (x, y) { return String(y.releaseDate).localeCompare(String(x.releaseDate)); })
+          .filter(function (x) { const k = x.collectionName.toLowerCase().replace(/\s*[\(\[].*$/, ''); return seenA[k] ? false : (seenA[k] = 1); })
+          .map(function (x) { return { name: x.collectionName, cid: x.collectionId, artist: x.artistName, art: art600(x.artworkUrl100), year: String(x.releaseDate || '').slice(0, 4), n: x.trackCount }; });
+        if (artistAlbums[0]) $('#arArt').src = artistAlbums[0].art;
+        $('#arSongs').innerHTML = artistSongs.length ? artistSongs.map(songRow).join('') : '<small class="hint">No songs found.</small>';
+        if (artistAlbums.length) {
+          $('#arLatest').innerHTML = albumRow(artistAlbums[0], 0, true); $('#arLatestBox').hidden = false;
+          $('#arAlbums').innerHTML = artistAlbums.map(function (a, i) { return '<button class="tb" data-act="aalbum" data-i="' + i + '"><img class="dimg" src="' + esc(a.art) + '" alt="" loading="lazy"><b>' + esc(a.name) + '</b><small>' + esc(a.year) + '</small></button>'; }).join(''); $('#arAlbumsBox').hidden = false;
+        }
+      }
+    } catch (e) { if (my === artistSeq) $('#arSongs').innerHTML = '<small class="hint">Could not load this artist right now. Radio still works.</small>'; }
+    try {
+      const sims = await similarFor({ name: name, mbid: '' }); if (my !== artistSeq || !sims.length) return;
+      $('#arSimilar').innerHTML = sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '"', x.name, 'Artist'); }).join(''); $('#arSimilarBox').hidden = false;
+    } catch (e) { /* similar artists are a bonus */ }
+  }
+  $('#viewArtist').addEventListener('click', function (e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const name = $('#arName').textContent, i = Number(b.dataset.i);
+    if (b.id === 'arRadio') startArtist(name, '');
+    else if (b.id === 'arTop') { if (artistSongs.length) openList({ id: 'tmp_' + Date.now(), name: name + ' – Top songs', source: 'Artist', tracks: artistSongs }, false); }
+    else if (b.dataset.act === 'asong') playSong(artistSongs[i]);
+    else if (b.dataset.act === 'aalbum') playAlbum(artistAlbums[i]);
+    else if (b.dataset.act === 'artist') openArtist(b.dataset.name);
+  });
+  $('#btnArtistBack').addEventListener('click', function () { artistStack.pop(); const p = artistStack.pop(); if (p) openArtist(p.name, p.id); else showHome(); });
   $('#discover').addEventListener('click', discoverClick); $('#brGrid').addEventListener('click', discoverClick);
   $('#brStart').addEventListener('click', function () { if (browseStart) browseStart(); });
   $('#btnBrowseBack').addEventListener('click', showHome);

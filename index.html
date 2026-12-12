@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="app">
@@ -73,6 +73,17 @@
       <p id="brSub" class="hint"></p>
       <div class="btnrow"><button id="brStart" class="primary"></button><button id="brMake">Make a playlist</button></div>
       <div id="brGrid" class="dgrid"></div>
+    </section>
+
+    <!-- ARTIST PAGE -->
+    <section id="viewArtist" hidden>
+      <button id="btnArtistBack" class="link back">&larr; Back</button>
+      <div class="ahead"><img id="arArt" alt=""><div><h2 id="arName" class="brtitle"></h2><p id="arGenre" class="hint"></p></div></div>
+      <div class="btnrow"><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button></div>
+      <div id="arLatestBox"><h2>Latest release</h2><div id="arLatest" class="slist"></div></div>
+      <h2>Top songs</h2><div id="arSongs" class="slist"><small class="hint">Loading…</small></div>
+      <div id="arAlbumsBox" hidden><h2>Top releases</h2><div id="arAlbums" class="rowscroll"></div></div>
+      <div id="arSimilarBox" hidden><h2>Similar artists</h2><div id="arSimilar" class="rowscroll"></div></div>
     </section>
 
     <!-- PLAYER -->
@@ -214,10 +225,10 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=16"></script>
-<script src="playlist-io.js?v=16"></script>
-<script src="sync-config.js?v=16"></script>
-<script src="sync.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="radio-core.js?v=17"></script>
+<script src="playlist-io.js?v=17"></script>
+<script src="sync-config.js?v=17"></script>
+<script src="sync.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
