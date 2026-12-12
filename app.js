@@ -469,22 +469,25 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 48, silentEl = null;
+  var APP_VER = 49, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
-      var n = 8000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), w = function (o, s) { for (var i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+      var n = 480000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), w = function (o, s) { for (var i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
       w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
       for (var i = 44; i < b.length; i++) b[i] = 128;
-      var bin = ''; for (var j = 0; j < b.length; j++) bin += String.fromCharCode(b[j]);
+      var bin = ''; for (var j = 0; j < b.length; j += 8192) bin += String.fromCharCode.apply(null, b.subarray(j, j + 8192));
       silentEl = new Audio('data:audio/wav;base64,' + btoa(bin)); silentEl.loop = true;
     } catch (e) { silentEl = { play: function () { return Promise.resolve(); }, pause: function () {} }; }
     return silentEl;
   }
   document.addEventListener('click', function () { try { var p = silentAudio().play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ } }, true);
 
+  // iPhone ignores lock-screen handlers set before sound is playing, so set them again whenever playback starts and every few seconds
+  setInterval(function () { if (current && playerState === YT_STATE.PLAYING) setMediaSession(current); }, 5000);
   function onPlayerState(e) {
     playerState = e.data;
+    if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
     try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED) { silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
     if (e.data === YT_STATE.PLAYING) {
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
@@ -574,8 +577,8 @@
       navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
-      navigator.mediaSession.setActionHandler('seekbackward', prev);
-      navigator.mediaSession.setActionHandler('seekforward', skip);
+      navigator.mediaSession.setActionHandler('seekbackward', null);   // iPhone hides next/previous if these exist
+      navigator.mediaSession.setActionHandler('seekforward', null);
     } catch (e) { /* not supported */ }
   }
 
