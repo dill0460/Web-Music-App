@@ -39,6 +39,7 @@
         <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
         <button id="nudgeOpen" class="link">Open Settings</button>
       </div>
+      <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button></div>
       <h2 id="stationsHeading" hidden>Your stations</h2>
       <ul id="stationList" class="stations"></ul>
 
@@ -119,6 +120,17 @@
   </main>
 </div>
 
+<div id="miniBar">
+  <button id="miniOpen" class="miniopen" aria-label="Open Now Playing"><span id="miniTitle"></span><small id="miniArtist"></small></button>
+  <button id="miniPlay" class="ctl" aria-label="Play or pause"><span id="miniIco">&#9654;</span></button>
+  <button id="miniNext" class="ctl" aria-label="Skip">&#9197;</button>
+</div>
+<nav id="tabs" aria-label="Main">
+  <button data-tab="home"><b>&#8962;</b>Home</button>
+  <button data-tab="collection"><b>&#9776;</b>My Collection</button>
+  <button data-tab="now"><b>&#9654;</b>Now Playing</button>
+</nav>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="settings">
@@ -143,6 +155,9 @@
         <div class="btnrow"><button type="button" id="btnSyncNow">Sync now</button><button type="button" id="btnSyncOut">Sign out</button></div>
       </div>
     </div>
+
+    <h3>Layout</h3>
+    <select id="setSkin"><option value="classic">Classic</option><option value="radio">Radio style (tabs, tiles, mini player)</option></select>
 
     <h3>Variety</h3>
     <select id="setVariety">

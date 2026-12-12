@@ -85,5 +85,34 @@ button:disabled{opacity:.5;cursor:default}
 .stations .mini{background:var(--panel2);padding:6px 10px;font-size:.8rem;border-radius:8px}
 .radiobtn{display:block;margin:6px auto}
 .bridgebar{margin-top:6px;text-align:center}.bridgebar .chk{justify-content:center;text-align:left;margin:6px 0}
+/* ---------- optional "radio style" layout (Settings > Layout) ---------- */
+#tabs,#miniBar,#chips,.tile{display:none}
+body.skin-radio{--bg:#0a0a0f;--panel:#15151c;--panel2:#1f1f29;--line:#2a2a37;--text:#fff;--muted:#9a9aab;--accent:#3668ff;--accent-ink:#fff}
+body.skin-radio h1::before{display:none}
+body.skin-radio #app{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.skin-radio #tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+body.skin-radio #tabs button{flex:1;background:none;border:0;border-radius:0;color:var(--muted);font-size:.72rem;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}
+body.skin-radio #tabs button b{font-size:1.3rem;line-height:1}
+body.skin-radio[data-tab=home] #tabs [data-tab=home],body.skin-radio[data-tab=collection] #tabs [data-tab=collection],body.skin-radio[data-tab=now] #tabs [data-tab=now]{color:var(--text)}
+body.skin-radio #miniBar.on{display:flex}
+body.skin-radio[data-tab=now] #miniBar{display:none}
+body.skin-radio #miniBar{position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:19;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:6px 8px}
+.miniopen{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 6px;display:flex;flex-direction:column}
+.miniopen span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.miniopen small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#miniBar .ctl{width:44px;height:44px;font-size:1.1rem}
+body.skin-radio #chips{display:flex;gap:8px;margin:18px 0 0}
+#chips button{border-radius:999px;padding:6px 16px;background:var(--panel2)}
+#chips button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices,body.skin-radio[data-tab=collection] #bridgeCard{display:none}
+body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading,body.skin-radio[data-tab=home] #importBox{display:none}
+body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
+body.skin-radio .stations{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 14px}
+body.skin-radio .stations li{flex-direction:column;align-items:stretch;gap:4px;padding:0;background:none;border:0;position:relative}
+body.skin-radio .stations .go{padding:0;display:block}
+body.skin-radio .stations .go b{margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.skin-radio .tile{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;font-size:2.6rem;font-weight:800;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 48%),hsl(calc(var(--h) + 45) 70% 28%))}
+body.skin-radio .stations .del{position:absolute;top:6px;right:6px;background:#000a;border-radius:50%;width:30px;height:30px;padding:0;color:#fff;font-size:1.1rem;line-height:1}
+body.skin-radio .lists li{flex-wrap:wrap;flex-direction:row;gap:6px}
+body.skin-radio .lists .go{flex:0 0 100%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

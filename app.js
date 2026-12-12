@@ -14,8 +14,13 @@
     set: function (k, v) { try { localStorage.setItem('sr.' + k, JSON.stringify(v)); } catch (e) { console.warn('storage full?', e); } if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
   };
-  const DEFAULTS = { ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
+  const DEFAULTS = { skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
+  let lastTab = 'home';        // radio-style layout: which tab the "back" button returns to
+  function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); }
+  applySkin(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
+  const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
+  const tile = function (name) { return '<span class="tile" style="--h:' + hue(name) + '">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</span>'; };
 
   // "phone setup link": #setup=<base64 json>. Import then wipe it from the address bar.
   (function importSetupLink() {
@@ -373,7 +378,7 @@
     });
   }
 
-  function setPlayIcon(playing) { $('#icoPlay').hidden = playing; $('#icoPause').hidden = !playing; }
+  function setPlayIcon(playing) { $('#icoPlay').hidden = playing; $('#icoPause').hidden = !playing; $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   function onPlayerState(e) {
     playerState = e.data;
@@ -434,6 +439,7 @@
 
   function renderNow(t) {
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist;
+    $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on');
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'); if (t.art) img.src = t.art; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
@@ -530,11 +536,16 @@
 
   // ------------------------------------------------------------------ views
   function showHome() {
+    document.body.dataset.tab = lastTab;
     $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     if (player && playerReady && playerState === YT_STATE.PLAYING) { /* keep playing in background */ }
     renderStations();
   }
-  function showPlayer() { $('#viewHome').hidden = true; $('#viewPlayer').hidden = false; }
+  function showPlayer() { document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewPlayer').hidden = false; }
+  function setTab(t) {
+    if (t === 'now') { if (!mode) { toast('Start a station or playlist first.'); return; } showPlayer(); return; }
+    lastTab = t; showHome();
+  }
 
   function renderStations() {
     const ul = $('#stationList');
@@ -542,7 +553,7 @@
     $('#setupNudge').hidden = !!settings.ytKey;
     ul.innerHTML = stations.map(function (s) {
       const seeds = Object.values(s.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; }).join(', ');
-      return '<li><button class="go" data-id="' + esc(s.id) + '"><b>' + esc(s.name) + '</b><small>' + esc(seeds) + ' · ' + s.played.length + ' songs played</small></button>' +
+      return '<li><button class="go" data-id="' + esc(s.id) + '">' + tile(s.name) + '<b>' + esc(s.name) + '</b><small>' + esc(seeds) + ' · ' + s.played.length + ' songs played</small></button>' +
         '<button class="del" data-del="' + esc(s.id) + '" aria-label="Delete station">&times;</button></li>';
     }).join('');
   }
@@ -553,7 +564,7 @@
     if (player && playerReady) { try { player.stopVideo(); } catch (e) { /* ignore */ } }
     $('#btnUp').hidden = $('#btnDown').hidden = newMode.kind !== 'station';
     $('#btnRadio').hidden = newMode.kind === 'station';
-    $('#bridgeBar').hidden = newMode.kind !== 'bridge';
+    $('#bridgeBar').hidden = newMode.kind !== 'bridge'; $('#miniBar').classList.remove('on');
     $('#addForm').hidden = newMode.kind !== 'station';
     const ab = $('#addChoices'); if (ab) ab.hidden = true;
     ext.send({ type: 'bridge', active: newMode.kind === 'bridge' });
@@ -635,7 +646,7 @@
   function renderLists() {
     $('#listsHeading').hidden = lists.length === 0;
     $('#listList').innerHTML = lists.map(function (l) {
-      return '<li><button class="go" data-pl="' + esc(l.id) + '"><b>' + esc(l.name) + '</b><small>' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
+      return '<li><button class="go" data-pl="' + esc(l.id) + '">' + tile(l.name) + '<b>' + esc(l.name) + '</b><small>' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
         '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
         '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
         '<button class="mini" data-share="' + esc(l.id) + '" title="Send to phone / save as file">Share</button>' +
@@ -773,13 +784,13 @@
   // ------------------------------------------------------------------ settings dialog
   function openSettings() {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
-    $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
+    $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
     $('#diag').innerHTML = ''; renderUsage();
     $('#settings').showModal();
   }
   function saveSettings() {
     settings.ytKey = $('#setYt').value.trim(); settings.lfKey = $('#setLf').value.trim(); settings.lbAlg = $('#setAlg').value.trim();
-    settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
+    settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
     LS.set('settings', settings);
     const u = usage(); if (u.out && settings.ytKey) { u.out = false; LS.set('ytUsage', u); }
     toast('Saved.'); renderStations(); renderUsage();
@@ -860,6 +871,10 @@
   $('#btnCopyLink').addEventListener('click', copySetupLink);
   $('#btnClear').addEventListener('click', function () { Object.keys(ytCache).forEach(function (k) { delete ytCache[k]; }); Object.keys(trackCache).forEach(function (k) { delete trackCache[k]; }); LS.del('ytc'); LS.del('tracks'); LS.del('badIds'); toast('Cleared.'); });
   $('#btnNext').addEventListener('click', skip);
+  $('#tabs').addEventListener('click', function (e) { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
+  $('#miniOpen').addEventListener('click', function () { setTab('now'); });
+  $('#miniPlay').addEventListener('click', playPause); $('#miniNext').addEventListener('click', skip);
   $('#btnPrev').addEventListener('click', prev);
   $('#btnPlay').addEventListener('click', playPause);
   $('#btnUp').addEventListener('click', function () { thumbs('up'); });
