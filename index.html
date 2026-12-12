@@ -28,10 +28,10 @@
     <!-- HOME -->
     <section id="viewHome">
       <form id="seedForm" autocomplete="off">
-        <label for="seedInput">Start a station from any band or artist</label>
+        <label for="seedInput">Search for a song, artist, genre or mood</label>
         <div class="row">
-          <input id="seedInput" type="text" placeholder="e.g. Radiohead" enterkeyhint="go" autocapitalize="words" spellcheck="false">
-          <button type="submit" class="primary" id="seedGo">Start</button>
+          <input id="seedInput" type="text" placeholder="e.g. Free Phish, Radiohead, chill" enterkeyhint="go" autocapitalize="words" spellcheck="false">
+          <button type="submit" class="primary" id="seedGo">Search</button>
         </div>
       </form>
       <div id="choices" class="choices" hidden></div>
@@ -71,7 +71,7 @@
       <button id="btnBrowseBack" class="link back">&larr; Back</button>
       <h2 id="brTitle" class="brtitle"></h2>
       <p id="brSub" class="hint"></p>
-      <button id="brStart" class="primary"></button>
+      <div class="btnrow"><button id="brStart" class="primary"></button><button id="brMake">Make a playlist</button></div>
       <div id="brGrid" class="dgrid"></div>
     </section>
 
