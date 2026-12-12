@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 56, silentEl = null;
+  var APP_VER = 57, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -547,7 +547,7 @@
     current = t; altIdx = 0; userPaused = false;
     { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; { const hk = Object.keys(hist); if (hk.length > 3000) hk.sort(function (a, b) { return (hist[a].l || 0) - (hist[b].l || 0); }).slice(0, hk.length - 3000).forEach(function (k) { delete hist[k]; }); } LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
-    renderNow(t); renderHistory(); renderNextUp(); saveResume();
+    renderNow(t); renderHistory(); renderNextUp(); saveResume(); loadSongInfo(t);
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
     $('#barFill').style.width = '0';
     const start = pendingResume && pendingResume.key === t.key ? pendingResume.t : 0; if (pendingResume && pendingResume.key === t.key) pendingResume = null;
@@ -1460,15 +1460,44 @@
     const make = '<button type="button" class="srow make" data-make="1"><span><b>Make a playlist for “' + esc(d.q) + '”</b><small>Songs picked for this genre, mood or artist</small></span><i class="pl">+</i></button>';
     box.innerHTML = tabs + (list || '<small>Nothing found in this tab.</small>') + ((searchTab === 'all' || searchTab === 'station') ? make : '');
   }
+  // Apple's record of a song (album, year, genre...), remembered for this visit
+  const appleMemo = {};
+  async function findApple(t) {
+    const k = C.trackKey(t.artist, t.title); if (k in appleMemo) return appleMemo[k];
+    const r = await getJson(ITUNES + '?term=' + enc(t.artist + ' ' + t.title) + '&media=music&entity=song&limit=10', { timeout: 10000 });
+    const want = C.norm(C.cleanTitle(t.title)), wa = C.norm(t.artist);
+    const rows = (r.results || []).filter(function (x) { return x.collectionId && x.trackName; });
+    return (appleMemo[k] = rows.find(function (x) { return C.norm(x.trackName) === want && C.norm(x.artistName).indexOf(wa) >= 0; }) || rows.find(function (x) { return C.norm(x.trackName).indexOf(want) >= 0; }) || null);
+  }
+  // Now Playing: song info (Apple) and lyrics (lrclib.net, free, no key) at the bottom of the screen
+  const lyricMemo = {}; let infoFor = null;
+  async function findLyrics(t) {
+    const k = C.trackKey(t.artist, t.title); if (k in lyricMemo) return lyricMemo[k];
+    const first = t.artist.split(/,|&| feat\.?| x /i)[0].trim(), title = C.cleanTitle(t.title) || t.title;
+    let j = null;
+    try { j = await getJson('https://lrclib.net/api/get?artist_name=' + enc(first) + '&track_name=' + enc(title), { timeout: 10000 }); } catch (e) { /* not found: try a search */ }
+    if (!j || !(j.plainLyrics || j.instrumental)) { try { const rows = await getJson('https://lrclib.net/api/search?q=' + enc(first + ' ' + title), { timeout: 10000 }); j = (rows || []).find(function (x) { return x.plainLyrics || x.instrumental; }) || null; } catch (e) { j = null; } }
+    return (lyricMemo[k] = j ? (j.instrumental ? 'Instrumental (no lyrics).' : j.plainLyrics) : null);
+  }
+  async function loadSongInfo(t) {
+    const box = $('#songInfo'); infoFor = t;
+    box.innerHTML = '<h3>Song info</h3><p class="hint">Loading…</p>';
+    await sleep(1200); if (infoFor !== t) return;           // skipping quickly should not hammer Apple's search
+    const got = await Promise.all([findApple(t).catch(function () { return null; }), findLyrics(t).catch(function () { return null; })]);
+    if (infoFor !== t) return;
+    const a = got[0], ly = got[1], line = function (k, v) { return v ? '<div><b>' + k + '</b> ' + esc(v) + '</div>' : ''; };
+    box.innerHTML = '<h3>Song info</h3>' + (a
+      ? line('Artist', t.artist) + line('Album', a.collectionName) + line('Released', (a.releaseDate || '').slice(0, 4)) + line('Genre', a.primaryGenreName) + line('Track', a.trackNumber ? a.trackNumber + ' of ' + a.trackCount : '') + line('Length', a.trackTimeMillis ? fmtDur(a.trackTimeMillis) : '') + (a.trackExplicitness === 'explicit' ? line('Rating', 'Explicit') : '')
+      : line('Artist', t.artist) + '<p class="hint">No album details found for this one.</p>')
+      + '<h3>Lyrics</h3>' + (ly ? '<pre class="lyrics">' + esc(ly) + '</pre>' : '<p class="hint">No lyrics found for this song.</p>');
+  }
+
   // Now Playing > "Go to album": find this song's album on Apple, then open the album starting at this song
   async function goToAlbum() {
     if (!current) { toast('Play a song first.'); return; }
     const t = current; toast('Finding the album…');
     try {
-      const r = await getJson(ITUNES + '?term=' + enc(t.artist + ' ' + t.title) + '&media=music&entity=song&limit=10', { timeout: 10000 });
-      const want = C.norm(C.cleanTitle ? C.cleanTitle(t.title) : t.title), wa = C.norm(t.artist);
-      const rows = (r.results || []).filter(function (x) { return x.collectionId && x.trackName; });
-      const hit = rows.find(function (x) { return C.norm(x.trackName) === want && C.norm(x.artistName).indexOf(wa) >= 0; }) || rows.find(function (x) { return C.norm(x.trackName).indexOf(want) >= 0; });
+      const hit = await findApple(t);
       if (!hit) { toast('I could not find the album for this song.'); return; }
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(hit.collectionId) + '&entity=song', { timeout: 10000 });
       const tracks = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return (x.trackNumber || 0) - (y.trackNumber || 0); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
