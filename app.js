@@ -492,16 +492,17 @@
     current = t; altIdx = 0; userPaused = false;
     { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
-    renderNow(t); renderHistory(); renderNextUp();
+    renderNow(t); renderHistory(); renderNextUp(); saveResume();
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
     $('#barFill').style.width = '0';
-    player.loadVideoById(t.videoId);
+    const start = pendingResume && pendingResume.key === t.key ? pendingResume.t : 0; if (pendingResume && pendingResume.key === t.key) pendingResume = null;
+    player.loadVideoById(start > 0 ? { videoId: t.videoId, startSeconds: start } : t.videoId);
     startWatchdog(); setMediaSession(t);
   }
 
   function renderNow(t) {
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist;
-    $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on');
+    $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on'); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'); if (t.art) img.src = t.art; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
@@ -746,9 +747,9 @@
     return ex;
   }
 
-  async function openList(l, shuffle, startAt) {
+  async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
-    const order = shuffle ? shuffled(l.tracks.length) : l.tracks.map(function (_, i) { return i; });
+    const order = (orderOverride && orderOverride.length === l.tracks.length) ? orderOverride : shuffle ? shuffled(l.tracks.length) : l.tracks.map(function (_, i) { return i; });
     resetPlayback({ kind: 'list', list: l, shuffle: !!shuffle, order: order, pos: Math.max(0, startAt || 0), loop: !!shuffle });
     showPlayer(); $('#npTitle').textContent = 'Getting ready…'; $('#npArtist').textContent = ''; $('#npStation').textContent = l.name;
     $('#art').removeAttribute('src'); $('#nextUp').textContent = ''; $('#history').innerHTML = '';
@@ -1049,8 +1050,8 @@
   async function renderDiscover() {
     const box = $('#discover'); if (!box) return;
     const gen = ++discoverGen;
-    box.innerHTML = '<div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
-    renderPicks([]); renderMixRow(); if (window.SRPartner) SRPartner.render();
+    box.innerHTML = '<div id="dcResume"></div><div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
+    renderPicks([]); renderMixRow(); renderResume(); if (window.SRPartner) SRPartner.render();
     $('#dcMine').innerHTML = rowHtml('Your stations', stations.map(function (s) {
       const seed = (Object.values(s.artists).filter(function (a) { return a.seed; })[0] || {}).name || s.name;
       return tileBtn('data-act="mystation" data-id="' + esc(s.id) + '"', s.name, 'Station', '', { artFor: seed, thumb: thumbForArtist(seed) });
@@ -1299,6 +1300,7 @@
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
     else if (act === 'mix') playMix(b.dataset.k);
+    else if (act === 'resume') doResume();
     else if (act === 'inbox' && window.SRPartner) SRPartner.open(b.dataset.id);
     else if (act === 'moodgo') startMood(MOODS[Number(b.dataset.i)]);
     else if (act === 'mystation') { const st0 = stations.find(function (x) { return x.id === b.dataset.id; }); if (st0) openStation(st0); }
@@ -1523,6 +1525,50 @@
   renderDiscover(); renderStations(); renderLists();   // again now that the artwork helpers exist
 
 
+
+  // ------------------------------------------------------------------ pick up where you left off
+  var pendingResume = null, lastResumeSave = 0;   // var: used before this line runs
+  function saveResume() {
+    if (!current || !mode || mode.kind === 'bridge') return;
+    let t = 0; try { t = player && playerReady ? player.getCurrentTime() : 0; } catch (e) { /* ignore */ }
+    const r = { saved: Date.now(), t: Math.floor(t || 0), song: { artist: current.artist, title: current.title, art: current.art || '', key: current.key, videoId: current.videoId } };
+    if (mode.kind === 'station' && st) r.station = st.id;
+    else if (mode.kind === 'list') { const l = mode.list; r.list = { id: l.id, name: l.name, tmp: lists.indexOf(l) < 0 ? l.tracks.slice(0, 300) : null, order: mode.shuffle ? mode.order : null, shuffle: !!mode.shuffle, pos: Math.max(0, (current.idx || 1) - 1) }; }
+    LS.set('resume', r); lastResumeSave = Date.now();
+  }
+  setInterval(function () { if (playerState === YT_STATE.PLAYING && Date.now() - lastResumeSave > 5000) saveResume(); }, 2000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveResume(); });
+  window.addEventListener('pagehide', saveResume);
+  function getResume() { const r = LS.get('resume', null); return r && r.song && Date.now() - r.saved < 14 * 864e5 ? r : null; }
+  function fmtT(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function renderResume() {
+    const el = $('#dcResume'), r = getResume(); if (!el) return;
+    if (!r || mode) { el.innerHTML = ''; return; }
+    const img = r.song.art || ytThumb(r.song.videoId);
+    el.innerHTML = '<h2>Continue listening</h2><button class="srow resume" data-act="resume">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : dface(r.song.title)) + '<span><b>' + esc(r.song.title) + '</b><small>' + esc(r.song.artist) + (r.t > 5 ? ' · pick up at ' + fmtT(r.t) : '') + '</small></span><i class="pl">&#9654;</i></button>';
+    // the small player at the bottom shows it too, paused, like a music app
+    $('#miniTitle').textContent = r.song.title; $('#miniArtist').textContent = r.song.artist; $('#miniBar').classList.add('on'); $('#miniIco').innerHTML = '&#9654;';
+  }
+  async function doResume() {
+    const r = getResume(); if (!r) return;
+    const song = r.song; pendingResume = { key: song.key, t: Math.max(0, r.t - 1) };
+    try {
+      if (r.list) {
+        let l = lists.find(function (x) { return x.id === r.list.id; }) || { id: r.list.id, name: r.list.name, source: 'Resumed', tracks: r.list.tmp || [] };
+        const same = function (i) { const t = l.tracks[i]; return t && C.trackKey(t.artist, t.title) === song.key; };
+        let pos = r.list.pos, order = r.list.order;
+        if (order && order.length === l.tracks.length && same(order[pos])) { await openList(l, true, pos, order); return; }
+        if (!order && same(pos)) { await openList(l, false, pos); return; }
+        const at = l.tracks.findIndex(function (t) { return C.trackKey(t.artist, t.title) === song.key; });   // the playlist changed: find the song again
+        if (at >= 0) { await openList(l, false, at); return; }
+      } else if (r.station) {
+        const s0 = stations.find(function (x) { return x.id === r.station; });
+        if (s0) { await openStation(s0, { artist: song.artist, title: song.title, art: song.art }); return; }
+      }
+      await playSong({ artist: song.artist, title: song.title, art: song.art });
+    } catch (e) { toast('Could not resume that right now.'); }
+  }
+
   // ------------------------------------------------------------------ night top-up: spend leftover look-ups on songs you will likely play
   const hourPT = function () { return Number(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false })) % 24; };
   let prefetching = false, prefetchStop = false;
@@ -1672,8 +1718,8 @@
   $('#btnShuffleSt').addEventListener('click', function () { if (!stations.length) { toast('You do not have any stations yet. Tap Create Station.'); return; } openStation(stations[Math.floor(Math.random() * stations.length)]); });
   $('#tabs').addEventListener('click', function (e) { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#colLabel').textContent = ({ all: 'Recent', stations: 'Stations', lists: 'Playlists' })[b.dataset.f] || 'Recent'; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
-  $('#miniOpen').addEventListener('click', function () { setTab('now'); });
-  $('#miniPlay').addEventListener('click', playPause); $('#miniNext').addEventListener('click', skip);
+  $('#miniOpen').addEventListener('click', function () { if (!mode && getResume()) doResume(); else setTab('now'); });
+  $('#miniPlay').addEventListener('click', function () { if (!mode && getResume()) doResume(); else playPause(); }); $('#miniNext').addEventListener('click', skip);
   $('#btnPrev').addEventListener('click', prev);
   $('#btnPlay').addEventListener('click', playPause);
   $('#btnUp').addEventListener('click', function () { thumbs('up'); });
