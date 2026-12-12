@@ -57,17 +57,31 @@
       s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + cb; document.head.appendChild(s);
     });
   }
-  async function getJson(url, opt) {
-    opt = opt || {};
+  // Free music services are sometimes refused or throttled on phones. Our own tiny relay (a Supabase function) can fetch them for us.
+  const RELAY_HOSTS = ['itunes.apple.com', 'musicbrainz.org', 'api.listenbrainz.org', 'labs.api.listenbrainz.org'];
+  const hostOf = function (u) { const m = /^https:\/\/([^\/?#]+)/.exec(u); return m ? m[1] : ''; };
+  const relayUrl = function (u) { return window.SR_SYNC && window.SR_SYNC.url && RELAY_HOSTS.indexOf(hostOf(u)) >= 0 ? window.SR_SYNC.url + '/functions/v1/music?u=' + encodeURIComponent(u) : ''; };
+  async function fetchJson(url, opt) {
     const ctl = new AbortController(); const timer = setTimeout(function () { ctl.abort(); }, opt.timeout || 10000);
     try {
       const r = await fetch(url, { signal: ctl.signal });
       if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; try { e.body = await r.json(); } catch (x) { /* no body */ } throw e; }
       return await r.json();
-    } catch (e) {
-      if (!e.status && url.indexOf('https://itunes.apple.com/') === 0) return jsonp(url, opt.timeout);   // network-level failure only
-      throw e;
     } finally { clearTimeout(timer); }
+  }
+  async function getJson(url, opt) {
+    opt = opt || {};
+    const host = hostOf(url), relay = relayUrl(url), key = 'relay_' + host;
+    if (relay && LS.get(key, false)) { try { return await fetchJson(relay, opt); } catch (e) { /* relay down: try straight */ } }   // this phone cannot reach the service directly
+    try { return await fetchJson(url, opt); }
+    catch (e) {
+      const refused = !e.status;                                  // network-level refusal ("Load failed")
+      if (relay && (refused || e.status === 503 || e.status === 429 || e.status === 403)) {
+        try { const j = await fetchJson(relay, opt); if (refused) LS.set(key, true); return j; } catch (x) { /* fall through */ }
+      }
+      if (refused && host === 'itunes.apple.com') return jsonp(url, opt.timeout);
+      throw e;
+    }
   }
 
   const MB = 'https://musicbrainz.org/ws/2';
