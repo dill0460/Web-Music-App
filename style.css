@@ -199,5 +199,9 @@ body.skin-radio[data-tab=collection] .lists .mini{order:2;margin-left:70px}
 body.skin-radio[data-tab=collection] .lists .mini ~ .mini{margin-left:0}
 .tile.hasimg::before,.tile.hasimg::after{display:none}
 .tile .timg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cat.mix{flex:0 0 170px;height:130px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.cat.mix i{position:absolute;top:10px;left:12px;font-style:normal;font-size:2rem}
+.cat.mix b{font-size:1.1rem}.cat.mix small{font-size:.75rem;opacity:.85}
+body.skin-radio[data-tab=search] #dcMix,body.skin-radio[data-tab=collection] #dcMix{display:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

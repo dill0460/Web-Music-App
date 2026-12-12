@@ -1018,12 +1018,12 @@
     $('#dcPicks').innerHTML = '<h2 class="picktitle">The latest ' + day + ' picks</h2><div class="pickgrid">' + tiles.slice(0, 6).map(function (t) { return pickBtn(t.attrs, t.label, t.o); }).join('') + '</div>'; lazyArt($('#dcPicks'));
   }
 
-  let discoverGen = 0;
+  let discoverGen = 0, lastGroups = [];
   async function renderDiscover() {
     const box = $('#discover'); if (!box) return;
     const gen = ++discoverGen;
-    box.innerHTML = '<div id="dcPicks"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
-    renderPicks([]);
+    box.innerHTML = '<div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
+    renderPicks([]); renderMixRow();
     $('#dcMine').innerHTML = rowHtml('Your stations', stations.map(function (s) {
       const seed = (Object.values(s.artists).filter(function (a) { return a.seed; })[0] || {}).name || s.name;
       return tileBtn('data-act="mystation" data-id="' + esc(s.id) + '"', s.name, 'Station', '', { artFor: seed, thumb: thumbForArtist(seed) });
@@ -1034,7 +1034,7 @@
     $('#dcCats').innerHTML = '<h2>Browse by category</h2><div class="rowscroll">' + cats.map(function (c) { return '<button class="cat" data-act="cat" data-c="' + c[0] + '" style="--h:' + c[2] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
     $('#dcGenres').innerHTML = rowHtml('Browse genres', GENRES.map(function (g) { return tileBtn('data-act="genre" data-gid="' + g[1] + '" data-name="' + esc(g[0]) + '"', g[0], 'Top songs', '', { icon: GENRE_ICON[g[0]] }); }).join(''));
     $('#dcMoods').innerHTML = rowHtml('Moods & activities', MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio', '', { icon: MOOD_ICON[m.n] }); }).join(''));
-    const groups = [];
+    const groups = []; lastGroups = groups;
     try {
       const seeds = topArtists();
       for (const a of seeds) {
@@ -1044,10 +1044,76 @@
         renderPicks(groups);
       }
     } catch (e) { console.warn('suggestions', e); }
+    buildMixes(groups, false);
     try {
       const top = await loadChart(0, 20); if (gen !== discoverGen) return;
       $('#dcTrend').innerHTML = rowHtml('Trending now', top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join(''));
     } catch (e) { console.warn('trending', e); }
+  }
+
+
+  // ---- Daily Mix and Discover Mix: rebuilt once a day from what you play and what is similar
+  const MIXES = { daily: { id: 'pl_daily', name: 'Daily Mix', icon: '☀️', h: 40, blurb: 'Your favorites, plus a few new ones' }, discover: { id: 'pl_discover', name: 'Discover Mix', icon: '🔭', h: 270, blurb: 'Songs you have never played' } };
+  const hashStr = function (str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const seededRand = function (seed) { let x = seed || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  function pickWeighted(items, n, rnd) {   // random picks where heavier items are likelier (no repeats)
+    return items.map(function (it) { return { it: it, k: -Math.log(rnd() || 1e-9) / Math.max(it.w, 1e-6) }; }).sort(function (a, b) { return a.k - b.k; }).slice(0, n).map(function (x) { return x.it; });
+  }
+  async function newSongsFrom(names, perArtist, maxArtists, rnd) {
+    const played = {}; Object.keys(hist).forEach(function (k) { played[k] = 1; });
+    const pool = names.slice().sort(function () { return rnd() - 0.5; }).slice(0, maxArtists), cols = [];
+    for (let i = 0; i < pool.length; i += 3) {
+      const got = await Promise.all(pool.slice(i, i + 3).map(function (n) { return tracksFor({ key: C.norm(n), name: n, mbid: '' }).then(function (tr) { return tr.filter(function (t) { return !played[C.trackKey(n, t.title)]; }).slice(0, perArtist).map(function (t) { return { artist: n, title: t.title, art: t.art || '' }; }); }).catch(function () { return []; }); }));
+      got.forEach(function (g) { if (g.length) cols.push(g); });
+    }
+    const out = []; for (let r = 0; r < perArtist; r++) cols.forEach(function (c) { if (c[r]) out.push(c[r]); });
+    return out;
+  }
+  function saveMix(spec, tracks) {
+    const clean = PIO.clean(tracks); if (clean.length < 5) return null;
+    let l = lists.find(function (x) { return x.id === spec.id; });
+    if (l) { l.tracks = clean; l.added = Date.now(); l.name = spec.name; } else { l = { id: spec.id, name: spec.name, source: 'Made for you', tracks: clean, added: Date.now() }; lists.unshift(l); }
+    saveLists(); return l;
+  }
+  let buildingMix = false;
+  async function buildMixes(groups, force) {
+    const day = ptDate(); if (buildingMix || (!force && LS.get('mixDay', '') === day)) return;
+    buildingMix = true;
+    try {
+      const rnd = seededRand(hashStr(day + (settings.skin || '') + (Object.keys(hist).length > 0 ? 'h' : 'n')));
+      const aff = affinity(), affKeys = {}; Object.keys(aff).forEach(function (k) { affKeys[k] = 1; });
+      // familiar songs: what you play, recent plays counting more; before there is any history, songs from your playlists
+      const now = Date.now();
+      let fam = Object.keys(hist).map(function (k) { const h = hist[k]; return { artist: h.a, title: h.t, w: (h.n || 1) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)) + 0.05 }; });
+      if (fam.length < 12) lists.filter(function (l) { return l.source !== 'Made for you'; }).slice(0, 4).forEach(function (l) { l.tracks.slice(0, 60).forEach(function (t) { fam.push({ artist: t.artist, title: t.title, w: 0.3 }); }); });
+      // new songs: top songs from artists similar to your favorites
+      const sim = []; groups.forEach(function (g) { g.names.forEach(function (n) { if (!affKeys[C.norm(n)] && sim.indexOf(n) < 0) sim.push(n); }); });
+      const fresh = sim.length ? await newSongsFrom(sim, 3, 12, rnd) : [];
+      const discover = fresh.slice(0, 30);
+      const daily = pickWeighted(fam, 20, rnd).map(function (f) { return { artist: f.artist, title: f.title }; });
+      const newBits = fresh.slice(0, 10); const mixed = [];
+      for (let i = 0; i < daily.length || i < newBits.length; i++) { if (daily[i * 2]) mixed.push(daily[i * 2]); if (daily[i * 2 + 1]) mixed.push(daily[i * 2 + 1]); if (newBits[i]) mixed.push(newBits[i]); }
+      const dailyOut = saveMix(MIXES.daily, mixed.length ? mixed : daily.concat(newBits)); const discOut = saveMix(MIXES.discover, discover);
+      if (dailyOut || discOut) LS.set('mixDay', day);
+    } catch (e) { console.warn('mixes', e); }
+    finally { buildingMix = false; renderMixRow(); }
+  }
+  function renderMixRow() {
+    const el = $('#dcMix'); if (!el) return;
+    const card = function (k, spec) {
+      const l = lists.find(function (x) { return x.id === spec.id; });
+      return '<button class="cat mix" data-act="mix" data-k="' + k + '" style="--h:' + spec.h + '"><i>' + spec.icon + '</i><b>' + esc(spec.name) + '</b><small>' + (l ? l.tracks.length + ' songs · fresh today' : spec.blurb) + '</small></button>';
+    };
+    let html = card('daily', MIXES.daily) + card('discover', MIXES.discover);
+    if (window.renderBlendCard) html += window.renderBlendCard(card);
+    el.innerHTML = '<h2>Made for you</h2><div class="rowscroll">' + html + '</div>';
+  }
+  async function playMix(k) {
+    const spec = MIXES[k]; if (!spec) return;
+    let l = lists.find(function (x) { return x.id === spec.id; });
+    if (!l) { toast('Building your ' + spec.name + '… this takes a few seconds.', 6000); await buildMixes(lastGroups, true); l = lists.find(function (x) { return x.id === spec.id; }); }
+    if (!l) { toast('I need a little more listening history or a playlist to build that. Play a few songs first.', 7000); return; }
+    openList(l, false);
   }
 
   async function startArtist(name, mbid) {
@@ -1108,6 +1174,7 @@
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
+    else if (act === 'mix') playMix(b.dataset.k);
     else if (act === 'moodgo') startMood(MOODS[Number(b.dataset.i)]);
     else if (act === 'mystation') { const st0 = stations.find(function (x) { return x.id === b.dataset.id; }); if (st0) openStation(st0); }
     else if (act === 'cat') openCat(b.dataset.c);
