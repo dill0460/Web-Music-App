@@ -35,6 +35,7 @@
   };
 
   api.link = async function () {
+    me = me || (root.SRSync && root.SRSync.user && root.SRSync.user());
     var email = ($('#partnerEmail').value || '').trim().toLowerCase();
     var nm = ($('#myName').value || '').trim(); if (nm) { localStorage.setItem('sr.myName', nm); }
     if (!me) { say('Sign in first (Account section above).', true); return; }
