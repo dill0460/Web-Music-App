@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 49, silentEl = null;
+  var APP_VER = 50, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -485,6 +485,15 @@
 
   // iPhone ignores lock-screen handlers set before sound is playing, so set them again whenever playback starts and every few seconds
   setInterval(function () { if (current && playerState === YT_STATE.PLAYING) setMediaSession(current); }, 5000);
+  // tell the lock screen the REAL song length and position (the silent sound is only a 60 s stand-in)
+  function updatePosition() {
+    try {
+      if (!current || !player || !player.getDuration || !('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+      var d = player.getDuration(), p = player.getCurrentTime();
+      if (d > 0 && isFinite(d)) navigator.mediaSession.setPositionState({ duration: d, playbackRate: 1, position: Math.min(Math.max(p || 0, 0), d) });
+    } catch (e) { /* not supported */ }
+  }
+  setInterval(function () { if (playerState === YT_STATE.PLAYING) updatePosition(); }, 1000);
   function onPlayerState(e) {
     playerState = e.data;
     if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
@@ -577,6 +586,7 @@
       navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
+      navigator.mediaSession.setActionHandler('seekto', function (d) { try { if (player && d && d.seekTime >= 0) { player.seekTo(d.seekTime, true); updatePosition(); } } catch (e) { /* ignore */ } });
       navigator.mediaSession.setActionHandler('seekbackward', null);   // iPhone hides next/previous if these exist
       navigator.mediaSession.setActionHandler('seekforward', null);
     } catch (e) { /* not supported */ }
