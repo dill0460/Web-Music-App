@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 53, silentEl = null;
+  var APP_VER = 54, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1450,6 +1450,25 @@
     const make = '<button type="button" class="srow make" data-make="1"><span><b>Make a playlist for “' + esc(d.q) + '”</b><small>Songs picked for this genre, mood or artist</small></span><i class="pl">+</i></button>';
     box.innerHTML = tabs + (list || '<small>Nothing found in this tab.</small>') + ((searchTab === 'all' || searchTab === 'station') ? make : '');
   }
+  // Now Playing > "Go to album": find this song's album on Apple, then open the album starting at this song
+  async function goToAlbum() {
+    if (!current) { toast('Play a song first.'); return; }
+    const t = current; toast('Finding the album…');
+    try {
+      const r = await getJson(ITUNES + '?term=' + enc(t.artist + ' ' + t.title) + '&media=music&entity=song&limit=10', { timeout: 10000 });
+      const want = C.norm(C.cleanTitle ? C.cleanTitle(t.title) : t.title), wa = C.norm(t.artist);
+      const rows = (r.results || []).filter(function (x) { return x.collectionId && x.trackName; });
+      const hit = rows.find(function (x) { return C.norm(x.trackName) === want && C.norm(x.artistName).indexOf(wa) >= 0; }) || rows.find(function (x) { return C.norm(x.trackName).indexOf(want) >= 0; });
+      if (!hit) { toast('I could not find the album for this song.'); return; }
+      const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(hit.collectionId) + '&entity=song', { timeout: 10000 });
+      const tracks = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackName; }).sort(function (x, y) { return (x.trackNumber || 0) - (y.trackNumber || 0); }).map(function (x) { return { artist: x.artistName, title: x.trackName, art: (x.artworkUrl100 || '').replace('100x100', '300x300') }; });
+      if (!tracks.length) { toast('I could not load that album.'); return; }
+      const at = tracks.findIndex(function (x) { return C.norm(x.title) === C.norm(hit.trackName); });
+      await openList({ id: 'tmp_' + Date.now(), name: hit.collectionName, source: 'Album', tracks: tracks }, false, Math.max(0, at));
+    } catch (e) { toast('Could not reach the album right now.'); }
+  }
+  $('#btnAlbum').addEventListener('click', goToAlbum);
+
   async function playAlbum(a) {
     toast('Opening “' + a.name + '”…');
     try {
