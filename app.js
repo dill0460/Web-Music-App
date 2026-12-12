@@ -537,11 +537,11 @@
   // ------------------------------------------------------------------ views
   function showHome() {
     document.body.dataset.tab = lastTab;
-    $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
+    $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     if (player && playerReady && playerState === YT_STATE.PLAYING) { /* keep playing in background */ }
     renderStations();
   }
-  function showPlayer() { document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewPlayer').hidden = false; }
+  function showPlayer() { document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = false; }
   function setTab(t) {
     if (t === 'now') { if (!mode) { toast('Start a station or playlist first.'); return; } showPlayer(); return; }
     lastTab = t; showHome();
@@ -778,8 +778,140 @@
     else if (s.np) line = 'Pandora tab found: ' + (s.np.isAd ? 'an ad is playing (ignored)' : 'playing “' + s.np.title + '” by ' + s.np.artist) + (s.stationName ? ' · ' + s.stationName : '');
     else line = 'Pandora tab found. Press play on a station there.';
     info.textContent = line; if (bar) bar.textContent = line;
-    btn.disabled = !ext.ready; card.hidden = false;
+    btn.disabled = !ext.ready; card.hidden = !ext.ready;   // only offer it where the Brave helper exists
   }
+
+
+  // ------------------------------------------------------------------ discover: suggestions, genres, moods
+  const GENRES = [['Rock', 21], ['Pop', 14], ['Hip-Hop/Rap', 18], ['Country', 6], ['Alternative', 20], ['R&B/Soul', 15], ['Electronic', 7], ['Dance', 17], ['Jazz', 11], ['Blues', 2], ['Metal', 1153], ['Classical', 5], ['Latin', 12], ['Reggae', 24], ['Singer/Songwriter', 10], ['Soundtrack', 16], ['Christian & Gospel', 22]];
+  const MOODS = [
+    { n: 'Chill', a: ['Bon Iver', 'Khruangbin', 'Norah Jones', 'Tycho'] },
+    { n: 'Focus', a: ['Brian Eno', 'Bonobo', 'Explosions in the Sky', 'Nils Frahm'] },
+    { n: 'Workout', a: ['Eminem', 'The Prodigy', 'Foo Fighters', 'Kanye West'] },
+    { n: 'Party', a: ['Daft Punk', 'Calvin Harris', 'Beyoncé', 'Pitbull'] },
+    { n: 'Road Trip', a: ['Tom Petty', 'Fleetwood Mac', 'Bruce Springsteen', 'Eagles'] },
+    { n: 'Sleep', a: ['Max Richter', 'Ólafur Arnalds', 'Sigur Rós', 'Brian Eno'] },
+    { n: 'Feel Good', a: ['Pharrell Williams', 'Earth, Wind & Fire', 'Bruno Mars', 'Stevie Wonder'] },
+    { n: 'Romance', a: ['Marvin Gaye', 'Sade', 'Al Green', 'John Legend'] },
+    { n: 'Heartbreak', a: ['Adele', 'Radiohead', 'Elliott Smith', 'Lana Del Rey'] },
+    { n: 'Jam Band', a: ['Phish', 'Grateful Dead', 'Widespread Panic', 'Umphrey’s McGee'] },
+    { n: '90s Throwback', a: ['Nirvana', 'Oasis', 'Red Hot Chili Peppers', 'Pearl Jam'] },
+    { n: 'Acoustic Coffeehouse', a: ['Jack Johnson', 'Iron & Wine', 'Jason Mraz', 'Damien Rice'] },
+    { n: 'Summer', a: ['The Beach Boys', 'Sublime', 'Vampire Weekend', 'Jimmy Buffett'] }
+  ];
+  const dcGet = function (k, ttl) { const v = LS.get('dc_' + k, null); return v && Date.now() - v.t < ttl ? v.d : null; };
+  const dcSet = function (k, d) { LS.set('dc_' + k, { t: Date.now(), d: d }); };
+  const dface = function (name) { return '<span class="dtile" style="--h:' + hue(name) + '">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</span>'; };
+  const tileBtn = function (attrs, name, sub, art) {
+    return '<button class="tb" ' + attrs + '>' + (art ? '<img class="dimg" src="' + esc(art) + '" alt="" loading="lazy">' : dface(name)) + '<b>' + esc(name) + '</b><small>' + esc(sub || '') + '</small></button>';
+  };
+  const rowHtml = function (title, inner) { return inner ? '<h2>' + esc(title) + '</h2><div class="rowscroll">' + inner + '</div>' : ''; };
+
+  async function loadChart(gid, n) {
+    const k = 'chart' + (gid || 0) + '_' + n, hit = dcGet(k, 6 * 36e5); if (hit) return hit;
+    const j = await getJson('https://itunes.apple.com/us/rss/topsongs/limit=' + n + (gid ? '/genre=' + gid : '') + '/json', { timeout: 12000 });
+    const out = ((j.feed && j.feed.entry) || []).map(function (e) {
+      const im = (e['im:image'] || []).slice(-1)[0];
+      return { title: e['im:name'].label, artist: e['im:artist'].label, art: im ? im.label.replace(/\/\d+x\d+bb/, '/300x300bb') : '' };
+    });
+    if (out.length) dcSet(k, out);
+    return out;
+  }
+
+  function topArtists() {
+    const seen = {}, out = [];
+    const add = function (name, mbid) { const k = C.norm(name); if (!k || seen[k]) return; seen[k] = 1; out.push({ name: name, mbid: mbid || '' }); };
+    stations.slice(0, 3).forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { add(a.name, a.mbid); }); });
+    const counts = {};
+    lists.forEach(function (l) { l.tracks.forEach(function (t) { const k = C.norm(t.artist); (counts[k] = counts[k] || { name: t.artist, n: 0 }).n++; }); });
+    Object.values(counts).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).forEach(function (c) { add(c.name); });
+    return out.slice(0, 2);
+  }
+  async function similarFor(a) {
+    const k = 'sim_' + C.norm(a.name), hit = dcGet(k, 3 * 864e5); if (hit) return hit;
+    let mbid = a.mbid;
+    if (!mbid) { const m = await artistToMb(a.name); if (!m) return []; mbid = m.mbid; }
+    const res = await similarArtists({ name: a.name, mbid: mbid });
+    const list = res.list.slice(0, 14).map(function (x) { return { name: x.name, mbid: x.mbid }; });
+    if (list.length) dcSet(k, list);
+    return list;
+  }
+
+  let discoverGen = 0;
+  async function renderDiscover() {
+    const box = $('#discover'); if (!box) return;
+    const gen = ++discoverGen;
+    box.innerHTML = '<div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
+    $('#dcGenres').innerHTML = rowHtml('Browse genres', GENRES.map(function (g) { return tileBtn('data-act="genre" data-gid="' + g[1] + '" data-name="' + esc(g[0]) + '"', g[0], 'Top songs'); }).join(''));
+    $('#dcMoods').innerHTML = rowHtml('Moods & activities', MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio'); }).join(''));
+    try {
+      const seeds = topArtists();
+      for (const a of seeds) {
+        const sims = await similarFor(a); if (gen !== discoverGen) return;
+        $('#dcMade').insertAdjacentHTML('beforeend', rowHtml('Because you listen to ' + a.name, sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '" data-mbid="' + esc(x.mbid) + '"', x.name, 'Artist radio'); }).join('')));
+      }
+    } catch (e) { console.warn('suggestions', e); }
+    try {
+      const top = await loadChart(0, 20); if (gen !== discoverGen) return;
+      $('#dcTrend').innerHTML = rowHtml('Trending now', top.map(function (t) { return tileBtn('data-act="artist" data-name="' + esc(t.artist) + '"', t.title, t.artist, t.art); }).join(''));
+    } catch (e) { console.warn('trending', e); }
+  }
+
+  async function startArtist(name, mbid) {
+    toast('Starting ' + name + ' Radio…');
+    try {
+      const m = mbid ? { name: name, mbid: mbid } : await artistToMb(name);
+      if (!m) { toast('I could not find “' + name + '” in the artist directory.'); return; }
+      await startNewStation(m);
+    } catch (e) { toast('The artist directory is busy. Try again in a moment.'); }
+  }
+  async function startSeeded(title, names) {
+    toast('Starting ' + title + ' Radio…', 6000);
+    const found = [];
+    for (const n of names) {
+      try { const m = await artistToMb(n); if (m) found.push(m); } catch (e) { if (!found.length) { toast('The artist directory is busy. Try again in a moment.'); return; } break; }
+      if (found.length >= 3) break;
+    }
+    if (!found.length) { toast('I could not match those artists. Try another.'); return; }
+    const s = C.newStation({ name: found[0].name, mbid: found[0].mbid });
+    found.slice(1).forEach(function (m) { C.addSeed(s, { name: m.name, mbid: m.mbid }); });
+    s.name = title + ' Radio';
+    stations.unshift(s); LS.set('stations', stations);
+    await openStation(s);
+  }
+
+  let browseStart = null;
+  function showBrowse(title, sub, startLabel) {
+    $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewBrowse').hidden = false;
+    $('#brTitle').textContent = title; $('#brSub').textContent = sub; $('#brStart').textContent = startLabel; $('#brGrid').innerHTML = '';
+    window.scrollTo(0, 0);
+  }
+  async function openGenre(gid, name) {
+    showBrowse(name, 'Loading the top songs…', 'Start ' + name + ' Radio'); browseStart = null;
+    try {
+      const top = await loadChart(Number(gid), 30);
+      $('#brSub').textContent = 'Top songs right now. Tap one to start that artist’s radio.';
+      $('#brGrid').innerHTML = top.map(function (t) { return tileBtn('data-act="artist" data-name="' + esc(t.artist) + '"', t.title, t.artist, t.art); }).join('');
+      const artists = []; top.forEach(function (t) { if (artists.indexOf(t.artist) < 0) artists.push(t.artist); });
+      browseStart = function () { startSeeded(name, artists.slice(0, 6)); };
+    } catch (e) { $('#brSub').textContent = 'Could not load the list right now. Check your connection and go back to try again.'; }
+  }
+  function openMood(i) {
+    const m = MOODS[i]; showBrowse(m.n, 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + m.n + ' Radio');
+    $('#brGrid').innerHTML = m.a.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist radio'); }).join('');
+    browseStart = function () { startSeeded(m.n, m.a); };
+  }
+  function discoverClick(e) {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'artist') startArtist(b.dataset.name, b.dataset.mbid || '');
+    else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
+    else if (act === 'mood') openMood(Number(b.dataset.i));
+  }
+  $('#discover').addEventListener('click', discoverClick); $('#brGrid').addEventListener('click', discoverClick);
+  $('#brStart').addEventListener('click', function () { if (browseStart) browseStart(); });
+  $('#btnBrowseBack').addEventListener('click', showHome);
+  renderDiscover();
 
   // ------------------------------------------------------------------ settings dialog
   function openSettings() {
@@ -890,7 +1022,7 @@
     apply: function (d) {
       LS.quiet = true; lists = d.lists; stations = d.stations; LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
       if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }
-      renderLists(); renderStations();
+      renderLists(); renderStations(); renderDiscover();
     }
   });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };

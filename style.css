@@ -118,5 +118,20 @@ body.skin-radio .stations .del{position:absolute;top:6px;right:6px;background:#0
 body.skin-radio .lists li{flex-wrap:wrap;flex-direction:row;gap:6px;align-items:flex-start}
 body.skin-radio .lists .mini{flex:0 0 auto}
 body.skin-radio .lists .go{flex:0 0 100%}
+/* ---------- suggestion rows, genre/mood pages ---------- */
+.rowscroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.tb{flex:0 0 132px;scroll-snap-align:start;text-align:left;background:none;border:0;padding:0;min-width:0}
+.tb b,.tb small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb b{margin-top:6px;font-size:.92rem}.tb small{color:var(--muted);font-size:.8rem}
+.dtile,.dimg{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;background:var(--panel2)}
+.dtile{font-size:2.2rem;font-weight:800;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 48%),hsl(calc(var(--h) + 45) 70% 28%))}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;margin-top:16px}
+.dgrid .tb{flex:none;width:100%}
+@media (min-width:600px){.dgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+.brtitle{font-size:1.6rem;color:var(--text);text-transform:none;letter-spacing:0;margin:8px 0 2px}
+body.skin-radio #viewHome{display:flex;flex-direction:column}
+body.skin-radio #seedForm,body.skin-radio #choices,body.skin-radio #setupNudge{order:-3}
+body.skin-radio #discover{order:-2}
+body.skin-radio[data-tab=collection] #discover{display:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -46,6 +46,8 @@
       <h2 id="listsHeading" hidden>Your playlists</h2>
       <ul id="listList" class="stations lists"></ul>
 
+      <div id="discover"></div>
+
       <details class="card" id="importBox">
         <summary>Add a playlist (paste, file, or from Pandora)</summary>
         <form id="impForm" autocomplete="off">
@@ -62,6 +64,15 @@
         <p id="bridgeInfo" class="hint"></p>
         <button id="btnBridge" class="primary" disabled>Play my Pandora station here</button>
       </div>
+    </section>
+
+    <!-- BROWSE (genre / mood page) -->
+    <section id="viewBrowse" hidden>
+      <button id="btnBrowseBack" class="link back">&larr; Back</button>
+      <h2 id="brTitle" class="brtitle"></h2>
+      <p id="brSub" class="hint"></p>
+      <button id="brStart" class="primary"></button>
+      <div id="brGrid" class="dgrid"></div>
     </section>
 
     <!-- PLAYER -->
