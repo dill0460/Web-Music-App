@@ -957,7 +957,7 @@
   async function songsFromArtists(names, per) {
     const got = await Promise.all(names.map(function (n) { return tracksFor({ key: C.norm(n), name: n, mbid: '' }).catch(function () { return []; }); }));
     const out = [];
-    for (let i = 0; i < per; i++) got.forEach(function (l) { const t = l[i]; if (t) out.push({ artist: t.artist, title: t.title, art: t.art || '' }); });
+    for (let i = 0; i < per; i++) got.forEach(function (l, k) { const t = l[i]; if (t) out.push({ artist: names[k], title: t.title, art: t.art || '' }); });   // tracksFor rows carry no artist name
     return out;
   }
   async function makePlaylistFor(text) {
