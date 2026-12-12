@@ -438,7 +438,8 @@
     });
   }
 
-  function setPlayIcon(playing) { $('#icoPlay').hidden = playing; $('#icoPause').hidden = !playing; $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
+  function svgShow(el, on) { if (on) el.removeAttribute('hidden'); else el.setAttribute('hidden', ''); }   // SVG elements have no .hidden property
+  function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   function onPlayerState(e) {
     playerState = e.data;
@@ -1183,6 +1184,32 @@
     $('#brTitle').textContent = title; $('#brSub').textContent = sub; $('#brStart').textContent = startLabel; $('#brStart').parentElement.hidden = false; $('#brMake').hidden = false; $('#brGrid').innerHTML = ''; $('#brChips').innerHTML = ''; $('#brCrumb').textContent = '';
     window.scrollTo(0, 0);
   }
+  // ---- rank sub-genres: ones you open or play from, then ones whose top songs are by artists you like
+  const gvis = LS.get('gvis', {}), gscore = LS.get('gscore', {});
+  function bumpGenre(id, w) { if (!id) return; const g = gvis[id] || { n: 0, l: 0 }; g.n += w; g.l = Date.now(); gvis[id] = g; LS.set('gvis', gvis); }
+  const visScore = function (id) { const g = gvis[id]; return g ? g.n * Math.pow(0.5, (Date.now() - g.l) / (21 * 864e5)) : 0; };
+  const kidScore = function (id) { return visScore(id) * 2 + ((gscore[id] || {}).s || 0); };
+  function rankedChips(kids, trail) {
+    const up = trail.length > 1 ? [{ label: '‹ ' + trail[trail.length - 2].name, attrs: 'data-ck="up"' }] : [];
+    const sorted = kids.slice().sort(function (a, b) { return kidScore(b.id) - kidScore(a.id) || a.name.localeCompare(b.name); });
+    return up.concat(sorted.map(function (k) { return { label: (kidScore(k.id) >= 2 ? '★ ' : '') + k.name, attrs: 'data-ck="genre" data-gid="' + k.id + '" data-name="' + esc(k.name) + '"' }; }));
+  }
+  async function scoreKids(kids, key, redraw) {
+    const aff = affinity(), sim = {}; lastGroups.forEach(function (g) { g.names.forEach(function (n) { sim[C.norm(n)] = 1; }); });
+    let done = 0;
+    for (const k of kids) {
+      if (browseKey !== key) return;
+      const c = gscore[k.id]; if (c && Date.now() - c.t < 7 * 864e5) continue;
+      try {
+        const top = await loadChart(k.id, 30); let sc = 0;
+        top.forEach(function (t) { String(t.artist).split(/\s*(?:,|&|\band\b|\bfeat\.?|\bft\.?|\bwith\b)\s*/i).forEach(function (part) { const n = C.norm(part); if (aff[n]) sc += 2 + Math.min(3, aff[n].w); else if (sim[n]) sc += 1; }); });
+        gscore[k.id] = { s: sc, t: Date.now() };
+      } catch (e) { break; }
+      LS.set('gscore', gscore); if (++done % 6 === 0 && browseKey === key) redraw();
+      await sleep(900);
+    }
+    if (done && browseKey === key) redraw();
+  }
   function renderChips(rows) {
     $('#brChips').innerHTML = rows.filter(function (r) { return r.length; }).map(function (row) {
       return '<div class="chiprow">' + row.map(function (c) { return '<button class="chip' + (c.on ? ' on' : '') + '" data-act="chip" ' + c.attrs + '>' + esc(c.label) + '</button>'; }).join('') + '</div>';
@@ -1203,9 +1230,11 @@
     pushView('browse', 'g' + gid, function () { openGenre(gid, name, trail); });
     browseKey = 'g' + gid; showBrowse(name, 'Loading the top songs…', 'Start ' + name + ' Radio'); browseStart = null; browseTracks = null;
     $('#brCrumb').textContent = trail.length > 1 ? trail.map(function (t) { return t.name; }).join(' › ') : '';
+    bumpGenre(gid, 1);
     genreKids(gid).then(function (kids) {
       if (browseKey !== 'g' + gid) return;
-      renderChips([(trail.length > 1 ? [{ label: '‹ ' + trail[trail.length - 2].name, attrs: 'data-ck="up"' }] : []).concat(kids.map(function (k) { return { label: k.name, attrs: 'data-ck="genre" data-gid="' + k.id + '" data-name="' + esc(k.name) + '"' }; }))]);
+      const draw = function () { if (browseKey === 'g' + gid) renderChips([rankedChips(kids, trail)]); };
+      draw(); scoreKids(kids, 'g' + gid, draw);
     }).catch(function () { /* chips are a bonus */ });
     try {
       const top = await loadChart(gid, 30); if (browseKey !== 'g' + gid) return;
@@ -1214,7 +1243,7 @@
       $('#brGrid').innerHTML = top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join('');
       const artists = []; top.forEach(function (t) { if (artists.indexOf(t.artist) < 0) artists.push(t.artist); });
       browseTracks = top.map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; });
-      browseStart = function () { if (artists.length) startSeeded(name, artists.slice(0, 6)); else toast('No songs to start from yet.'); };
+      browseStart = function () { bumpGenre(gid, 3); if (artists.length) startSeeded(name, artists.slice(0, 6)); else toast('No songs to start from yet.'); };
     } catch (e) { $('#brSub').textContent = 'Could not load the list right now. Check your connection and go back to try again.'; }
   }
   // Charts: switch between song/album charts and other countries, and filter by genre
@@ -1252,7 +1281,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
     if (act === 'artist') { artistStack = []; openArtist(b.dataset.name); }
-    else if (act === 'song') playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' });
+    else if (act === 'song') { if (!$('#viewBrowse').hidden && /^g\d+$/.test(browseKey)) bumpGenre(Number(browseKey.slice(1)), 3); playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' }); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
