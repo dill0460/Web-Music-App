@@ -412,7 +412,7 @@
     playerState = e.data;
     if (e.data === YT_STATE.PLAYING) {
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
-    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (document.hidden && !userPaused) setTimeout(function () { if (!userPaused && player) try { player.playVideo(); } catch (x) { /* ignore */ } }, 250); }   // phone paused us in the background: ask to keep going
+    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); userPaused = true; }   // a pause from the phone's lock screen or another app must always win
     else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
   }
 
@@ -505,15 +505,25 @@
     if (!settings.wakeLock || !('wakeLock' in navigator) || wake) return;
     try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', function () { wake = null; }); } catch (e) { wake = null; }
   }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
-    if (playerState === YT_STATE.PLAYING) requestWake();
-    else if (current && !userPaused && playerState === YT_STATE.PAUSED && player) try { player.playVideo(); } catch (x) { /* ignore */ }   // back from the home screen: carry on
-  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && playerState === YT_STATE.PLAYING) requestWake(); });
 
   setInterval(function () {
     if (!player || !playerReady || playerState !== YT_STATE.PLAYING) return;
     try { const d = player.getDuration(), c = player.getCurrentTime(); if (d > 0) $('#barFill').style.width = Math.min(100, (c / d) * 100) + '%'; } catch (e) { /* ignore */ }
+  }, 500);
+
+  // ad guard (best effort): if YouTube slips an ad in, the player reports a different video than the one we asked for. Mute until our song is back.
+  let adMuted = false, adStrikes = 0;
+  setInterval(function () {
+    if (!player || !playerReady || !current) return;
+    let id = ''; try { id = ((player.getVideoData && player.getVideoData()) || {}).video_id || ''; } catch (e) { return; }
+    if (!id) return;
+    if (id !== current.videoId && playerState === YT_STATE.PLAYING) {
+      if (++adStrikes >= 2 && !adMuted) { adMuted = true; try { player.mute(); } catch (e) { /* ignore */ } setStatus('An ad slipped in, so I muted it. Your song starts when it ends.'); }
+    } else if (id === current.videoId) {
+      adStrikes = 0;
+      if (adMuted) { adMuted = false; try { player.unMute(); } catch (e) { /* ignore */ } setStatus(''); }
+    }
   }, 500);
 
   // ------------------------------------------------------------------ controls
