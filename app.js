@@ -836,7 +836,7 @@
   async function similarFor(a) {
     const k = 'sim_' + C.norm(a.name), hit = dcGet(k, 3 * 864e5); if (hit) return hit;
     let mbid = a.mbid;
-    if (!mbid) { const m = await artistToMb(a.name); if (!m) return []; mbid = m.mbid; }
+    if (!mbid) { let m = null; for (let i = 0; i < 3 && !m; i++) { try { m = await artistToMb(a.name); break; } catch (e) { if (i === 2) throw e; await sleep(2000); } } if (!m) return []; mbid = m.mbid; }   // MusicBrainz is often busy
     const res = await similarArtists({ name: a.name, mbid: mbid });
     const list = res.list.slice(0, 14).map(function (x) { return { name: x.name, mbid: x.mbid }; });
     if (list.length) dcSet(k, list);
@@ -854,7 +854,7 @@
       const seeds = topArtists();
       for (const a of seeds) {
         const sims = await similarFor(a); if (gen !== discoverGen) return;
-        $('#dcMade').insertAdjacentHTML('beforeend', rowHtml('Because you listen to ' + a.name, sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '" data-mbid="' + esc(x.mbid) + '"', x.name, 'Artist radio'); }).join('')));
+        $('#dcMade').insertAdjacentHTML('beforeend', rowHtml('Because you listen to ' + a.name, sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '" data-mbid="' + esc(x.mbid) + '"', x.name, 'Artist'); }).join('')));
       }
     } catch (e) { console.warn('suggestions', e); }
     try {
@@ -904,7 +904,7 @@
   }
   function openMood(i) {
     const m = MOODS[i]; showBrowse(m.n, 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + m.n + ' Radio');
-    $('#brGrid').innerHTML = m.a.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist radio'); }).join('');
+    $('#brGrid').innerHTML = m.a.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist'); }).join('');
     browseStart = function () { startSeeded(m.n, m.a); };
   }
   function discoverClick(e) {

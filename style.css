@@ -139,13 +139,13 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .stabs::-webkit-scrollbar{display:none}
 .stabs button.on{color:var(--text);border-bottom-color:var(--text)}
 .choices .srow,.slist .srow{width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px}
-.choices{gap:0}
+.choices{gap:0;grid-template-columns:minmax(0,1fr)}
 .srow .pl{flex:none;width:38px;height:38px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.85rem;color:var(--muted);margin-left:auto}
 .srow .expl{flex:none;font-style:normal;font-size:.7rem;border:1px solid var(--danger);color:var(--danger);border-radius:3px;padding:0 4px}
 .srow .dtile{width:56px;height:56px;aspect-ratio:auto;flex:none;font-size:1.4rem}
 .srow img{width:56px;height:56px}
 .srow img.bigart{width:96px;height:96px}
-.slist{display:grid}
+.slist{display:grid;grid-template-columns:minmax(0,1fr)}
 .slist .srow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px}
 .ahead{display:flex;gap:14px;align-items:center;margin:8px 0 14px}
 .ahead img{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--panel2);flex:none}
