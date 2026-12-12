@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 60, silentEl = null;
+  var APP_VER = 61, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1385,6 +1385,7 @@
     else if (act === 'chip') {
       const ck = b.dataset.ck;
       if (ck === 'genre') openGenre(b.dataset.gid, b.dataset.name, genreTrail.concat([{ id: Number(b.dataset.gid), name: b.dataset.name }]));
+      else if (ck === 'disc') { discogFilter = b.dataset.f; renderDiscog(); }
       else if (ck === 'up') appBack();
       else if (ck === 'chart') { chartState = { i: Number(b.dataset.i), gid: chartState.gid }; renderCharts(); }
       else if (ck === 'cgenre') { chartState = { i: chartState.i, gid: Number(b.dataset.gid) }; renderCharts(); }
@@ -1597,21 +1598,30 @@
   function albumRow(a, i, big) {
     return '<button class="srow" data-act="aalbum" data-i="' + i + '"><img class="' + (big ? 'bigart' : '') + '" src="' + esc(a.art) + '" alt="" loading="lazy"><span><b>' + esc(a.name) + '</b><small>' + esc(a.year) + '</small><small>Album — ' + a.n + ' songs</small></span><i class="pl">&#9654;</i></button>';
   }
-  var artistIdNow = null;
+  var artistIdNow = null, discog = [], discogId = null, discogFilter = 'all';
+  function renderDiscog() {
+    const F = [['all', 'All'], ['album', 'Albums'], ['live', 'Live'], ['small', 'Singles & EPs']];
+    const cnt = function (k) { return k === 'all' ? discog.length : discog.filter(function (x) { return x.kindOf === k; }).length; };
+    $('#brChips').innerHTML = '<div class="chiprow">' + F.map(function (f) { return '<button class="chip' + (discogFilter === f[0] ? ' on' : '') + '" data-act="chip" data-ck="disc" data-f="' + f[0] + '">' + f[1] + ' (' + cnt(f[0]) + ')</button>'; }).join('') + '</div>';
+    const rows = discog.filter(function (x) { return discogFilter === 'all' || x.kindOf === discogFilter; });
+    $('#brSub').textContent = rows.length ? rows.length + ' releases. Tap one to see its songs.' : 'Nothing in this group.';
+    $('#brGrid').className = 'slist';
+    $('#brGrid').innerHTML = rows.map(function (x) {
+      return '<button class="srow" data-act="album" data-cid="' + esc(x.collectionId) + '" data-name="' + esc(x.collectionName) + '" data-artist="' + esc(x.artistName) + '"><img src="' + esc(art600(x.artworkUrl100)) + '" alt="" loading="lazy"><span><b>' + esc(x.collectionName) + '</b><small>' + esc(String(x.releaseDate || '').slice(0, 4)) + ' · ' + x.trackCount + ' songs</small></span><i class="pl">&#9654;</i></button>';
+    }).join('');
+  }
   // the artist's whole discography (every album, EP and single Apple lists), newest first; tap one to open its song list
   async function openDiscography(name, id) {
     pushView('browse', 'disc' + id, function () { openDiscography(name, id); });
     browseKey = 'disc' + id; showBrowse(name + ' – all releases', 'Loading…', ''); $('#brStart').parentElement.hidden = true; browseTracks = null; plPage = null;
     try {
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(id) + '&entity=album&limit=200', { timeout: 15000 });
-      const seen = {}, rows = (j.results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName && !seen[x.collectionId] && (seen[x.collectionId] = 1); })
-        .sort(function (x, y) { return String(y.releaseDate).localeCompare(String(x.releaseDate)); });
-      if (browseKey !== 'disc' + id) return;
-      $('#brSub').textContent = rows.length ? rows.length + ' releases. Tap one to see its songs.' : 'No releases found.';
-      $('#brGrid').className = 'slist';
-      $('#brGrid').innerHTML = rows.map(function (x) {
-        return '<button class="srow" data-act="album" data-cid="' + esc(x.collectionId) + '" data-name="' + esc(x.collectionName) + '" data-artist="' + esc(x.artistName) + '"><img src="' + esc(art600(x.artworkUrl100)) + '" alt="" loading="lazy"><span><b>' + esc(x.collectionName) + '</b><small>' + esc(String(x.releaseDate || '').slice(0, 4)) + ' · ' + x.trackCount + ' songs</small></span><i class="pl">&#9654;</i></button>';
-      }).join('');
+      const seen = {};
+      discog = (j.results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName && !seen[x.collectionId] && (seen[x.collectionId] = 1); })
+        .sort(function (x, y) { return String(y.releaseDate).localeCompare(String(x.releaseDate)); })
+        .map(function (x) { const n = x.collectionName; x.kindOf = /\blive\b/i.test(n) ? 'live' : (/ - (single|ep)$/i.test(n) || (x.trackCount || 0) <= 3) ? 'small' : 'album'; return x; });
+      discogId = id; discogFilter = 'all'; if (browseKey !== 'disc' + id) return;
+      renderDiscog();
     } catch (e) { $('#brSub').textContent = 'Could not load the releases right now. Try again in a moment.'; }
   }
   $('#arAll').addEventListener('click', function () { if (artistIdNow) openDiscography($('#arName').textContent, artistIdNow); else toast('No releases found for this artist.'); });
