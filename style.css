@@ -20,7 +20,7 @@ button.danger{color:var(--danger)}
 button.link{background:none;border:0;padding:4px 0;color:var(--accent);text-decoration:underline}
 .icon-btn{background:none;border:0;padding:8px;color:var(--muted);font-size:1.6rem;line-height:1}
 .icon-btn:hover{color:var(--text)}
-input[type=text],input[type=password],select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+input[type=text],input[type=password],input[type=email],select{color-scheme:dark;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 label{display:block;margin-bottom:8px;color:var(--muted)}
 .row{display:flex;gap:8px}.row input{flex:1}
@@ -62,7 +62,9 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;
   background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:min(92vw,520px);transition:.25s;z-index:50;text-align:center;font-size:.92rem}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:0;width:min(94vw,560px);max-height:92vh}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:0;width:min(94vw,560px);max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(dialog[open]){overflow:hidden}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--panel) inset;-webkit-text-fill-color:var(--text)}
 dialog::backdrop{background:#000a}
 .dlg{padding:6px 20px 20px}.dlg-head{display:flex;justify-content:space-between;align-items:center}
 .dlg-head h2{margin:14px 0 4px;color:var(--text);text-transform:none;letter-spacing:0;font-size:1.25rem}
