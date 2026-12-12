@@ -495,15 +495,22 @@
   async function suggestTrack() {
     const m = mode;
     try {
-      if (!m.sug) {
-        const a = await artistToMb(current.artist); if (!a) return null;
-        m.sug = C.newStation({ name: a.name, mbid: a.mbid }); m.sug.temp = true;
+      if (!m.sug || m.sugFor !== C.norm(current.artist)) {
+        let a = null, err = null;
+        for (let i = 0; i < 3 && !a; i++) { try { a = await artistToMb(current.artist); break; } catch (e) { err = e; await sleep(2000); } }   // MusicBrainz is often busy
+        if (err && !a) throw new Error('artist directory (MusicBrainz) is busy');
+        if (!a) throw new Error('could not match the artist “' + current.artist + '”');
+        m.sug = C.newStation({ name: a.name, mbid: a.mbid }); m.sug.temp = true; m.sugFor = C.norm(current.artist);
       }
       st = m.sug;
       const t = await buildStationTrack();
-      if (t) t.sug = true;
+      if (!t) throw new Error('no similar songs found');
+      t.sug = true;
       return t;
-    } catch (e) { toast('Could not find a suggestion right now. Try Skip again in a moment.'); return null; }
+    } catch (e) {
+      toast('No suggestion yet: ' + (e.noVideo ? 'found similar songs but YouTube would not give me a video (check Settings → Test connections and today’s look-up count)' : (e.message || e)) + '. Press Skip to try again.', 9000);
+      console.warn('suggestion failed', e); return null;
+    }
     finally { if (st === m.sug) st = null; }
   }
   function playPause() {
