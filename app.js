@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 54, silentEl = null;
+  var APP_VER = 55, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1468,6 +1468,7 @@
     } catch (e) { toast('Could not reach the album right now.'); }
   }
   $('#btnAlbum').addEventListener('click', goToAlbum);
+  $('#btnBand').addEventListener('click', function () { if (!current) { toast('Play a song first.'); return; } artistStack = []; openArtist(current.artist); });
 
   async function playAlbum(a) {
     toast('Opening “' + a.name + '”…');
