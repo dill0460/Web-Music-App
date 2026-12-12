@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
 <div id="app">
@@ -165,7 +165,7 @@
 
 <dialog id="settings">
   <form method="dialog" class="dlg">
-    <div class="dlg-head"><h2>Settings</h2><button class="icon-btn" value="close" aria-label="Close">&times;</button></div>
+    <div class="dlg-head"><h2>Settings <small id="appVer" style="font-weight:400;font-size:.6em;opacity:.7"></small></h2><button class="icon-btn" value="close" aria-label="Close">&times;</button></div>
 
     <details class="sec" open>
       <summary><b>Appearance</b><small>Light or dark, and the layout</small></summary>
@@ -268,11 +268,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=47"></script>
-<script src="playlist-io.js?v=47"></script>
-<script src="sync-config.js?v=47"></script>
-<script src="sync.js?v=47"></script>
-<script src="partner.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="radio-core.js?v=48"></script>
+<script src="playlist-io.js?v=48"></script>
+<script src="sync-config.js?v=48"></script>
+<script src="sync.js?v=48"></script>
+<script src="partner.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </body>
 </html>
