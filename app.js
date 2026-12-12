@@ -241,7 +241,7 @@
   function saveStations() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      if (st) { const i = stations.findIndex(function (s) { return s.id === st.id; }); if (i >= 0) stations[i] = st; else stations.unshift(st); }
+      if (st && !st.temp) { const i = stations.findIndex(function (s) { return s.id === st.id; }); if (i >= 0) stations[i] = st; else stations.unshift(st); }
       LS.set('stations', stations);
     }, 200);
   }
@@ -294,6 +294,9 @@
   async function buildNextTrack() {
     if (mode && mode.kind === 'list') return buildListTrack();
     if (mode && mode.kind === 'bridge') return buildBridgeTrack();
+    return buildStationTrack();
+  }
+  async function buildStationTrack() {
     let misses = 0;
     for (let attempt = 0; attempt < 14 && misses < 4; attempt++) {
       let a = C.pickNextArtist(st, Math.random, variety());
@@ -377,7 +380,7 @@
     if (e.data === YT_STATE.PLAYING) {
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
     } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); }
-    else if (e.data === YT_STATE.ENDED) { advance(); }
+    else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
   }
 
   function onPlayerError(e) {
@@ -406,13 +409,16 @@
       let t = queue.shift();
       if (!t) { setStatus('Finding the next song…'); await fillQueue(1); if (ep !== epoch) return; t = queue.shift(); }
       if (!t) {
+        if (mode.kind === 'bridge' && mode.wantSuggest) { setStatus('Pandora has nothing queued yet, so here is a similar song…'); t = await suggestTrack(); if (ep !== epoch) return; }
+      }
+      if (!t) {
         if (mode.kind === 'bridge') { mode.waiting = true; setStatus('Waiting for Pandora’s next song…'); return; }
         if (mode.kind === 'list') { if (!$('#status').classList.contains('err')) setStatus('That was the end of the playlist.'); return; }
         if (!$('#status').classList.contains('err')) setStatus('I could not find another song. Try adding an artist.', true); return;
       }
-      if (mode.kind === 'bridge') mode.playIdx = t.idx;
+      if (mode.kind === 'bridge' && t.idx !== undefined) mode.playIdx = t.idx;
       await playTrack(t);
-    } finally { advancing = false; }
+    } finally { advancing = false; if (mode) mode.wantSuggest = false; }
     fillQueue(2);
   }
 
@@ -428,13 +434,19 @@
 
   function renderNow(t) {
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist;
-    $('#npStation').textContent = modeName();
+    $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'); if (t.art) img.src = t.art; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
     $('#btnUp').classList.remove('on');
   }
   function modeName() { return !mode ? '' : mode.kind === 'station' ? (st ? st.name : '') : mode.kind === 'list' ? mode.list.name : 'Live from Pandora'; }
-  function renderNextUp() { const n = queue[0]; $('#nextUp').textContent = n ? 'Next: ' + n.title + ' – ' + n.artist : ''; }
+  function renderNextUp() {
+    const rows = queue.map(function (t) { return t.title + ' – ' + t.artist + (t.sug ? ' (suggested)' : ''); });
+    const m = mode;   // songs not looked up yet cost nothing to show
+    if (m && m.kind === 'bridge') m.items.slice(m.next).forEach(function (x) { rows.push(x.title + ' – ' + x.artist); });
+    else if (m && m.kind === 'list') for (let i = m.pos; i < m.order.length && rows.length < 8; i++) { const t = m.list.tracks[m.order[i]]; rows.push(t.title + ' – ' + t.artist); }
+    $('#nextUp').innerHTML = rows.slice(0, 8).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('');
+  }
   function renderHistory() {
     $('#history').innerHTML = historyList.slice(1).map(function (t) {
       return '<li><a href="https://www.youtube.com/watch?v=' + esc(t.videoId) + '" target="_blank" rel="noopener">' + esc(t.title) + '</a> – ' + esc(t.artist) + '</li>';
@@ -449,6 +461,7 @@
       navigator.mediaSession.setActionHandler('play', function () { player && player.playVideo(); });
       navigator.mediaSession.setActionHandler('pause', function () { player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
+      navigator.mediaSession.setActionHandler('previoustrack', prev);
     } catch (e) { /* not supported */ }
   }
 
@@ -466,7 +479,33 @@
   }, 500);
 
   // ------------------------------------------------------------------ controls
-  function skip() { if (!mode) return; clearTimeout(watchdog); advance(); }
+  function skip() { if (!mode) return; clearTimeout(watchdog); if (mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
+  // Back: restart the song if it has played a few seconds, otherwise return to the previous one
+  function prev() {
+    if (!mode || !current || advancing || !player || !playerReady) return;
+    let pos = 0; try { pos = player.getCurrentTime(); } catch (e) { /* ignore */ }
+    if (pos > 4 || historyList.length < 2) { player.seekTo(0, true); return; }
+    clearTimeout(watchdog);
+    const back = historyList[1];
+    queue.unshift(current); historyList = historyList.slice(2);
+    if (mode.kind === 'bridge' && back.idx !== undefined) mode.playIdx = back.idx;
+    playTrack(back);
+  }
+  // Pandora has nothing queued: borrow songs from artists like the one that just played (a hidden station, never saved)
+  async function suggestTrack() {
+    const m = mode;
+    try {
+      if (!m.sug) {
+        const a = await artistToMb(current.artist); if (!a) return null;
+        m.sug = C.newStation({ name: a.name, mbid: a.mbid }); m.sug.temp = true;
+      }
+      st = m.sug;
+      const t = await buildStationTrack();
+      if (t) t.sug = true;
+      return t;
+    } catch (e) { toast('Could not find a suggestion right now. Try Skip again in a moment.'); return null; }
+    finally { if (st === m.sug) st = null; }
+  }
   function playPause() {
     if (!player || !playerReady) return;
     if (playerState === YT_STATE.PLAYING) { userPaused = true; player.pauseVideo(); } else { userPaused = false; player.playVideo(); }
@@ -706,6 +745,7 @@
       if (fresh.length) { m.items.length = base; fresh.forEach(function (f) { m.items.push(f); }); added = true; }
     }
     if (!added) return;
+    renderNextUp();
     if (m.waiting) { m.waiting = false; advance(); } else fillQueue(2);
   }
   function renderBridgeCard() {
@@ -809,6 +849,7 @@
   $('#btnCopyLink').addEventListener('click', copySetupLink);
   $('#btnClear').addEventListener('click', function () { Object.keys(ytCache).forEach(function (k) { delete ytCache[k]; }); Object.keys(trackCache).forEach(function (k) { delete trackCache[k]; }); LS.del('ytc'); LS.del('tracks'); LS.del('badIds'); toast('Cleared.'); });
   $('#btnNext').addEventListener('click', skip);
+  $('#btnPrev').addEventListener('click', prev);
   $('#btnPlay').addEventListener('click', playPause);
   $('#btnUp').addEventListener('click', function () { thumbs('up'); });
   $('#btnDown').addEventListener('click', function () { thumbs('down'); });

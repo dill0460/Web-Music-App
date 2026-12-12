@@ -52,7 +52,9 @@ svg[hidden]{display:none}
 .chk span{flex:1}.chk .hint{display:block;margin:2px 0 0}
 .status{min-height:1.4em;margin:8px 0 0;color:var(--muted);text-align:center;font-size:.92rem}
 .status.err{color:var(--danger)}
-.nextup{margin:4px 0 14px;text-align:center;color:var(--muted);font-size:.85rem;min-height:1.2em}
+.upnext{margin:4px 0 14px;color:var(--muted);font-size:.85rem}
+.upnext:has(.nextup:empty){display:none}
+.nextup{margin:4px 0 0;padding-left:1.3em}
 .addrow{display:flex;gap:8px;margin:8px 0 18px}.addrow input{flex:1}
 details{margin:10px 0}summary{cursor:pointer;color:var(--muted)}
 .history{padding-left:1.3em;color:var(--muted);font-size:.9rem}.history a{color:var(--text);text-decoration:none}

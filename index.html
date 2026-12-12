@@ -83,6 +83,9 @@
         <button id="btnDown" class="ctl" aria-label="Thumbs down: never play this song again" title="Never play this again">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
         </button>
+        <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
+        </button>
         <button id="btnPlay" class="ctl big" aria-label="Play or pause">
           <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
@@ -101,7 +104,7 @@
         <label class="chk"><input type="checkbox" id="bridgeFollow" checked><span>Keep in step with Pandora<span class="hint">If you skip ahead in the Pandora tab, jump to that song here too.</span></span></label>
       </div>
       <p id="status" class="status" role="status"></p>
-      <p id="nextUp" class="nextup"></p>
+      <div class="upnext"><b>Up next</b><ol id="nextUp" class="nextup"></ol></div>
 
       <form id="addForm" class="addrow" autocomplete="off">
         <input id="addInput" type="text" placeholder="Add another artist to this station" spellcheck="false">
