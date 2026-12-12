@@ -558,6 +558,8 @@
       navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
+      navigator.mediaSession.setActionHandler('seekbackward', prev);
+      navigator.mediaSession.setActionHandler('seekforward', skip);
     } catch (e) { /* not supported */ }
   }
 
