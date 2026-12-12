@@ -98,8 +98,10 @@
     const run = async function () {
       const wait = Math.max(0, mbLast + 1100 - Date.now()); if (wait) await sleep(wait);
       mbLast = Date.now();
-      try { return await getJson(MB + pathAndQuery + '&fmt=json'); }
-      catch (e) { if (e.status === 503) { await sleep(2000); mbLast = Date.now(); return getJson(MB + pathAndQuery + '&fmt=json'); } throw e; }
+      for (let attempt = 0; ; attempt++) {
+        try { return await getJson(MB + pathAndQuery + '&fmt=json'); }
+        catch (e) { if (e.status !== 503 || attempt >= 3) throw e; await sleep(2000 * (attempt + 1)); mbLast = Date.now(); }   // MusicBrainz says "busy": wait longer each time
+      }
     };
     const p = mbChain.then(run, run); mbChain = p.catch(function () { /* keep chain alive */ }); return p;
   }
@@ -711,8 +713,12 @@
   }
 
   async function artistToMb(name) {
+    const k = 'mbid_' + C.norm(name), hit = LS.get(k, null);
+    if (hit && hit.m && Date.now() - hit.t < 30 * 864e5) return hit.m;        // remembered: no lookup needed
     const r = await searchArtists(name);
-    return r.length && r[0].score >= 80 ? r[0] : null;
+    const m = r.length && r[0].score >= 80 ? r[0] : null;
+    if (m) LS.set(k, { t: Date.now(), m: m });
+    return m;
   }
   async function radioFromList(l) {
     const counts = {};
