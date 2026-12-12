@@ -162,7 +162,20 @@
     } catch (e) { /* offline */ }
   }
   api._mergeHist = mergeHist;
-  api.afterLogin = function () { cachePull(); historySync(); };
+  // one time per device: send everything this device already remembers up to the shared memory
+  async function seedCache() {
+    if (!session || cacheOff || !hooks.getCache || localStorage.getItem('sr.cacheSeeded') === '1') return;
+    try {
+      var all = hooks.getCache(), keys = Object.keys(all), c = await client();
+      for (var i = 0; i < keys.length; i += 400) {
+        var rows = keys.slice(i, i + 400).map(function (k) { return { key: k, video_id: all[k].id, alts: all[k].alts || [] }; });
+        var r = await c.from('yt_cache').upsert(rows, { onConflict: 'key' });
+        if (r.error) { if (missing(r.error)) cacheOff = true; return; }
+      }
+      localStorage.setItem('sr.cacheSeeded', '1');
+    } catch (e) { /* try again next time */ }
+  }
+  api.afterLogin = function () { cachePull().then(seedCache); historySync(); };
   setInterval(function () { if (histDirty && document.visibilityState === 'visible') historySync(); }, 180000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (histDirty) historySync(); flushPut(); } else { cachePull(); } });
 

@@ -1397,6 +1397,7 @@
   }
   // optional account + sync (see sync.js); merged data comes back through apply()
   if (window.SRSync && SRSync.init) SRSync.init({
+    getCache: function () { return ytCache; },
     getHist: function () { return hist; },
     applyHist: function (h) { hist = h; LS.set('hist', hist); },
     cacheMerge: function (rows) { let n = 0; rows.forEach(function (r) { if (!ytCache[r.key] && !badIds[r.video_id]) { ytCache[r.key] = { id: r.video_id, alts: r.alts || [], t: Date.now() }; n++; } }); if (n) saveYtCache(); },
