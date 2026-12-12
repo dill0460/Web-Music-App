@@ -106,13 +106,17 @@ body.skin-radio #chips{display:flex;gap:8px;margin:18px 0 0}
 body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices,body.skin-radio[data-tab=collection] #bridgeCard{display:none}
 body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading,body.skin-radio[data-tab=home] #importBox{display:none}
 body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
-body.skin-radio .stations{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 14px}
+body.skin-radio .stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+@media (min-width:600px){body.skin-radio .stations{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 body.skin-radio .stations li{flex-direction:column;align-items:stretch;gap:4px;padding:0;background:none;border:0;position:relative}
-body.skin-radio .stations .go{padding:0;display:block}
+body.skin-radio .stations li{min-width:0}
+body.skin-radio .stations .go{padding:0;display:block;min-width:0;max-width:100%;overflow:hidden}
+body.skin-radio .stations .go small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.skin-radio .stations .go b{margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.skin-radio .tile{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;font-size:2.6rem;font-weight:800;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 48%),hsl(calc(var(--h) + 45) 70% 28%))}
 body.skin-radio .stations .del{position:absolute;top:6px;right:6px;background:#000a;border-radius:50%;width:30px;height:30px;padding:0;color:#fff;font-size:1.1rem;line-height:1}
-body.skin-radio .lists li{flex-wrap:wrap;flex-direction:row;gap:6px}
+body.skin-radio .lists li{flex-wrap:wrap;flex-direction:row;gap:6px;align-items:flex-start}
+body.skin-radio .lists .mini{flex:0 0 auto}
 body.skin-radio .lists .go{flex:0 0 100%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
