@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 57, silentEl = null;
+  var APP_VER = 58, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -701,7 +701,8 @@
     $('#stationsHeading').hidden = stations.length === 0;
     $('#setupNudge').hidden = !!settings.ytKey;
     const sorted = stations.slice().sort(colSort === 'az' ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0); });
-    ul.innerHTML = sorted.map(function (s) {
+    const seenS = {};   // same name twice = show it once (the most recently played one)
+    ul.innerHTML = sorted.filter(function (s) { const k = s.name.trim().toLowerCase(); return seenS[k] ? false : (seenS[k] = 1); }).map(function (s) {
       const names = Object.values(s.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; }), seed = names[0] || s.name;
       return '<li><button class="go" data-id="' + esc(s.id) + '" data-art-for="' + esc(seed) + '">' + tile(s.name, artHooks.thumb && artHooks.thumb(seed)) + '<b>' + esc(s.name) + '</b><small>Station · ' + esc(names.join(', ')) + '</small></button>' +
         '<button class="del" data-del="' + esc(s.id) + '" aria-label="Delete station">&times;</button></li>';
@@ -711,7 +712,8 @@
   function renderLists() {
     $('#listsHeading').hidden = lists.length === 0;
     const sorted = lists.slice().sort(colSort === 'az' ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return (b.lastPlayed || b.added || 0) - (a.lastPlayed || a.added || 0); });
-    $('#listList').innerHTML = sorted.map(function (l) {
+    const seenL = {};
+    $('#listList').innerHTML = sorted.filter(function (l) { const k = l.name.trim().toLowerCase() + '|' + l.tracks.length; return seenL[k] ? false : (seenL[k] = 1); }).map(function (l) {
       const first = (l.tracks[0] || {}).artist || l.name;
       return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
         '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
