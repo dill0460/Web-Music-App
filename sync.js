@@ -7,6 +7,9 @@
   // ---------- pure merge (tested in tests/sync.test.js) ----------
   // local/remote: {lists:[], stations:[], gone:{id:ts}}   snap: {id: jsonString} from the last successful sync
   function strip(it) { var c = Object.assign({}, it); delete c.u; return JSON.stringify(c); }
+  // the snapshot keeps a short fingerprint of each item instead of a full copy (full copies filled up phones' storage)
+  function h32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function same(snapVal, it) { var s = strip(it); return snapVal === s || snapVal === h32(s); }
   function merge(local, remote, snap, now) {
     var gone = Object.assign({}, remote.gone || {}, local.gone || {});
     var out = { gone: gone };
@@ -14,7 +17,7 @@
       var byId = {};
       (remote[k] || []).forEach(function (it) { byId[it.id] = it; });
       (local[k] || []).forEach(function (it) {
-        if (snap[it.id] !== strip(it)) it.u = now;                       // changed (or new) on this device since the last sync
+        if (!same(snap[it.id], it)) it.u = now;                       // changed (or new) on this device since the last sync
         var r = byId[it.id];
         if (!r || (it.u || 0) >= (r.u || 0)) byId[it.id] = it;
       });
@@ -27,13 +30,16 @@
     return out;
   }
 
-  var api = { merge: merge, _strip: strip };
+  var api = { merge: merge, _strip: strip, _h32: h32 };
   root.SRSync = api;
   if (typeof document === 'undefined') return;                         // node test: stop here
 
   // ---------- the live part ----------
   var cfg = root.SR_SYNC || {}, hooks = null, sb = null, session = null, timer = null, busy = false, again = false;
   var $ = function (s) { return document.querySelector(s); };
+  var quotaTried = false;
+  function isQuota(e) { return !!e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message || e))); }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { try { if (hooks && hooks.freeSpace) hooks.freeSpace(); localStorage.setItem(k, v); return true; } catch (e2) { return false; } } }
   function snapGet() { try { return JSON.parse(localStorage.getItem('sr.syncSnap') || '{}'); } catch (e) { return {}; } }
   function goneGet() { try { return JSON.parse(localStorage.getItem('sr.syncGone') || '{}'); } catch (e) { return {}; } }
   function say(msg, bad) { var el = $('#syncMsg'); if (el) { el.textContent = msg; el.classList.toggle('err', !!bad); } }
@@ -51,7 +57,13 @@
   async function client() {
     if (sb) return sb;
     await loadLib();
-    sb = root.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sr.sb' } });
+    var mem = {};
+    var store = {
+      getItem: function (k) { var v = null; try { v = localStorage.getItem(k); } catch (e) { /* ignore */ } return v != null ? v : (mem[k] == null ? null : mem[k]); },
+      setItem: function (k, v) { mem[k] = v; safeSet(k, v); },
+      removeItem: function (k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+    };
+    sb = root.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sr.sb', storage: store } });
     return sb;
   }
 
@@ -80,14 +92,19 @@
         }
         if (ok) {
           hooks.apply({ lists: merged.lists, stations: merged.stations });
-          var snap = {}; KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = strip(it); }); });
-          localStorage.setItem('sr.syncSnap', JSON.stringify(snap)); localStorage.setItem('sr.syncGone', JSON.stringify(merged.gone));
+          var snap = {}; KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = h32(strip(it)); }); });
+          safeSet('sr.syncSnap', JSON.stringify(snap)); safeSet('sr.syncGone', JSON.stringify(merged.gone)); quotaTried = false;
           if (!quiet) say('Synced ' + new Date().toLocaleTimeString() + '. ' + merged.lists.length + ' playlists, ' + merged.stations.length + ' stations.');
           return;
         }
       }
       say('Sync is busy; it will try again soon.', true);
-    } catch (e) { say('Sync problem: ' + (e.message || e), true); console.warn('sync', e); }
+    } catch (e) {
+      if (isQuota(e) && !quotaTried) { quotaTried = true; say('This device is low on room, so I am clearing old caches and trying again…'); if (hooks.freeSpace) hooks.freeSpace(); setTimeout(function () { syncNow(quiet); }, 500); }
+      else if (isQuota(e)) say('This device is out of room for the app’s saved data. Open Settings, Advanced, and tap “Free up space”.', true);
+      else say('Sync problem: ' + (e.message || e), true);
+      console.warn('sync', e);
+    }
     finally { busy = false; if (again) { again = false; touch(); } }
   }
 
@@ -134,7 +151,7 @@
         var r = await c.from('yt_cache').select('key,video_id,alts,updated_at').gt('updated_at', since).order('updated_at', { ascending: true }).limit(1000);
         if (r.error) { if (missing(r.error)) cacheOff = true; return; }
         if (!r.data.length) return;
-        hooks.cacheMerge(r.data); since = r.data[r.data.length - 1].updated_at; localStorage.setItem('sr.cacheSince', since);
+        hooks.cacheMerge(r.data); since = r.data[r.data.length - 1].updated_at; safeSet('sr.cacheSince', since);
         if (r.data.length < 1000) return;
       }
     } catch (e) { /* offline */ }
@@ -144,7 +161,7 @@
   function mergeHist(a, b) {
     var out = Object.assign({}, a);
     Object.keys(b || {}).forEach(function (k) { var x = out[k], y = b[k]; if (!x) out[k] = y; else out[k] = { a: x.a, t: x.t, n: Math.max(x.n || 0, y.n || 0), l: Math.max(x.l || 0, y.l || 0) }; });
-    var keys = Object.keys(out); if (keys.length > 4000) keys.sort(function (p, q) { return (out[q].l || 0) - (out[p].l || 0); }).slice(4000).forEach(function (k) { delete out[k]; });
+    var keys = Object.keys(out); if (keys.length > 3000) keys.sort(function (p, q) { return (out[q].l || 0) - (out[p].l || 0); }).slice(3000).forEach(function (k) { delete out[k]; });
     return out;
   }
   api.historyChanged = function () { histDirty = true; };
@@ -172,7 +189,7 @@
         var r = await c.from('yt_cache').upsert(rows, { onConflict: 'key' });
         if (r.error) { if (missing(r.error)) cacheOff = true; return; }
       }
-      localStorage.setItem('sr.cacheSeeded', '1');
+      safeSet('sr.cacheSeeded', '1');
     } catch (e) { /* try again next time */ }
   }
   // ---- hand-off: the other device can offer to continue what this one was playing

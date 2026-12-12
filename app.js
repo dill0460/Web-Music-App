@@ -15,17 +15,32 @@
       const key = 'sr.' + k, val = JSON.stringify(v); let ok = false;
       try { localStorage.setItem(key, val); ok = true; }
       catch (e) {   // the phone's storage is full: throw away things that can be rebuilt (suggestion caches first), then try again
-        const tiers = [/^sr\.dc_/, /^sr\.artc$/, /^sr\.tracks$/, /^sr\.gscore$/, /^sr\.ytc$/];
-        for (let i = 0; i < tiers.length && !ok; i++) {
-          Object.keys(localStorage).filter(function (x) { return tiers[i].test(x) && x !== key; }).forEach(function (x) { localStorage.removeItem(x); });
-          try { localStorage.setItem(key, val); ok = true; } catch (e2) { /* next tier */ }
-        }
-        if (!ok) console.warn('storage full, could not save', k);
+        freeStorage();
+        try { localStorage.setItem(key, val); ok = true; } catch (e2) { console.warn('storage full, could not save', k); }
       }
       if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); return ok;
     },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
   };
+  // when the phone says "storage full", throw away things that can be rebuilt (never your playlists, stations or history)
+  function freeStorage() {
+    let freed = 0;
+    [/^sr\.dc_/, /^sr\.artc$/, /^sr\.tracks$/, /^sr\.gscore$/].forEach(function (re) { Object.keys(localStorage).filter(function (k) { return re.test(k); }).forEach(function (k) { freed += (localStorage.getItem(k) || '').length * 2; localStorage.removeItem(k); }); });
+    return freed;
+  }
+  // one-time clean-up of what older versions left behind
+  (function slimStorage() {
+    try {
+      if (localStorage.getItem('sr.slim1') === '1') return;
+      localStorage.removeItem('sr.tracks');                                                  // the biggest, and rebuilt on demand
+      const h32 = function (s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+      Object.keys(localStorage).filter(function (k) { return /^sr\.dc_/.test(k); }).forEach(function (k) { localStorage.removeItem(k); });
+      const sn = localStorage.getItem('sr.syncSnap'); if (sn) { const o = JSON.parse(sn); Object.keys(o).forEach(function (k) { if (String(o[k]).length > 12) o[k] = h32(String(o[k])); }); localStorage.setItem('sr.syncSnap', JSON.stringify(o)); }
+      const y = JSON.parse(localStorage.getItem('sr.ytc') || '{}'), ks = Object.keys(y);
+      if (ks.length > 3000) { ks.sort(function (a, b) { return (y[b].t || 0) - (y[a].t || 0); }).slice(3000).forEach(function (k) { delete y[k]; }); localStorage.setItem('sr.ytc', JSON.stringify(y)); }
+      localStorage.setItem('sr.slim1', '1');
+    } catch (e) { /* try again next time */ }
+  })();
   const DEFAULTS = { theme: 'dark', skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
@@ -192,7 +207,7 @@
   const trackCache = LS.get('tracks', {});
   function saveTrackCache() {
     const keys = Object.keys(trackCache);
-    if (keys.length > 250) keys.sort(function (a, b) { return trackCache[a].t - trackCache[b].t; }).slice(0, keys.length - 250).forEach(function (k) { delete trackCache[k]; });
+    if (keys.length > 80) keys.sort(function (a, b) { return trackCache[a].t - trackCache[b].t; }).slice(0, keys.length - 80).forEach(function (k) { delete trackCache[k]; });
     LS.set('tracks', trackCache);
   }
   async function tracksFor(artist) {
@@ -218,7 +233,7 @@
         more.forEach(function (t) { if (!have.has(t.key)) list.push(t); });
       } catch (e) { /* needs a login token these days – fine */ }
     }
-    if (list.length) { trackCache[ck] = { t: Date.now(), list: list }; saveTrackCache(); }
+    if (list.length) { trackCache[ck] = { t: Date.now(), list: list.slice(0, 45).map(function (x) { return { title: x.title, key: x.key }; }) }; saveTrackCache(); }   // no cover URLs: they made this cache huge
     return list;
   }
 
@@ -286,7 +301,7 @@
   const badIds = LS.get('badIds', {});
   function saveYtCache() {
     const keys = Object.keys(ytCache);
-    if (keys.length > 6000) keys.sort(function (a, b) { return ytCache[a].t - ytCache[b].t; }).slice(0, keys.length - 6000).forEach(function (k) { delete ytCache[k]; });
+    if (keys.length > 3000) keys.sort(function (a, b) { return ytCache[a].t - ytCache[b].t; }).slice(0, keys.length - 3000).forEach(function (k) { delete ytCache[k]; });
     LS.set('ytc', ytCache); LS.set('badIds', badIds);
   }
   async function resolveVideo(artist, title) {
@@ -502,7 +517,7 @@
 
   async function playTrack(t) {
     current = t; altIdx = 0; userPaused = false;
-    { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
+    { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; { const hk = Object.keys(hist); if (hk.length > 3000) hk.sort(function (a, b) { return (hist[a].l || 0) - (hist[b].l || 0); }).slice(0, hk.length - 3000).forEach(function (k) { delete hist[k]; }); } LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
     renderNow(t); renderHistory(); renderNextUp(); saveResume();
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
@@ -516,7 +531,7 @@
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist;
     $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on'); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
-    const img = $('#art'); if (t.art) img.src = t.art; else img.removeAttribute('src');
+    const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
     $('#btnUp').classList.remove('on');
   }
@@ -926,7 +941,11 @@
     songMood('New Year\'s Eve', ['Prince - 1999', 'Kool & The Gang - Celebration', 'Lady Gaga - Just Dance', 'Daft Punk - One More Time', 'Jay-Z - Empire State of Mind', 'Journey - Don\'t Stop Believin\'', 'Queen - Don\'t Stop Me Now', 'Robyn - Dancing on My Own', 'ABBA - Dancing Queen', 'Calvin Harris - Feel So Close', 'Whitney Houston - I Wanna Dance with Somebody'])
   );
   const dcGet = function (k, ttl) { const v = LS.get('dc_' + k, null); return v && Date.now() - v.t < ttl ? v.d : null; };
-  const dcSet = function (k, d) { LS.set('dc_' + k, { t: Date.now(), d: d }); };
+  const dcSet = function (k, d) {
+    LS.set('dc_' + k, { t: Date.now(), d: d });
+    const ks = Object.keys(localStorage).filter(function (x) { return x.indexOf('sr.dc_') === 0; });
+    if (ks.length > 40) ks.map(function (x) { let t = 0; try { t = JSON.parse(localStorage.getItem(x)).t || 0; } catch (e) { /* ignore */ } return { x: x, t: t }; }).sort(function (a, b) { return a.t - b.t; }).slice(0, ks.length - 40).forEach(function (o) { localStorage.removeItem(o.x); });
+  };
   const dface = function (name, icon) { return '<span class="dtile" style="--h:' + hue(name) + '"><b class="ico">' + (icon || esc((String(name).trim()[0] || '♪').toUpperCase())) + '</b></span>'; };
   const tileBtn = function (attrs, name, sub, art, o) {
     o = o || {}; const img = art || o.thumb || '';
@@ -1642,7 +1661,8 @@
   function renderStorageInfo() {
     let bytes = 0; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sr.') === 0) bytes += (k.length + (localStorage.getItem(k) || '').length) * 2; }); } catch (e) { /* ignore */ }
     const r = getResume(), el = $('#storageInfo'); if (!el) return;
-    el.textContent = 'Storage on this device: about ' + (bytes / 1048576).toFixed(1) + ' MB of roughly 5 MB. ' + (r ? 'Saved place: “' + r.song.title + '” at ' + fmtT(r.t) + ' (' + Math.max(0, Math.round((Date.now() - r.saved) / 60000)) + ' min ago).' : 'No saved place yet. Play a song for a few seconds.');
+    let big = ''; try { big = Object.keys(localStorage).filter(function (k) { return k.indexOf('sr.') === 0; }).map(function (k) { return { k: k.slice(3), n: (localStorage.getItem(k) || '').length * 2 }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (o) { return o.k + ' ' + (o.n / 1048576).toFixed(2) + ' MB'; }).join(', '); } catch (e) { /* ignore */ }
+    el.textContent = (big ? 'Biggest: ' + big + '. ' : '') + 'Storage on this device: about ' + (bytes / 1048576).toFixed(1) + ' MB of roughly 5 MB. ' + (r ? 'Saved place: “' + r.song.title + '” at ' + fmtT(r.t) + ' (' + Math.max(0, Math.round((Date.now() - r.saved) / 60000)) + ' min ago).' : 'No saved place yet. Play a song for a few seconds.');
   }
   function openSettings() {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
@@ -1758,6 +1778,7 @@
   // optional account + sync (see sync.js); merged data comes back through apply()
   if (window.SRSync && SRSync.init) SRSync.init({
     getCache: function () { return ytCache; },
+    freeSpace: freeStorage,
     onRemoteNow: function (d) { if (mode) return; const mine = getResume(); if (!mine || d.saved > mine.saved + 5000) { resumeMem = d; renderResume(); } },
     getHist: function () { return hist; },
     applyHist: function (h) { hist = h; LS.set('hist', hist); },
