@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <div id="app">
@@ -82,7 +82,7 @@
     <section id="viewArtist" hidden>
       <button id="btnArtistBack" class="link back">&larr; Back</button>
       <div class="ahead"><img id="arArt" alt=""><div><h2 id="arName" class="brtitle"></h2><p id="arGenre" class="hint"></p></div></div>
-      <div class="btnrow"><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button></div>
+      <div class="btnrow"><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button><button id="arSend" hidden>Send artist</button></div>
       <div id="arLatestBox"><h2>Latest release</h2><div id="arLatest" class="slist"></div></div>
       <h2>Top songs</h2><div id="arSongs" class="slist"><small class="hint">Loading…</small></div>
       <div id="arAlbumsBox" hidden><h2>Top releases</h2><div id="arAlbums" class="rowscroll"></div></div>
@@ -125,6 +125,7 @@
       </div>
 
       <button id="btnRadio" class="link radiobtn" hidden>Start a radio from this artist</button>
+      <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
       <div id="bridgeBar" class="bridgebar" hidden>
         <p id="bridgeInfo2" class="hint"></p>
         <label class="chk"><input type="checkbox" id="bridgeFollow" checked><span>Keep in step with Pandora<span class="hint">If you skip ahead in the Pandora tab, jump to that song here too.</span></span></label>
@@ -182,6 +183,16 @@
       </div>
     </div>
 
+    <h3>Partner <small>(send songs, get a daily Blend)</small></h3>
+    <div id="partnerBox">
+      <p id="partnerStatus" class="hint"></p>
+      <input id="myName" type="text" placeholder="Your name (shown to your partner)" autocomplete="off" spellcheck="false">
+      <input id="partnerEmail" type="email" placeholder="Your partner's email (the one they signed up with)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="btnrow"><button type="button" id="btnLinkPartner" class="primary">Save / Link</button><button type="button" id="btnUnlink" hidden>Unlink</button></div>
+      <p id="partnerMsg" class="hint" role="status"></p>
+      <p class="hint">Linking lets that one person see what you have played (not your key or your playlists) so the Blend can mix both tastes, and lets you send songs to each other. You can unlink any time. Both of you need to link each other.</p>
+    </div>
+
     <h3>Song stock-up <small>(saves your look-ups)</small></h3>
     <label class="chk"><input type="checkbox" id="setPre"><span>Use leftover look-ups at night<span class="hint">After 9 pm Pacific, while the app is open, it uses what is left of today's look-ups to find songs from your playlists and favorite artists that you have not played yet. Songs found are remembered and shared with your other devices.</span></span></label>
     <div class="btnrow"><button type="button" id="btnPrefetch">Pre-load songs now</button><button type="button" id="btnPrefetchStop">Stop</button></div>
@@ -234,10 +245,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=36"></script>
-<script src="playlist-io.js?v=36"></script>
-<script src="sync-config.js?v=36"></script>
-<script src="sync.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="radio-core.js?v=37"></script>
+<script src="playlist-io.js?v=37"></script>
+<script src="sync-config.js?v=37"></script>
+<script src="sync.js?v=37"></script>
+<script src="partner.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

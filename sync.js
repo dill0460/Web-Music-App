@@ -175,7 +175,8 @@
       localStorage.setItem('sr.cacheSeeded', '1');
     } catch (e) { /* try again next time */ }
   }
-  api.afterLogin = function () { cachePull().then(seedCache); historySync(); };
+  api.client = client; api.user = function () { return session; };
+  api.afterLogin = function () { cachePull().then(seedCache); historySync(); if (root.SRPartner) setTimeout(root.SRPartner.refresh, 800); };
   setInterval(function () { if (histDirty && document.visibilityState === 'visible') historySync(); }, 180000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (histDirty) historySync(); flushPut(); } else { cachePull(); } });
 

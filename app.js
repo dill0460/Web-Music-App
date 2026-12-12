@@ -623,6 +623,7 @@
         '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
         '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
         '<button class="mini" data-share="' + esc(l.id) + '" title="Send to phone / save as file">Share</button>' +
+        (window.SRPartner && SRPartner.linked() ? '<button class="mini" data-sendlist="' + esc(l.id) + '">Send</button>' : '') +
         '<button class="del" data-dellist="' + esc(l.id) + '" aria-label="Delete playlist">&times;</button></li>';
     }).join('');
     if (artHooks.lazy) artHooks.lazy($('#listList'));
@@ -1022,8 +1023,8 @@
   async function renderDiscover() {
     const box = $('#discover'); if (!box) return;
     const gen = ++discoverGen;
-    box.innerHTML = '<div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
-    renderPicks([]); renderMixRow();
+    box.innerHTML = '<div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
+    renderPicks([]); renderMixRow(); if (window.SRPartner) SRPartner.render();
     $('#dcMine').innerHTML = rowHtml('Your stations', stations.map(function (s) {
       const seed = (Object.values(s.artists).filter(function (a) { return a.seed; })[0] || {}).name || s.name;
       return tileBtn('data-act="mystation" data-id="' + esc(s.id) + '"', s.name, 'Station', '', { artFor: seed, thumb: thumbForArtist(seed) });
@@ -1069,10 +1070,10 @@
     const out = []; for (let r = 0; r < perArtist; r++) cols.forEach(function (c) { if (c[r]) out.push(c[r]); });
     return out;
   }
-  function saveMix(spec, tracks) {
-    const clean = PIO.clean(tracks); if (clean.length < 5) return null;
+  function saveMix(spec, tracks, source) {
+    const clean = PIO.clean(tracks); if (clean.length < 1 || (!source && clean.length < 5)) return null;
     let l = lists.find(function (x) { return x.id === spec.id; });
-    if (l) { l.tracks = clean; l.added = Date.now(); l.name = spec.name; } else { l = { id: spec.id, name: spec.name, source: 'Made for you', tracks: clean, added: Date.now() }; lists.unshift(l); }
+    if (l) { l.tracks = clean; l.added = Date.now(); l.name = spec.name; } else { l = { id: spec.id, name: spec.name, source: source || 'Made for you', tracks: clean, added: Date.now() }; lists.unshift(l); }
     saveLists(); return l;
   }
   let buildingMix = false;
@@ -1109,6 +1110,12 @@
     el.innerHTML = '<h2>Made for you</h2><div class="rowscroll">' + html + '</div>';
   }
   async function playMix(k) {
+    if (k === 'blend') {
+      let bl = lists.find(function (x) { return x.id === 'pl_blend'; });
+      if (!bl && window.SRPartner) { toast('Building your Blend…', 5000); bl = await SRPartner.buildBlend(true); }
+      if (!bl) { toast('The Blend is not ready yet. It needs both of you linked and a few songs played by each.', 7000); return; }
+      openList(bl, false); return;
+    }
     const spec = MIXES[k]; if (!spec) return;
     let l = lists.find(function (x) { return x.id === spec.id; });
     if (!l) { toast('Building your ' + spec.name + '… this takes a few seconds.', 6000); await buildMixes(lastGroups, true); l = lists.find(function (x) { return x.id === spec.id; }); }
@@ -1175,6 +1182,7 @@
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
     else if (act === 'mix') playMix(b.dataset.k);
+    else if (act === 'inbox' && window.SRPartner) SRPartner.open(b.dataset.id);
     else if (act === 'moodgo') startMood(MOODS[Number(b.dataset.i)]);
     else if (act === 'mystation') { const st0 = stations.find(function (x) { return x.id === b.dataset.id; }); if (st0) openStation(st0); }
     else if (act === 'cat') openCat(b.dataset.c);
@@ -1549,6 +1557,11 @@
       if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }
       renderLists(); renderStations(); renderDiscover();
     }
+  });
+  if (window.SRPartner) SRPartner.init({
+    norm: C.norm, today: ptDate, hash: hashStr, seededRand: seededRand, pickWeighted: pickWeighted, getHist: function () { return hist; },
+    lists: function () { return lists; }, current: function () { return current; }, playSong: playSong, openList: openList, openArtist: function (n) { artistStack = []; openArtist(n); },
+    saveMix: saveMix, MIXES: MIXES, toast: toast, rerenderHome: function () { renderMixRow(); }, rerenderMixOnly: function () { renderMixRow(); renderLists(); }
   });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
 })();
