@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 55, silentEl = null;
+  var APP_VER = 56, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -565,12 +565,22 @@
   }
   function modeName() { return !mode ? '' : mode.kind === 'station' ? (st ? st.name : '') : mode.kind === 'list' ? mode.list.name : 'Live from Pandora'; }
   function renderNextUp() {
-    const rows = queue.map(function (t) { return t.title + ' – ' + t.artist + (t.sug ? ' (suggested)' : ''); });
+    const rows = queue.map(function (t, i) { return { s: t.title + ' – ' + t.artist + (t.sug ? ' (suggested)' : ''), q: i }; });
     const m = mode;   // songs not looked up yet cost nothing to show
-    if (m && m.kind === 'bridge') m.items.slice(m.next).forEach(function (x) { rows.push(x.title + ' – ' + x.artist); });
-    else if (m && m.kind === 'list') for (let i = m.pos; i < m.order.length && rows.length < 8; i++) { const t = m.list.tracks[m.order[i]]; rows.push(t.title + ' – ' + t.artist); }
-    $('#nextUp').innerHTML = rows.slice(0, 8).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('');
+    if (m && m.kind === 'bridge') m.items.slice(m.next).forEach(function (x) { rows.push({ s: x.title + ' – ' + x.artist }); });
+    else if (m && m.kind === 'list') for (let i = m.pos; i < m.order.length && rows.length < 10; i++) { const t = m.list.tracks[m.order[i]]; rows.push({ s: t.title + ' – ' + t.artist, p: i }); }
+    $('#nextUp').innerHTML = rows.slice(0, 10).map(function (r) {
+      return '<li>' + (r.q !== undefined ? '<button type="button" class="uprow" data-q="' + r.q + '">' + esc(r.s) + '</button>' : r.p !== undefined ? '<button type="button" class="uprow" data-p="' + r.p + '">' + esc(r.s) + '</button>' : esc(r.s)) + '</li>';
+    }).join('');
   }
+  // tap a song in "Up next" to play it now; the songs after it keep their order
+  $('#nextUp').addEventListener('click', function (e) {
+    const b = e.target.closest('.uprow'); if (!b || !mode) return;
+    if (b.dataset.q !== undefined) queue.splice(0, Number(b.dataset.q));
+    else if (mode.kind === 'list') { epoch++; filling = null; queue = []; mode.pos = Number(b.dataset.p); }
+    else return;
+    advancing = false; advance();
+  });
   function renderHistory() {
     $('#history').innerHTML = historyList.slice(1).map(function (t) {
       return '<li><a href="https://www.youtube.com/watch?v=' + esc(t.videoId) + '" target="_blank" rel="noopener">' + esc(t.title) + '</a> – ' + esc(t.artist) + '</li>';

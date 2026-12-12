@@ -244,3 +244,4 @@ html[data-theme=light] .nudge{background:#d977060f}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .srow.resume{max-width:100%;box-sizing:border-box;min-width:0}.srow.resume b,.srow.resume small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.uprow{background:none;border:0;padding:6px 0;margin:0;color:inherit;font:inherit;text-align:left;width:100%;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
