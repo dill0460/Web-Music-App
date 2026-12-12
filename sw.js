@@ -1,7 +1,7 @@
 /* Tiny service worker: lets the app open instantly / when the signal is poor.
    It always tries the network first, so updates you upload show up on the next open. */
-const V = 'seed-radio-v3';
-const SHELL = ['./', 'index.html', 'style.css', 'radio-core.js', 'playlist-io.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'seed-radio-v4';
+const SHELL = ['./', 'index.html', 'style.css', 'radio-core.js', 'playlist-io.js', 'sync-config.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));

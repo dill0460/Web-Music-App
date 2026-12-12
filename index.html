@@ -130,6 +130,20 @@
     <input id="setYt" type="password" placeholder="Paste your YouTube key here" autocomplete="off" spellcheck="false">
     <div id="usage" class="hint"></div>
 
+    <h3>Account <small>(keeps your playlists and stations in sync)</small></h3>
+    <div id="syncBox">
+      <p id="syncMsg" class="hint" role="status"></p>
+      <div id="syncForm">
+        <input id="syncEmail" type="email" placeholder="Your email" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input id="syncPw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+        <div class="btnrow"><button type="button" id="btnSyncIn" class="primary">Sign in</button><button type="button" id="btnSyncUp">Create account</button></div>
+      </div>
+      <div id="syncIn" hidden>
+        <p class="hint">Signed in as <b id="syncWho"></b></p>
+        <div class="btnrow"><button type="button" id="btnSyncNow">Sync now</button><button type="button" id="btnSyncOut">Sign out</button></div>
+      </div>
+    </div>
+
     <h3>Variety</h3>
     <select id="setVariety">
       <option value="familiar">Familiar: the artist you typed, often</option>
@@ -176,6 +190,8 @@
 
 <script src="radio-core.js"></script>
 <script src="playlist-io.js"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

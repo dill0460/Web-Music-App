@@ -11,7 +11,7 @@
   // ------------------------------------------------------------------ storage
   const LS = {
     get: function (k, d) { try { const v = localStorage.getItem('sr.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('sr.' + k, JSON.stringify(v)); } catch (e) { console.warn('storage full?', e); } },
+    set: function (k, v) { try { localStorage.setItem('sr.' + k, JSON.stringify(v)); } catch (e) { console.warn('storage full?', e); } if ((k === 'lists' || k === 'stations') && !LS.quiet && window.SRSync) window.SRSync.touch(); },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
   };
   const DEFAULTS = { ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
@@ -865,5 +865,14 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline shell is optional */ });
   }
+  // optional account + sync (see sync.js); merged data comes back through apply()
+  if (window.SRSync && SRSync.init) SRSync.init({
+    get: function () { return { lists: lists, stations: stations }; },
+    apply: function (d) {
+      LS.quiet = true; lists = d.lists; stations = d.stations; LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
+      if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }
+      renderLists(); renderStations();
+    }
+  });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
 })();
