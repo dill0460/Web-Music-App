@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="app">
@@ -178,6 +178,11 @@
       </div>
     </div>
 
+    <h3>Song stock-up <small>(saves your look-ups)</small></h3>
+    <label class="chk"><input type="checkbox" id="setPre"><span>Use leftover look-ups at night<span class="hint">After 9 pm Pacific, while the app is open, it uses what is left of today's look-ups to find songs from your playlists and favorite artists that you have not played yet. Songs found are remembered and shared with your other devices.</span></span></label>
+    <div class="btnrow"><button type="button" id="btnPrefetch">Pre-load songs now</button><button type="button" id="btnPrefetchStop">Stop</button></div>
+    <p id="prefetchMsg" class="hint" role="status"></p>
+
     <h3>Layout</h3>
     <select id="setSkin"><option value="classic">Classic</option><option value="radio">Radio style (tabs, tiles, mini player)</option></select>
 
@@ -225,10 +230,10 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=25"></script>
-<script src="playlist-io.js?v=25"></script>
-<script src="sync-config.js?v=25"></script>
-<script src="sync.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="radio-core.js?v=26"></script>
+<script src="playlist-io.js?v=26"></script>
+<script src="sync-config.js?v=26"></script>
+<script src="sync.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

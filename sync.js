@@ -110,9 +110,61 @@
       var r = kind === 'up' ? await c.auth.signUp({ email: email, password: pw }) : await c.auth.signInWithPassword({ email: email, password: pw });
       if (r.error) { say(r.error.message, true); return; }
       if (!r.data.session) { say('Account created. Check your email once to confirm it, then press Sign in.'); return; }
-      $('#syncPw').value = ''; await renderAccount(); say('Signed in. Syncing…'); await syncNow();
+      $('#syncPw').value = ''; await renderAccount(); say('Signed in. Syncing…'); await syncNow(); api.afterLogin();
     } catch (e) { say(e.message || String(e), true); }
   }
+
+  // ---- shared song memory (which YouTube video belongs to which song) so nobody spends a look-up twice
+  var cacheOff = false, putQ = {}, putTimer = null;
+  var missing = function (e) { return /42P01|PGRST205|does not exist|schema cache/.test(JSON.stringify(e || '')); };
+  api.cacheGet = async function (key) {
+    if (!session || cacheOff) return null;
+    try { var r = await (await client()).from('yt_cache').select('video_id,alts').eq('key', key).maybeSingle(); if (r.error) { if (missing(r.error)) cacheOff = true; return null; } return r.data ? { id: r.data.video_id, alts: r.data.alts || [] } : null; } catch (e) { return null; }
+  };
+  api.cachePut = function (key, id, alts) { if (!session || cacheOff) return; putQ[key] = { key: key, video_id: id, alts: alts || [] }; clearTimeout(putTimer); putTimer = setTimeout(flushPut, 4000); };
+  async function flushPut() {
+    var rows = Object.keys(putQ).map(function (k) { return putQ[k]; }); putQ = {}; if (!rows.length) return;
+    try { var r = await (await client()).from('yt_cache').upsert(rows, { onConflict: 'key' }); if (r.error && missing(r.error)) cacheOff = true; } catch (e) { /* try again with the next song */ }
+  }
+  async function cachePull() {
+    if (!session || cacheOff || !hooks.cacheMerge) return;
+    try {
+      var c = await client(), since = localStorage.getItem('sr.cacheSince') || '1970-01-01T00:00:00Z';
+      for (var page = 0; page < 6; page++) {
+        var r = await c.from('yt_cache').select('key,video_id,alts,updated_at').gt('updated_at', since).order('updated_at', { ascending: true }).limit(1000);
+        if (r.error) { if (missing(r.error)) cacheOff = true; return; }
+        if (!r.data.length) return;
+        hooks.cacheMerge(r.data); since = r.data[r.data.length - 1].updated_at; localStorage.setItem('sr.cacheSince', since);
+        if (r.data.length < 1000) return;
+      }
+    } catch (e) { /* offline */ }
+  }
+  // ---- per-account listening history (what each person has played), merged by taking the larger count
+  var histOff = false, histDirty = false;
+  function mergeHist(a, b) {
+    var out = Object.assign({}, a);
+    Object.keys(b || {}).forEach(function (k) { var x = out[k], y = b[k]; if (!x) out[k] = y; else out[k] = { a: x.a, t: x.t, n: Math.max(x.n || 0, y.n || 0), l: Math.max(x.l || 0, y.l || 0) }; });
+    var keys = Object.keys(out); if (keys.length > 4000) keys.sort(function (p, q) { return (out[q].l || 0) - (out[p].l || 0); }).slice(4000).forEach(function (k) { delete out[k]; });
+    return out;
+  }
+  api.historyChanged = function () { histDirty = true; };
+  async function historySync() {
+    if (!session || histOff || !hooks.getHist) return;
+    try {
+      var c = await client(), got = await c.from('seed_radio_history').select('data').eq('user_id', session.id).maybeSingle();
+      if (got.error) { if (missing(got.error)) histOff = true; return; }
+      var local = hooks.getHist(), merged = mergeHist(local, (got.data && got.data.data) || {});
+      if (JSON.stringify(merged) !== JSON.stringify((got.data && got.data.data) || {})) {
+        var row = { user_id: session.id, data: merged, updated_at: new Date().toISOString() };
+        var w = await c.from('seed_radio_history').upsert(row, { onConflict: 'user_id' }); if (w.error) { if (missing(w.error)) histOff = true; return; }
+      }
+      hooks.applyHist(merged); histDirty = false;
+    } catch (e) { /* offline */ }
+  }
+  api._mergeHist = mergeHist;
+  api.afterLogin = function () { cachePull(); historySync(); };
+  setInterval(function () { if (histDirty && document.visibilityState === 'visible') historySync(); }, 180000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (histDirty) historySync(); flushPut(); } else { cachePull(); } });
 
   api.init = function (h) {
     hooks = h;
@@ -121,7 +173,7 @@
     if (inn) inn.addEventListener('click', function () { auth('in'); });
     if (now) now.addEventListener('click', function () { syncNow(); });
     if (out) out.addEventListener('click', async function () { try { await (await client()).auth.signOut(); } catch (e) { /* ignore */ } session = null; renderAccount(); say('Signed out. Your playlists stay on this device.'); });
-    renderAccount().then(function () { if (session) syncNow(true); });
+    renderAccount().then(function () { if (session) { syncNow(true); api.afterLogin(); } });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && session) syncNow(true); });
   };
   api.touch = touch;

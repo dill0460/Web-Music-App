@@ -16,7 +16,8 @@
   };
   const DEFAULTS = { skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
-  let lastTab = 'home';        // radio-style layout: which tab the "back" button returns to
+  let lastTab = 'home';
+  let hist = LS.get('hist', {});   // {songKey: {a: artist, t: title, n: plays, l: last played}} for this account        // radio-style layout: which tab the "back" button returns to
   function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); }
   applySkin(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
   const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
@@ -249,18 +250,23 @@
   const badIds = LS.get('badIds', {});
   function saveYtCache() {
     const keys = Object.keys(ytCache);
-    if (keys.length > 2500) keys.sort(function (a, b) { return ytCache[a].t - ytCache[b].t; }).slice(0, keys.length - 2500).forEach(function (k) { delete ytCache[k]; });
+    if (keys.length > 6000) keys.sort(function (a, b) { return ytCache[a].t - ytCache[b].t; }).slice(0, keys.length - 6000).forEach(function (k) { delete ytCache[k]; });
     LS.set('ytc', ytCache); LS.set('badIds', badIds);
   }
   async function resolveVideo(artist, title) {
     const key = C.trackKey(artist, title);
     const hit = ytCache[key];
     if (hit && !badIds[hit.id]) return { id: hit.id, alts: (hit.alts || []).filter(function (i) { return !badIds[i]; }) };
+    if (window.SRSync && SRSync.cacheGet) {      // someone on this account may have found it already (free)
+      const c = await SRSync.cacheGet(key);
+      if (c && c.id && !badIds[c.id]) { ytCache[key] = { id: c.id, alts: c.alts || [], t: Date.now() }; saveYtCache(); return { id: c.id, alts: (c.alts || []).filter(function (i) { return !badIds[i]; }) }; }
+    }
     const cands = await searchVideo(artist + ' ' + title);
     const ranked = C.rankCandidates(cands, { artist: artist, title: title }, badIds);
     if (!ranked.length) return null;
     ytCache[key] = { id: ranked[0].id, alts: ranked.slice(1, 3).map(function (c) { return c.id; }), t: Date.now() };
     saveYtCache();
+    if (window.SRSync && SRSync.cachePut) SRSync.cachePut(key, ytCache[key].id, ytCache[key].alts);
     return { id: ranked[0].id, alts: ytCache[key].alts };
   }
 
@@ -459,6 +465,7 @@
 
   async function playTrack(t) {
     current = t; altIdx = 0; userPaused = false;
+    { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
     renderNow(t); renderHistory(); renderNextUp();
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
@@ -1151,16 +1158,66 @@
   $('#btnBrowseBack').addEventListener('click', showHome);
   renderDiscover();
 
+
+  // ------------------------------------------------------------------ night top-up: spend leftover look-ups on songs you will likely play
+  const hourPT = function () { return Number(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false })) % 24; };
+  let prefetching = false, prefetchStop = false;
+  function prefetchSay(msg) { const el = $('#prefetchMsg'); if (el) el.textContent = msg; }
+  async function prefetchCandidates() {
+    const out = [], seen = {};
+    const add = function (artist, title) { const k = C.trackKey(artist, title); if (!k || seen[k] || ytCache[k]) return; seen[k] = 1; out.push({ artist: artist, title: title }); };
+    lists.slice().sort(function (a, b) { return (b.added || 0) - (a.added || 0); }).forEach(function (l) { l.tracks.slice(0, 300).forEach(function (t) { add(t.artist, t.title); }); });   // 1: songs already waiting in your playlists
+    const aff = {};                                                                                                                                                              // 2: favorite artists' popular songs you have not played yet
+    Object.keys(hist).forEach(function (k) { const h = hist[k], ak = C.norm(h.a); (aff[ak] = aff[ak] || { name: h.a, n: 0 }).n += h.n || 1; });
+    stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { const ak = C.norm(a.name); (aff[ak] = aff[ak] || { name: a.name, n: 0 }).n += 2; }); });
+    const fav = Object.values(aff).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    for (const f of fav) {
+      try { const tr = await tracksFor({ key: C.norm(f.name), name: f.name, mbid: '' }); tr.slice(0, 15).forEach(function (t) { if (!hist[C.trackKey(f.name, t.title)]) add(f.name, t.title); }); } catch (e) { /* skip this artist */ }
+    }
+    return out;
+  }
+  async function prefetchSongs(manual) {
+    if (prefetching) return; if (!settings.ytKey) { prefetchSay('Add your YouTube key first.'); return; }
+    prefetching = true; prefetchStop = false; let done = 0;
+    const reserve = manual ? 2 : 10;
+    try {
+      prefetchSay('Looking for songs to pre-load…');
+      const cands = await prefetchCandidates();
+      if (!cands.length) { prefetchSay('Nothing new to pre-load: your playlists and favorite artists are already covered.'); return; }
+      for (const c of cands) {
+        const u = usage();
+        if (prefetchStop || u.out || u.n >= 100 - reserve) break;
+        if (!manual && document.visibilityState !== 'visible') break;
+        const before = usage().n;
+        try { const v = await resolveVideo(c.artist, c.title); if (v) done++; } catch (e) { break; }
+        prefetchSay('Pre-loaded ' + done + ' songs (' + usage().n + ' of about 100 look-ups used today)…');
+        if (usage().n > before) await sleep(1200);
+      }
+      prefetchSay('Pre-loaded ' + done + ' songs. ' + usage().n + ' of about 100 look-ups used today.');
+      LS.set('prefetchLast', { day: ptDate(), n: done });
+    } finally { prefetching = false; }
+  }
+  function maybeAutoPrefetch() {
+    if (settings.prefetch === false || !settings.ytKey || prefetching || document.visibilityState !== 'visible') return;
+    if (hourPT() < 21) return;                         // only late in the day, when the leftovers would otherwise be wasted
+    const u = usage(); if (u.out || u.n >= 90) return;
+    prefetchSongs(false);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(maybeAutoPrefetch, 20000); });
+  setTimeout(maybeAutoPrefetch, 30000); setInterval(maybeAutoPrefetch, 20 * 60000);
+  $('#btnPrefetch').addEventListener('click', function () { prefetchSongs(true); });
+  $('#btnPrefetchStop').addEventListener('click', function () { prefetchStop = true; });
+
   // ------------------------------------------------------------------ settings dialog
   function openSettings() {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
-    $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
+    $('#setPre').checked = settings.prefetch !== false; $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
     $('#diag').innerHTML = ''; renderUsage();
     $('#settings').showModal();
   }
   function saveSettings() {
     settings.ytKey = $('#setYt').value.trim(); settings.lfKey = $('#setLf').value.trim(); settings.lbAlg = $('#setAlg').value.trim();
-    settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
+    settings.prefetch = $('#setPre').checked; settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
     LS.set('settings', settings);
     const u = usage(); if (u.out && settings.ytKey) { u.out = false; LS.set('ytUsage', u); }
     toast('Saved.'); renderStations(); renderUsage();
@@ -1256,6 +1313,9 @@
   }
   // optional account + sync (see sync.js); merged data comes back through apply()
   if (window.SRSync && SRSync.init) SRSync.init({
+    getHist: function () { return hist; },
+    applyHist: function (h) { hist = h; LS.set('hist', hist); },
+    cacheMerge: function (rows) { let n = 0; rows.forEach(function (r) { if (!ytCache[r.key] && !badIds[r.video_id]) { ytCache[r.key] = { id: r.video_id, alts: r.alts || [], t: Date.now() }; n++; } }); if (n) saveYtCache(); },
     get: function () { return { lists: lists, stations: stations }; },
     apply: function (d) {
       LS.quiet = true; lists = d.lists; stations = d.stations; LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
