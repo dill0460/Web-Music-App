@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 59, silentEl = null;
+  var APP_VER = 60, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1597,6 +1597,24 @@
   function albumRow(a, i, big) {
     return '<button class="srow" data-act="aalbum" data-i="' + i + '"><img class="' + (big ? 'bigart' : '') + '" src="' + esc(a.art) + '" alt="" loading="lazy"><span><b>' + esc(a.name) + '</b><small>' + esc(a.year) + '</small><small>Album — ' + a.n + ' songs</small></span><i class="pl">&#9654;</i></button>';
   }
+  var artistIdNow = null;
+  // the artist's whole discography (every album, EP and single Apple lists), newest first; tap one to open its song list
+  async function openDiscography(name, id) {
+    pushView('browse', 'disc' + id, function () { openDiscography(name, id); });
+    browseKey = 'disc' + id; showBrowse(name + ' – all releases', 'Loading…', ''); $('#brStart').parentElement.hidden = true; browseTracks = null; plPage = null;
+    try {
+      const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(id) + '&entity=album&limit=200', { timeout: 15000 });
+      const seen = {}, rows = (j.results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName && !seen[x.collectionId] && (seen[x.collectionId] = 1); })
+        .sort(function (x, y) { return String(y.releaseDate).localeCompare(String(x.releaseDate)); });
+      if (browseKey !== 'disc' + id) return;
+      $('#brSub').textContent = rows.length ? rows.length + ' releases. Tap one to see its songs.' : 'No releases found.';
+      $('#brGrid').className = 'slist';
+      $('#brGrid').innerHTML = rows.map(function (x) {
+        return '<button class="srow" data-act="album" data-cid="' + esc(x.collectionId) + '" data-name="' + esc(x.collectionName) + '" data-artist="' + esc(x.artistName) + '"><img src="' + esc(art600(x.artworkUrl100)) + '" alt="" loading="lazy"><span><b>' + esc(x.collectionName) + '</b><small>' + esc(String(x.releaseDate || '').slice(0, 4)) + ' · ' + x.trackCount + ' songs</small></span><i class="pl">&#9654;</i></button>';
+      }).join('');
+    } catch (e) { $('#brSub').textContent = 'Could not load the releases right now. Try again in a moment.'; }
+  }
+  $('#arAll').addEventListener('click', function () { if (artistIdNow) openDiscography($('#arName').textContent, artistIdNow); else toast('No releases found for this artist.'); });
   async function openArtist(name, id) {
     pushView('artist', name, function () { openArtist(name, id); });
     $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewBrowse').hidden = true; $('#viewArtist').hidden = false;
@@ -1608,6 +1626,7 @@
     window.scrollTo(0, 0);
     try {
       if (!id) { const r = await getJson(ITUNES + '?term=' + enc(name) + '&media=music&entity=musicArtist&limit=1', { timeout: 10000 }); id = r.results && r.results[0] && r.results[0].artistId; }
+      artistIdNow = id;
       if (!id) { $('#arSongs').innerHTML = '<small class="hint">I could not find songs for this artist, but you can still start their radio.</small>'; }
       else {
         const L = 'https://itunes.apple.com/lookup?id=' + enc(id);
