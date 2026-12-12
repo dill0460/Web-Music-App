@@ -523,6 +523,11 @@
 
   // ad guard (best effort): if YouTube slips an ad in, the player reports a different video than the one we asked for. Mute until our song is back.
   let adMuted = false, adStrikes = 0;
+  // keep the play/pause button honest: it always shows what the player is really doing right now
+  setInterval(function () {
+    if (!player || !playerReady) return;
+    try { const st = player.getPlayerState(); playerState = st; setPlayIcon(st === YT_STATE.PLAYING || (st === 3 && !userPaused)); } catch (e) { /* player not ready yet */ }
+  }, 400);
   setInterval(function () {
     if (!player || !playerReady || !current) return;
     let id = ''; try { id = ((player.getVideoData && player.getVideoData()) || {}).video_id || ''; } catch (e) { return; }
@@ -572,7 +577,8 @@
   }
   function playPause() {
     if (!player || !playerReady) return;
-    if (playerState === YT_STATE.PLAYING) { userPaused = true; player.pauseVideo(); } else { userPaused = false; player.playVideo(); }
+    let st = playerState; try { st = player.getPlayerState(); } catch (e) { /* use the last known state */ }
+    if (st === YT_STATE.PLAYING || (st === 3 && !userPaused)) { userPaused = true; player.pauseVideo(); setPlayIcon(false); } else { userPaused = false; player.playVideo(); setPlayIcon(true); }
   }
   function thumbs(kind) {
     if (!mode || mode.kind !== 'station' || !st || !current) return;
