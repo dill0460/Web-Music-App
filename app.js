@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 63, silentEl = null;
+  var APP_VER = 64, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -693,7 +693,7 @@
   function setTab(t) {
     if (t === 'now') { if (!mode) { toast('Start a station or playlist first.'); return; } showPlayer(); return; }
     lastTab = t; showHome();
-    if (t === 'search') setTimeout(function () { const i = $('#seedInput'); if (i) i.focus(); }, 50);
+    if (t === 'search') setTimeout(function () { const i = $('#seedInput'); if (i) { if (!i.value) showRecent(); i.focus(); } }, 50);
   }
 
   function renderStations() {
@@ -1525,10 +1525,27 @@
       openPlaylistPage({ id: 'tmp_' + a.cid, name: a.name, source: 'Album by ' + (a.artist || tracks[0].artist) + albumYear(j), tracks: tracks });   // the song list, in album order; tap one to play from there
     } catch (e) { toast('Could not load that album right now.'); }
   }
+  // recent searches (kept on this device): shown whenever the search box is empty
+  function addRecent(q) { q = (q || '').trim(); if (q.length < 3) return; const a = LS.get('recentq', []).filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); }); a.unshift(q); LS.set('recentq', a.slice(0, 10)); }
+  function showRecent() {
+    const box = $('#choices'), a = LS.get('recentq', []);
+    if (!a.length) { box.hidden = true; return; }
+    box.dataset.q = ''; box.hidden = false;
+    box.innerHTML = '<div class="rqhead"><b>Recent searches</b><button type="button" class="plain" data-rclear="1">Clear all</button></div>' + a.map(function (q, i) {
+      return '<div class="rqrow"><button type="button" class="rq" data-rq="' + i + '">' + esc(q) + '</button><button type="button" class="del" data-rx="' + i + '" aria-label="Remove">&times;</button></div>';
+    }).join('');
+  }
+  $('#choices').addEventListener('click', function (e) {
+    const t = e.target.closest('[data-rq],[data-rx],[data-rclear]'); if (!t) return;
+    const a = LS.get('recentq', []);
+    if (t.dataset.rclear) { LS.set('recentq', []); showRecent(); }
+    else if (t.dataset.rx !== undefined) { a.splice(Number(t.dataset.rx), 1); LS.set('recentq', a); showRecent(); }
+    else { const q = a[Number(t.dataset.rq)]; if (q) { $('#seedInput').value = q; $('#seedClear').hidden = false; searchFor(q); } }
+  });
   function onSearchInput() {
     clearTimeout(searchTimer); const q = $('#seedInput').value.trim();
     $('#seedClear').hidden = !$('#seedInput').value;
-    if (q.length < 3) { searchSeq++; searchData = null; $('#choices').hidden = true; return; }
+    if (q.length < 3) { searchSeq++; searchData = null; if (!$('#seedInput').value) showRecent(); else $('#choices').hidden = true; return; }
     searchTimer = setTimeout(function () { searchFor(q); }, 800);
   }
   async function playSong(t) {
@@ -1568,6 +1585,7 @@
     const box = $('#choices'), tb = e.target.closest('[data-tab2]');
     if (tb) { searchTab = tb.dataset.tab2; renderSearch(); return; }
     const b = e.target.closest('button.srow'); if (!b || !searchData) return;
+    addRecent(box.dataset.q);
     if (b.dataset.make) { box.hidden = true; makePlaylistFor(box.dataset.q); return; }
     const r = (searchData[searchTab] || [])[Number(b.dataset.i)]; if (!r) return;
     box.hidden = true;
@@ -1831,7 +1849,7 @@
   // ------------------------------------------------------------------ wiring
   $('#seedForm').addEventListener('submit', function (e) {
     e.preventDefault(); clearTimeout(searchTimer); const q = $('#seedInput').value.trim(); if (!q) return;
-    searchFor(q);
+    addRecent(q); searchFor(q);
   });
   $('#addForm').addEventListener('submit', function (e) {
     e.preventDefault(); const q = $('#addInput').value.trim(); if (!q) return; $('#addInput').value = '';
