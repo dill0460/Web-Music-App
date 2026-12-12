@@ -161,6 +161,9 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .dtile::before,.tile::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.11) 0 2px,transparent 2px 11px)}
 .dtile::after,.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.2),transparent 45%)}
 .ico{position:relative;z-index:1;display:grid;place-items:center;width:58%;aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.3);font-style:normal;font-weight:800;font-size:1.9rem;line-height:1}
+.tb b.ico,.dgrid .tb b.ico,.stations b.ico{display:grid;margin:0;white-space:normal;overflow:visible;font-size:2.1rem;line-height:1;text-overflow:clip}
+.tile .ico,.dtile .ico{font-size:2.1rem}
+.pickgrid{align-items:start}
 .picktitle{font-size:1.5rem;color:var(--text);text-transform:none;letter-spacing:0;text-align:center;margin:18px 0 14px}
 .pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}
 .pick{flex:none;width:100%}
