@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 68, silentEl = null;
+  var APP_VER = 69, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -526,6 +526,9 @@
     }, 12000);
   }
 
+  // look up the next song only after this one has played for 20 s, so skipping through songs doesn't spend YouTube look-ups on songs you never reach
+  let aheadTimer = null;
+  function lookAhead() { clearTimeout(aheadTimer); const t = current, ep = epoch; aheadTimer = setTimeout(function () { if (ep === epoch && current === t) fillQueue(1); }, 20000); }
   let advancing = false;
   async function advance() {
     if (advancing || !mode) return;
@@ -545,7 +548,7 @@
       if (mode.kind === 'bridge' && t.idx !== undefined) mode.playIdx = t.idx;
       await playTrack(t);
     } finally { advancing = false; if (mode) mode.wantSuggest = false; }
-    fillQueue(2);
+    lookAhead();
   }
 
   async function playTrack(t) {
@@ -785,7 +788,7 @@
     $('#npStation').textContent = st.name;
     toast('Added ' + artist.name + ' to this station.');
     await expand(a);
-    queue = []; renderNextUp(); fillQueue(2);
+    queue = []; renderNextUp(); lookAhead();
   }
 
   // ------------------------------------------------------------------ talking to the Brave extension (computer only)
@@ -832,7 +835,7 @@
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
     await fillQueue(1);
     await advance();
-    fillQueue(2);
+    lookAhead();
   }
 
   async function artistToMb(name) {
