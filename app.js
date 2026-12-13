@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 69, silentEl = null;
+  var APP_VER = 70, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1955,5 +1955,9 @@
     saveMix: saveMix, MIXES: MIXES, toast: toast, rerenderHome: function () { renderMixRow(); }, rerenderMixOnly: function () { renderMixRow(); renderLists(); }
   });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
+  try {
+    var bl = document.getElementById('braveLink'); if (bl) bl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname);
+    var bc = document.getElementById('btnBraveCopy'); if (bc) bc.addEventListener('click', function () { var v = bl.value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Link copied.'); }, function () { bl.select(); toast('Select and copy the link shown.'); }); });
+  } catch (e) { /* ignore */ }
   try { var av = document.getElementById('appVer'); if (av) av.textContent = 'v' + APP_VER; } catch (e) { /* ignore */ }
 })();

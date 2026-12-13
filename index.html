@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 </head>
 <body>
 <div id="app">
@@ -247,6 +247,21 @@
         <input id="setLf" type="password" placeholder="Optional" autocomplete="off" spellcheck="false">
         <label class="lbl" for="setAlg">ListenBrainz recipe name (optional, only if "similar artists" stops working)</label>
         <input id="setAlg" type="text" placeholder="Leave empty" autocomplete="off" spellcheck="false">
+        <details class="sec">
+          <summary><b>Home Screen icon for iPhone (opens in Brave)</b></summary>
+          <div class="secbody">
+            <ol class="hint" style="padding-left:1.2em">
+              <li>Tap <b>Copy link</b> below.</li>
+              <li>Tap <b>Open Shortcuts</b>. It opens a new shortcut.</li>
+              <li>Tap <b>Add Action</b>, search for <b>Open URLs</b> and pick it.</li>
+              <li>Tap the URL box and <b>paste</b> the link.</li>
+              <li>Tap the name at the top, choose <b>Rename</b>, and call it Seed Radio.</li>
+              <li>Tap the <b>share arrow</b> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+            </ol>
+            <input id="braveLink" type="text" readonly aria-label="Brave link">
+            <div class="btnrow"><button type="button" id="btnBraveCopy">Copy link</button><a class="plain" id="btnShortcuts" href="shortcuts://create-shortcut" style="padding:8px 12px">Open Shortcuts</a></div>
+          </div>
+        </details>
         <p id="storageInfo" class="hint"></p>
         <div class="btnrow"><button type="button" id="btnFree">Free up space</button></div>
       </div>
@@ -271,11 +286,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=69"></script>
-<script src="playlist-io.js?v=69"></script>
-<script src="sync-config.js?v=69"></script>
-<script src="sync.js?v=69"></script>
-<script src="partner.js?v=69"></script>
-<script src="app.js?v=69"></script>
+<script src="radio-core.js?v=70"></script>
+<script src="playlist-io.js?v=70"></script>
+<script src="sync-config.js?v=70"></script>
+<script src="sync.js?v=70"></script>
+<script src="partner.js?v=70"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
