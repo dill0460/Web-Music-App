@@ -469,7 +469,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 67, silentEl = null;
+  var APP_VER = 68, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -481,7 +481,12 @@
     } catch (e) { silentEl = { play: function () { return Promise.resolve(); }, pause: function () {} }; }
     return silentEl;
   }
-  document.addEventListener('click', function () { try { var p = silentAudio().play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ } }, true);
+  // the first tap only "unlocks" the silent sound (play, then stop at once unless a song is playing); it runs only while a song plays
+  var silentUnlocked = false;
+  document.addEventListener('click', function () {
+    if (silentUnlocked) return; silentUnlocked = true;
+    try { var el = silentAudio(), p = el.play(); if (p && p.then) p.then(function () { if (playerState !== YT_STATE.PLAYING) el.pause(); }, function () { silentUnlocked = false; }); } catch (e) { silentUnlocked = false; }
+  }, true);
 
   // iPhone ignores lock-screen handlers set before sound is playing, so set them again whenever playback starts and every few seconds
   setInterval(function () { if (current && playerState === YT_STATE.PLAYING) setMediaSession(current); }, 5000);
@@ -497,7 +502,7 @@
   function onPlayerState(e) {
     playerState = e.data;
     if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
-    try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED) { silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
+    try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED || e.data === YT_STATE.ENDED) { if (e.data === YT_STATE.ENDED) setTimeout(function () { if (playerState === YT_STATE.ENDED) silentAudio().pause(); }, 4000); else silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
     if (e.data === YT_STATE.PLAYING) {
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
     } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); userPaused = true; }   // a pause from the phone's lock screen or another app must always win
