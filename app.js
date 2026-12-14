@@ -330,6 +330,25 @@
   let consecutiveErrors = 0;
   const variety = function () { return settings.variety || 'balanced'; };
   let saveTimer = null;
+  // starting a radio that has the same name as a saved one reuses the saved one (no more piles of identical stations)
+  function adopt(s) {
+    const k = s.name.trim().toLowerCase(), ex = stations.find(function (x) { return x.name.trim().toLowerCase() === k; });
+    if (ex) return ex;
+    stations.unshift(s); LS.set('stations', stations); return s;
+  }
+  // one-time tidy of older stations that had grown huge (e.g. Dropkick Murphys on Phish radio): keep the starting artists, the 15 closest, and any you thumbed up
+  function pruneOldStations() {
+    let changed = false;
+    stations.forEach(function (s) {
+      if (s.pool || s.pruned || !s.artists) return; s.pruned = 1;
+      const rest = Object.values(s.artists).filter(function (a) { return !a.seed; });
+      if (rest.length <= 15) return;
+      const keep = {}; rest.sort(function (a, b) { return b.weight - a.weight; }).slice(0, 15).forEach(function (a) { keep[a.key] = 1; });
+      rest.forEach(function (a) { if (!keep[a.key] && !(a.ups > 0)) delete s.artists[a.key]; });
+      changed = true;
+    });
+    if (changed) { LS.set('stations', stations); try { renderStations(); } catch (e) { /* not drawn yet */ } }
+  }
   function saveStations() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
@@ -469,7 +488,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 70, silentEl = null;
+  var APP_VER = 71, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -776,8 +795,8 @@
   }
 
   async function startNewStation(artist) {
-    const s = C.newStation({ name: artist.name, mbid: artist.mbid });
-    stations.unshift(s); LS.set('stations', stations);
+    let s = C.newStation({ name: artist.name, mbid: artist.mbid });
+    s = adopt(s);
     await openStation(s);
   }
 
@@ -854,9 +873,9 @@
     const found = [];
     for (const a of top) { try { const m = await artistToMb(a.name); if (m) found.push(m); } catch (e) { toast('Could not reach the artist directory. Try again in a minute.'); return; } }
     if (!found.length) { toast('I could not match those artists. Try typing one in “Start a station”.'); return; }
-    const s = C.newStation({ name: found[0].name, mbid: found[0].mbid });
+    let s = C.newStation({ name: found[0].name, mbid: found[0].mbid });
     found.slice(1).forEach(function (m) { C.addSeed(s, { name: m.name, mbid: m.mbid }); });
-    stations.unshift(s); LS.set('stations', stations);
+    s = adopt(s);
     await openStation(s);
   }
   async function radioFromCurrentArtist() {
@@ -1249,11 +1268,11 @@
   async function startSeeded(title, names, pool) {
     toast('Starting ' + title + ' Radio…', 6000);
     if (pool) {   // a hand-picked list: these artists only, no growing into "similar" ones
-      const s = C.newStation({ name: names[0] });
+      let s = C.newStation({ name: names[0] }); s.pool = true;
       names.slice(1).forEach(function (n) { C.addSeed(s, { name: n }); });
       C.addSimilar(s, C.norm(names[0]), pool.map(function (n) { return { name: n, match: 0.7 }; }), 1);
       Object.values(s.artists).forEach(function (a) { a.expanded = true; });
-      s.name = title + ' Radio'; stations.unshift(s); LS.set('stations', stations);
+      s.name = title + ' Radio'; s = adopt(s);
       return openStation(s);
     }
     const found = [];
@@ -1262,10 +1281,10 @@
       if (found.length >= 3) break;
     }
     if (!found.length) { toast('I could not match those artists. Try another.'); return; }
-    const s = C.newStation({ name: found[0].name, mbid: found[0].mbid });
+    let s = C.newStation({ name: found[0].name, mbid: found[0].mbid });
     found.slice(1).forEach(function (m) { C.addSeed(s, { name: m.name, mbid: m.mbid }); });
     s.name = title + ' Radio';
-    stations.unshift(s); LS.set('stations', stations);
+    s = adopt(s);
     await openStation(s);
   }
 
@@ -1568,7 +1587,7 @@
     toast('Starting “' + t.title + '”…');
     const lead = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0] || t.artist;   // collaborations: the first artist leads the radio
     let m = null; try { m = await artistToMb(lead); } catch (e) { /* artist directory busy: just play the song */ }
-    if (m) { const s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; stations.unshift(s); LS.set('stations', stations); await openStation(s, t); }
+    if (m) { let s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; s = adopt(s); await openStation(s, t); }
     else await openList({ id: 'tmp_' + Date.now(), name: t.title, source: 'Search', tracks: [t] }, false);
   }
   async function songsFromArtists(names, per) {
@@ -1946,6 +1965,7 @@
     apply: function (d) {
       LS.quiet = true; lists = d.lists; stations = d.stations; LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
       if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }
+      pruneOldStations();
       renderLists(); renderStations(); renderDiscover();
     }
   });
@@ -1955,6 +1975,7 @@
     saveMix: saveMix, MIXES: MIXES, toast: toast, rerenderHome: function () { renderMixRow(); }, rerenderMixOnly: function () { renderMixRow(); renderLists(); }
   });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
+  pruneOldStations();
   try {
     var bl = document.getElementById('braveLink'); if (bl) bl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname);
     var bc = document.getElementById('btnBraveCopy'); if (bc) bc.addEventListener('click', function () { var v = bl.value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Link copied.'); }, function () { bl.select(); toast('Select and copy the link shown.'); }); });
