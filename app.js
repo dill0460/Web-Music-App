@@ -488,7 +488,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 75, silentEl = null;
+  var APP_VER = 76, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1035,14 +1035,14 @@
     return out;
   }
 
+  // two artists to base "Because you listen to…" on. Your most-played are likelier, but the draw changes every 6 hours so it isn't always the same two
   function topArtists() {
-    const seen = {}, out = [];
-    const add = function (name, mbid) { const k = C.norm(name); if (!k || seen[k]) return; seen[k] = 1; out.push({ name: name, mbid: mbid || '' }); };
-    stations.slice(0, 3).forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { add(a.name, a.mbid); }); });
-    const counts = {};
-    lists.forEach(function (l) { l.tracks.forEach(function (t) { const k = C.norm(t.artist); (counts[k] = counts[k] || { name: t.artist, n: 0 }).n++; }); });
-    Object.values(counts).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).forEach(function (c) { add(c.name); });
-    return out.slice(0, 2);
+    const pool = Object.values(affinity()).filter(function (a) { return a.w > 0; }).map(function (a) { return { name: a.name, w: Math.sqrt(a.w) }; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 14), seen = {};
+    pool.forEach(function (a) { seen[C.norm(a.name)] = 1; });
+    const counts = {}; lists.forEach(function (l) { l.tracks.forEach(function (t) { const k = C.norm(t.artist); (counts[k] = counts[k] || { name: t.artist, n: 0 }).n++; }); });
+    Object.values(counts).sort(function (a, b) { return b.n - a.n; }).slice(0, 4).forEach(function (c) { if (!seen[C.norm(c.name)]) pool.push({ name: c.name, w: 0.8 }); });
+    const rnd = seededRand(hashStr('seeds' + dayN() + Math.floor(new Date().getHours() / 6)));
+    return pickWeighted(pool, 2, rnd).map(function (a) { return { name: a.name, mbid: '' }; });
   }
   async function similarFor(a) {
     const k = 'sim_' + C.norm(a.name), hit = dcGet(k, 3 * 864e5); if (hit) return hit;
