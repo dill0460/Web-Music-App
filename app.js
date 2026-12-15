@@ -488,7 +488,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 73, silentEl = null;
+  var APP_VER = 74, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1393,6 +1393,7 @@
     $('#brMake').textContent = 'Shuffle'; $('#brGrid').className = 'slist';
     if (l.mine) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="add" class="primary">+ Add songs</button><button type="button" data-pt="rename">Rename</button><button type="button" data-pt="del">Delete</button></div><div id="plSearch" class="plsearch" hidden><input id="plQ" type="text" placeholder="Search for a song or artist to add" autocomplete="off" spellcheck="false"><div id="plRes" class="slist"></div></div>';
     renderPlaylistRows(l);
+    if (l.info) loadAlbumBio(l);
   }
   var plAll = false, plResults = [], plQTimer = null;
   function renderPlaylistRows(l) {
@@ -1407,7 +1408,7 @@
   function albumInfoHtml(l) {
     const i = l.info; if (!i) return '';
     const row = function (k, v) { return v ? '<div><b>' + k + '</b> ' + esc(v) + '</div>' : ''; };
-    return '<div class="albinfo"><h3>About this album</h3>' + row('Artist', i.artist) + row('Released', i.released) + row('Genre', i.genre) + row('Songs', i.n ? String(i.n) : '') + row('Length', i.length) + row('Label', i.label) + (i.explicit ? row('Rating', 'Explicit') : '') +
+    return '<div class="albinfo"><h3>About this album</h3><div id="albBio" class="wpbox">' + (i.bio ? wpHtml(i.bio) : '') + '</div>' + row('Artist', i.artist) + row('Released', i.released + (i.age ? ' (' + i.age + ')' : '')) + row('Genre', i.genre) + row('Songs', i.n ? String(i.n) : '') + row('Length', i.length) + row('Discs', i.discs > 1 ? String(i.discs) : '') + row('Longest', i.longest) + row('Shortest', i.shortest) + row('Label', i.label) + (i.explicit ? row('Rating', 'Explicit') : '') +
       '<button type="button" class="plain" data-act="artist" data-name="' + esc(i.artist) + '" style="margin-top:8px">More from ' + esc(i.artist) + '</button></div>';
   }
   function openMood(i) {
@@ -1635,7 +1636,11 @@
   function albumInfo(j) {
     const c = (j.results || []).find(function (x) { return x.wrapperType === 'collection'; }); if (!c) return null;
     const ms = (j.results || []).reduce(function (n, x) { return n + (x.wrapperType === 'track' ? (x.trackTimeMillis || 0) : 0); }, 0), min = Math.round(ms / 60000);
-    return { artist: c.artistName, released: c.releaseDate ? new Date(c.releaseDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '', genre: c.primaryGenreName || '', n: c.trackCount || 0,
+    const tr = (j.results || []).filter(function (x) { return x.wrapperType === 'track' && x.trackTimeMillis; }).sort(function (x, y) { return y.trackTimeMillis - x.trackTimeMillis; });
+    const mmss = function (t) { const q = Math.round(t.trackTimeMillis / 1000); return t.trackName + ' (' + Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0') + ')'; };
+    const discs = (j.results || []).reduce(function (n, x) { return Math.max(n, x.discCount || 1); }, 1);
+    const yrs = c.releaseDate ? new Date().getUTCFullYear() - new Date(c.releaseDate).getUTCFullYear() : 0;
+    return { name: c.collectionName, longest: tr.length > 2 ? mmss(tr[0]) : '', shortest: tr.length > 2 ? mmss(tr[tr.length - 1]) : '', discs: discs, age: yrs > 0 ? yrs + (yrs === 1 ? ' year ago' : ' years ago') : '', artist: c.artistName, released: c.releaseDate ? new Date(c.releaseDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '', genre: c.primaryGenreName || '', n: c.trackCount || 0,
       length: min ? (min >= 60 ? Math.floor(min / 60) + ' hr ' + (min % 60) + ' min' : min + ' min') : '', label: c.copyright || '', explicit: c.collectionExplicitness === 'explicit' };
   }
   function albumTracks(j) {
@@ -1742,6 +1747,71 @@
   function albumRow(a, i, big) {
     return '<button class="srow" data-act="aalbum" data-i="' + i + '"><img class="' + (big ? 'bigart' : '') + '" src="' + esc(a.art) + '" alt="" loading="lazy"><span><b>' + esc(a.name) + '</b><small>' + esc(a.year) + '</small><small>Album — ' + a.n + ' songs</small></span><i class="pl">&#9654;</i></button>';
   }
+  // ------------------------------------------------------------------ written descriptions (Wikipedia, free, no key)
+  const WP_API = 'https://en.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&';
+  const WP_ACT = /\b(band|musical group|duo|trio|quartet|musician|singer|rapper|DJ|songwriter|vocalist|composer|ensemble|collective|producer|guitarist|drummer|bassist|keyboardist|pianist|instrumentalist|violinist|cellist|saxophonist|trumpeter)\b/i;
+  const WP_ALB = /\b(album|EP|soundtrack|mixtape|compilation|extended play)\b/i;
+  const wpNz = function (x) { return String(x).toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, ''); };
+  async function wpGet(q) { try { return await getJson(WP_API + q, { timeout: 12000 }); } catch (e) { await sleep(1500); return getJson(WP_API + q, { timeout: 12000 }); } }
+  async function wpPages(titles) {   // several guesses at once; back come only real, non-disambiguation pages
+    const j = await wpGet('action=query&prop=extracts|pageprops&ppprop=disambiguation&exintro&explaintext&exlimit=max&titles=' + enc(titles.join('|')));
+    const q = j.query || {}, map = {}; (q.normalized || []).forEach(function (r) { map[r.from] = r.to; }); (q.redirects || []).forEach(function (r) { map[r.from] = r.to; });
+    const by = {}; Object.values(q.pages || {}).forEach(function (p) { if (!p.missing && !(p.pageprops && p.pageprops.disambiguation) && p.extract) by[p.title] = p; });
+    return titles.map(function (t) { let x = t; for (let i = 0; i < 3; i++) x = map[x] || x; return by[x]; }).filter(Boolean);
+  }
+  function wpTrim(text, max) {   // the first paragraphs, cut at a sentence end
+    const paras = String(text).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean); let out = '';
+    for (const p of paras) { if (out && out.length + p.length > max) break; out += (out ? '\n\n' : '') + p; if (out.length >= max * 0.6) break; }
+    if (out.length > max * 1.25) { const cut = out.slice(0, max), i = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n')); out = i > 200 ? cut.slice(0, i + 1) : cut + '…'; }
+    return out.replace(/\s*\(\s*\)/g, '').replace(/\(\s*[^)]*?(?:pronounced|listen)[^)]*\)\s*/gi, '');
+  }
+  async function wikiArtist(name, hint) {
+    const base = name.replace(/’/g, "'"), right = function (p) { return WP_ACT.test((p.extract || '').slice(0, 260)); };
+    if (hint) {   // an article that mentions the artist AND one of their songs settles two artists with the same name
+      try {
+        const sr = await wpGet('action=query&list=search&srlimit=5&srsearch=' + enc('"' + base + '" "' + hint.replace(/’/g, "'") + '"'));
+        const ts = ((sr.query && sr.query.search) || []).map(function (x) { return x.title; }).filter(function (t) { return wpNz(t).indexOf(wpNz(base).slice(0, 6)) === 0 && !/discography|album|song|tour|live|filmography|\bEP\b/i.test(t); });
+        if (ts.length) { const g = (await wpPages(ts)).filter(right); if (g[0]) return g[0]; }
+      } catch (e) { /* try the guesses below */ }
+    }
+    const tries = [base, base + ' (band)', base + ' (musician)', base + ' (singer)', base + ' (rapper)', base + ' (group)', base + ' (duo)'].concat(['American', 'English', 'British', 'Australian', 'Canadian', 'Irish'].map(function (c) { return base + ' (' + c + ' band)'; }));
+    let g = (await wpPages(tries)).filter(right); if (g[0]) return g[0];
+    const o = await wpGet('action=opensearch&limit=20&search=' + enc(base + ' ('));
+    const t = (o[1] || []).filter(function (x) { return /\((?:[^)]*\s)?(band|musician|singer|rapper|group|duo|DJ|singer-songwriter|trio|producer|composer)\)/i.test(x) && !/discography/i.test(x); })[0];
+    if (t) { g = (await wpPages([t])).filter(right); if (g[0]) return g[0]; }
+    return null;
+  }
+  async function wikiAlbum(album, artist) {
+    const clean = album.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+(single|ep)$/i, '').trim().replace(/’/g, "'"), art = artist.replace(/’/g, "'");
+    if (!clean || /various artists/i.test(art)) return null;
+    const right = function (p) { const e = (p.extract || '').slice(0, 500); return WP_ALB.test(e) && wpNz(e).indexOf(wpNz(art)) >= 0; };
+    const tries = [clean + ' (' + art + ' album)', clean + ' (album)', clean + ' (' + art + ' EP)', clean + ' (EP)', clean, clean + ' (soundtrack)', clean + ' (live album)', clean + ' (' + art + ' live album)'];
+    let g = (await wpPages(tries)).filter(right); if (g[0]) return g[0];
+    try {
+      const sr = await wpGet('action=query&list=search&srlimit=5&srsearch=' + enc('"' + clean + '" "' + art + '" album'));
+      const ts = ((sr.query && sr.query.search) || []).map(function (x) { return x.title; }).filter(function (t) { return wpNz(t).indexOf(wpNz(clean).slice(0, 6)) === 0 && !/discography|song|tour|filmography/i.test(t); });
+      if (ts.length) { g = (await wpPages(ts)).filter(right); if (g[0]) return g[0]; }
+    } catch (e) { /* no description */ }
+    return null;
+  }
+  async function wpCached(key, fn) {   // remembered for 30 days (3 days when nothing was found)
+    const hit = dcGet('wp_' + key, 30 * 864e5); if (hit) return hit.none ? null : hit;
+    let r = null; try { const p = await fn(); if (p) r = { title: p.title, text: wpTrim(p.extract, 1400) }; } catch (e) { return null; }
+    dcSet('wp_' + key, r || { none: 1 }); return r;
+  }
+  function wpHtml(r) { return '<p class="wptext">' + esc(r.text).replace(/\n\n/g, '</p><p class="wptext">') + '</p><p class="hint"><a href="https://en.wikipedia.org/wiki/' + enc(r.title.replace(/ /g, '_')) + '" target="_blank" rel="noopener">Read more on Wikipedia</a> · text under CC BY-SA</p>'; }
+  async function loadArtistBio(name, hint, my) {
+    const box = $('#arBioBox'); box.hidden = true;
+    const r = await wpCached('a_' + wpNz(name), function () { return wikiArtist(name, hint); });
+    if (!r || my !== artistSeq) return;
+    $('#arBio').innerHTML = wpHtml(r); box.hidden = false;
+  }
+  async function loadAlbumBio(l) {
+    const i = l.info; if (!i || i.bio !== undefined) return;
+    const r = await wpCached('b_' + wpNz(i.artist) + '_' + wpNz(l.name), function () { return wikiAlbum(l.name, i.artist); });
+    i.bio = r || null; const el = $('#albBio'); if (el && plPage === l) el.innerHTML = r ? wpHtml(r) : '';
+  }
+
   var artistIdNow = null, discog = [], discogId = null, discogFilter = 'all';
   function renderDiscog() {
     const cnt = function (k) { return k === 'all' ? discog.length : discog.filter(function (x) { return x.kindOf === k; }).length; };
@@ -1776,7 +1846,7 @@
     const my = ++artistSeq;
     $('#arName').textContent = name; $('#arGenre').textContent = ''; $('#arArt').removeAttribute('src');
     $('#arSongs').innerHTML = '<small class="hint">Loading…</small>'; $('#arLatest').innerHTML = ''; $('#arAlbums').innerHTML = ''; $('#arSimilar').innerHTML = '';
-    $('#arLatestBox').hidden = $('#arAlbumsBox').hidden = $('#arSimilarBox').hidden = true; artistSongs = []; artistAlbums = [];
+    $('#arLatestBox').hidden = $('#arAlbumsBox').hidden = $('#arSimilarBox').hidden = $('#arBioBox').hidden = true; artistSongs = []; artistAlbums = [];
     window.scrollTo(0, 0);
     try {
       if (!id) { const r = await getJson(ITUNES + '?term=' + enc(name) + '&media=music&entity=musicArtist&limit=1', { timeout: 10000 }); id = r.results && r.results[0] && r.results[0].artistId; }
@@ -1803,6 +1873,7 @@
         }
       }
     } catch (e) { if (my === artistSeq) $('#arSongs').innerHTML = '<small class="hint">Could not load this artist right now. Radio still works.</small>'; }
+    loadArtistBio($('#arName').textContent || name, artistSongs[0] && artistSongs[0].title, my);
     try {
       const sims = await similarFor({ name: name, mbid: '' }); if (my !== artistSeq || !sims.length) return;
       $('#arSimilar').innerHTML = sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '"', x.name, 'Artist'); }).join(''); $('#arSimilarBox').hidden = false;

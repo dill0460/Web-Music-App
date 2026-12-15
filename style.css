@@ -253,3 +253,4 @@ html[data-theme=light] .nudge{background:#d977060f}
 .playerWrap.fs{position:fixed;inset:0;z-index:9998;width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
 #btnFsExit{position:fixed;top:10px;right:10px;z-index:9999;background:rgba(0,0,0,.7);color:#fff;border:1px solid #666}
 .rqrow .srow{flex:1;border-bottom:0}.plsearch{margin:8px 0}.plsearch input{width:100%;box-sizing:border-box}
+.wpbox{margin:18px 4px 90px}.wpbox h2{margin:0 0 6px}.wptext{line-height:1.5;margin:0 0 .7em;font-size:.95rem}.albinfo .wpbox{margin:0 0 12px}.wpbox a{color:inherit}
