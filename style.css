@@ -248,3 +248,8 @@ html[data-theme=light] .nudge{background:#d977060f}
 .songinfo{margin:18px 0 90px}.songinfo h3{margin:14px 0 6px;font-size:1rem}.songinfo div{padding:2px 0;font-size:.9rem}.songinfo b{display:inline-block;min-width:5.5em;color:var(--muted);font-weight:600}.lyrics{white-space:pre-wrap;font:inherit;line-height:1.5;margin:0}
 .rqhead{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.rqrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.rq{flex:1;text-align:left;background:none;border:0;padding:12px 4px;color:inherit;font:inherit}
 .albinfo{margin:18px 4px 90px}.albinfo h3{margin:0 0 6px;font-size:1rem}.albinfo div{padding:2px 0;font-size:.9rem}.albinfo b{display:inline-block;min-width:5.5em;color:var(--muted);font-weight:600}
+
+.npbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.npbtns .plain{padding:6px 12px}
+.playerWrap.fs{position:fixed;inset:0;z-index:9998;width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#btnFsExit{position:fixed;top:10px;right:10px;z-index:9999;background:rgba(0,0,0,.7);color:#fff;border:1px solid #666}
+.rqrow .srow{flex:1;border-bottom:0}.plsearch{margin:8px 0}.plsearch input{width:100%;box-sizing:border-box}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 </head>
 <body>
 <div id="app">
@@ -40,7 +40,7 @@
         <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
         <button id="nudgeOpen" class="link">Open Settings</button>
       </div>
-      <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">Create Station</button></div>
+      <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">Create Station</button><button id="btnNewList" class="primary" type="button" hidden>New playlist</button></div>
       <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button></div>
       <div id="colBar" class="colbar"><span id="colLabel">RECENT</span><select id="colSort" aria-label="Sort"><option value="recent">Recent</option><option value="az">A&ndash;Z</option></select></div>
       <button id="btnShuffleSt" class="shufrow" type="button"><b>&#8645;</b> Shuffle Stations</button>
@@ -77,6 +77,7 @@
       <p id="brSub" class="hint"></p>
       <div id="brCrumb" class="hint crumb"></div>
       <div id="brChips" class="chiprows"></div>
+      <div id="plTools"></div>
       <div class="btnrow"><button id="brStart" class="primary"></button><button id="brMake">Make a playlist</button></div>
       <div id="brGrid" class="dgrid"></div>
     </section>
@@ -103,7 +104,7 @@
           <div id="npTitle" class="title">&nbsp;</div>
           <div id="npArtist" class="artist">&nbsp;</div>
           <div id="npStation" class="station"></div>
-          <button type="button" id="btnAlbum" class="plain" style="margin-top:6px;padding:6px 12px">Go to album</button> <button type="button" id="btnBand" class="plain" style="margin-top:6px;padding:6px 12px">Go to artist</button>
+          <div class="npbtns"><button type="button" id="btnAddPl" class="plain">Add to playlist</button><button type="button" id="btnFull" class="plain">Full screen</button><button type="button" id="btnAlbum" class="plain">Go to album</button><button type="button" id="btnBand" class="plain">Go to artist</button></div>
         </div>
       </div>
 
@@ -272,6 +273,15 @@
   </form>
 </dialog>
 
+<button type="button" id="btnFsExit" class="plain" hidden>&times; Exit full screen</button>
+<dialog id="plDlg">
+  <div class="dlg">
+    <div class="dlg-head"><h2>Add to playlist</h2><button type="button" id="plDlgClose" class="icon-btn" aria-label="Close">&times;</button></div>
+    <p id="plDlgSong" class="hint"></p>
+    <div id="plDlgList" class="slist"></div>
+  </div>
+</dialog>
+
 <dialog id="exportDlg">
   <div class="dlg">
     <div class="dlg-head"><h2>Share playlist</h2><button type="button" id="expClose" class="icon-btn" aria-label="Close">&times;</button></div>
@@ -286,11 +296,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=72"></script>
-<script src="playlist-io.js?v=72"></script>
-<script src="sync-config.js?v=72"></script>
-<script src="sync.js?v=72"></script>
-<script src="partner.js?v=72"></script>
-<script src="app.js?v=72"></script>
+<script src="radio-core.js?v=73"></script>
+<script src="playlist-io.js?v=73"></script>
+<script src="sync-config.js?v=73"></script>
+<script src="sync.js?v=73"></script>
+<script src="partner.js?v=73"></script>
+<script src="app.js?v=73"></script>
 </body>
 </html>
