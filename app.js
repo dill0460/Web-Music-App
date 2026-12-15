@@ -488,7 +488,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 74, silentEl = null;
+  var APP_VER = 75, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1763,7 +1763,11 @@
     const paras = String(text).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean); let out = '';
     for (const p of paras) { if (out && out.length + p.length > max) break; out += (out ? '\n\n' : '') + p; if (out.length >= max * 0.6) break; }
     if (out.length > max * 1.25) { const cut = out.slice(0, max), i = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n')); out = i > 200 ? cut.slice(0, i + 1) : cut + '…'; }
-    return out.replace(/\s*\(\s*\)/g, '').replace(/\(\s*[^)]*?(?:pronounced|listen)[^)]*\)\s*/gi, '');
+    // drop pronunciation guides like "(; juh-NAY-EYE-kow; born 1988)" -> "(born 1988)"
+    return out.replace(/\(([^()]*)\)/g, function (m, inner) {
+      const parts = inner.split(';').map(function (x) { return x.trim(); }).filter(function (x) { return x && !(/-/.test(x) && /[A-Z]{2,}/.test(x) && !/\d/.test(x)) && !/[ˈˌəɪʊæɒɔʌθð]|^\/.*\/$|pronounced|listen/i.test(x); });
+      return parts.length ? '(' + parts.join('; ') + ')' : '';
+    }).replace(/ {2,}/g, ' ');
   }
   async function wikiArtist(name, hint) {
     const base = name.replace(/’/g, "'"), right = function (p) { return WP_ACT.test((p.extract || '').slice(0, 260)); };
