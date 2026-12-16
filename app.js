@@ -889,8 +889,7 @@
   // ---- built-in Pandora genre playlists: shipped with the app (pandora-genres.json), same for every user, never saved or synced.
   // They appear inside Genres / Moods & Activities; a switch picks Seed Radio, Pandora or both.
   let builtin = [];
-  const MOODISH = ['Holiday', 'Easy Listening', 'New Age', 'Family & Kids', 'Movies & TV Shows', 'Oldies', 'Comedy'];   // Pandora categories that are really moods/occasions
-  const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏' };
+  const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏', 'Happy': '☀️', 'Workout': '💪', 'Cleaning': '🧼', 'Focus': '🎯', 'Lazy Day': '🛋️', 'Driving': '🚗', 'BBQ': '🍔', 'Chill': '🌊', 'Gaming': '🎮', 'Fall Chill': '🍂', 'Brunch': '🥞', 'Family Time': '👨‍👩‍👧', 'Love Songs': '❤️' };
   let srcPref = LS.get('srcpref', 'both');
   const panName = function (l) { return l.name.replace(/^Pandora: /, ''); };
   const srcSwitch = function () {
@@ -903,7 +902,7 @@
     const g = kind === 'genres', out = [];
     if (srcPref !== 'pandora') out.push(g ? GENRES.map(function (x) { return tileBtn('data-act="genre" data-gid="' + x[1] + '" data-name="' + esc(x[0]) + '"', x[0], 'Top songs', '', { icon: GENRE_ICON[x[0]] }); }).join('')
       : MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio', '', { icon: MOOD_ICON[m.n] }); }).join(''));
-    if (srcPref !== 'seed') out.push(builtin.filter(function (l) { return (MOODISH.indexOf(panName(l)) >= 0) !== g; }).map(function (l) {
+    if (srcPref !== 'seed') out.push(builtin.filter(function (l) { return (l.kind === 'mood') !== g; }).map(function (l) {
       return tileBtn('data-act="pgenre" data-id="' + esc(l.id) + '"', panName(l), 'Pandora · ' + l.tracks.length + ' songs', '', { icon: PAN_ICON[panName(l)] || '📻' });
     }).join(''));
     return out.join('');
@@ -917,8 +916,8 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=85').then(function (r) { return r.json(); }).then(function (j) {
-    builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', tracks: PIO.clean(l.tracks), builtin: true }; });
+  fetch('pandora-genres.json?v=86').then(function (r) { return r.json(); }).then(function (j) {
+    builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
