@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 92, silentEl = null;
+  var APP_VER = 93, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -783,10 +783,9 @@
     const seenL = {};
     $('#listList').innerHTML = sorted.filter(function (l) { const k = l.name.trim().toLowerCase() + '|' + l.tracks.length; return seenL[k] ? false : (seenL[k] = 1); }).map(function (l) {
       const first = (l.tracks[0] || {}).artist || l.name;
-      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source) + '</small></button>' +
+      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source === 'File' ? 'Imported' : l.source) + '</small></button>' +
         '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
         '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
-        '<button class="mini" data-share="' + esc(l.id) + '" title="Send to phone / save as file">Share</button>' +
         (window.SRPartner && SRPartner.linked() ? '<button class="mini" data-sendlist="' + esc(l.id) + '">Send</button>' : '') +
         '<button class="del" data-dellist="' + esc(l.id) + '" aria-label="Delete playlist">&times;</button></li>';
     }).join('');
@@ -877,8 +876,8 @@
     const tracks = PIO.clean(l.tracks);
     if (!tracks.length) { toast('I could not find any “Artist – Title” songs in that.'); return null; }
     const name = String(l.name || '').trim() || 'Imported playlist', source = l.source || 'Imported';
-    let ex = lists.find(function (x) { return x.name === name && x.source === source; });
-    if (ex) { ex.tracks = tracks; ex.added = Date.now(); }
+    let ex = lists.find(function (x) { return x.name === name && (x.source === source || x.source === 'File'); });   // 'File' = what older imports were labelled
+    if (ex) { ex.tracks = tracks; ex.added = Date.now(); ex.source = source; }
     else { ex = { id: 'pl_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: name, source: source, tracks: tracks, added: Date.now() }; lists.unshift(ex); }
     saveLists();
     if (!quiet) toast('Saved “' + name + '” (' + tracks.length + ' songs).');
@@ -915,7 +914,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=92').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=93').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2118,7 +2117,7 @@
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
     $('#setTheme').value = settings.theme || 'dark'; $('#secYt').open = !settings.ytKey;
     $('#setPre').checked = settings.prefetch !== false; $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
-    $('#diag').innerHTML = ''; renderUsage(); renderStorageInfo();
+    $('#diag').innerHTML = ''; renderUsage(); renderStorageInfo(); fillExportPick();
     $('#settings').showModal();
   }
   function saveSettings() {
@@ -2177,10 +2176,28 @@
     if ((l = get('data-pl'))) openPlaylistPage(l);
     else if ((l = get('data-shuf'))) openList(l, true);
     else if ((l = get('data-rad'))) radioFromList(l);
-    else if ((l = get('data-share'))) openExport(l);
     else if ((l = get('data-dellist'))) { if (confirm('Delete the playlist “' + l.name + '”?')) { lists = lists.filter(function (x) { return x !== l; }); saveLists(); } }
   });
   // import lives in Settings; once a playlist is added, close Settings so the result is visible
+  // where a file came from: a TuneMyMusic/Soundiiz export ends its header with e.g. 'Spotify - id'; else look in the file name
+  function detectSource(text, fileName) {
+    const m = /,\s*"?([A-Za-z][\w .&']*?) - id"?\s*(\r?\n|$)/i.exec(String(text).slice(0, 600));
+    if (m) return m[1].trim();
+    const n = /(spotify|pandora|apple music|youtube music|youtube|tidal|amazon music|deezer|soundcloud|napster|lastfm|last\.fm)/i.exec(fileName || '');
+    return n ? n[1].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : 'Imported';
+  }
+  // export: one CSV in the same layout TuneMyMusic / Soundiiz use, so other services can read it
+  const csvCell = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  function libraryCsv(which) {
+    const rows = ['Track name,Artist name,Album,Playlist name,Type,ISRC'];
+    lists.filter(function (l) { return which === 'all' || l.id === which; }).forEach(function (l) { l.tracks.forEach(function (t) { rows.push([t.title, t.artist, '', l.name, 'Playlist', ''].map(csvCell).join(',')); }); });
+    if (which === 'all') stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { rows.push([a.name, '', '', 'Stations', 'Artist', ''].map(csvCell).join(',')); }); });
+    return rows.join('\r\n') + '\r\n';
+  }
+  function fillExportPick() {
+    const sel = $('#expPick'); if (!sel) return;
+    sel.innerHTML = '<option value="all">Everything (all playlists + stations)</option>' + lists.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + l.tracks.length + ')</option>'; }).join('');
+  }
   // after an import, close Settings and show the new playlist in My Collection > Playlists (it used to be easy to miss)
   const importDone = function (l) {
     if (!l) return l;
@@ -2194,10 +2211,18 @@
     const txt = $('#impText').value; if (!txt.trim()) { toast('Paste your songs into the box first.'); return; }
     importFromText(txt, $('#impName').value.trim(), 'Pasted').then(function (l) { if (l) { $('#impText').value = ''; $('#impName').value = ''; } return importDone(l); });
   });
+  onEl('#expCsv', 'click', function () {
+    const which = $('#expPick').value, one = lists.find(function (l) { return l.id === which; });
+    if (!lists.length && !stations.length) { toast('Nothing to export yet.'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([libraryCsv(which)], { type: 'text/csv;charset=utf-8' }));
+    a.download = (one ? one.name.replace(/[^\w\- ]+/g, '').trim() || 'playlist' : 'Seed Radio Library') + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Saved ' + a.download + '. Look in your Downloads folder (on an iPhone, the Files app).', 7000);
+  });
   onEl('#impPick', 'click', function () { $('#impFile').click(); });
   onEl('#impFile', 'change', function (e) {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    f.text().then(function (t) { return importFromText(t, '', 'File', f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
+    f.text().then(function (t) { return importFromText(t, '', detectSource(t, f.name), f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
     e.target.value = '';
   });
   $('#btnBridge').addEventListener('click', startBridge);

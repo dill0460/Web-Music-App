@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="stylesheet" href="style.css?v=93">
 </head>
 <body>
 <div id="app">
@@ -193,6 +193,16 @@
       </div>
     </details>
 
+    <details class="sec" id="secExport">
+      <summary><b>Export my playlists</b><small>Save them as a CSV file other music services can read</small></summary>
+      <div class="secbody">
+        <label class="lbl" for="expPick">What to export</label>
+        <select id="expPick"></select>
+        <button type="button" id="expCsv" class="primary">Download CSV</button>
+        <p class="hint">The file uses the same columns as TuneMyMusic and Soundiiz exports, so you can import it into Spotify, Apple Music, YouTube Music and others from those sites. Unless you choose somewhere else, it goes to your Downloads folder (on an iPhone, the Files app).</p>
+      </div>
+    </details>
+
     <details class="sec">
       <summary><b>Account &amp; sync</b><small>Keeps your playlists, stations and songs on all your devices</small></summary>
       <div class="secbody">
@@ -320,11 +330,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=92"></script>
-<script src="playlist-io.js?v=92"></script>
-<script src="sync-config.js?v=92"></script>
-<script src="sync.js?v=92"></script>
-<script src="partner.js?v=92"></script>
-<script src="app.js?v=92"></script>
+<script src="radio-core.js?v=93"></script>
+<script src="playlist-io.js?v=93"></script>
+<script src="sync-config.js?v=93"></script>
+<script src="sync.js?v=93"></script>
+<script src="partner.js?v=93"></script>
+<script src="app.js?v=93"></script>
 </body>
 </html>
