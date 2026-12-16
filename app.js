@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 95, silentEl = null;
+  var APP_VER = 96, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -992,7 +992,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=95').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=96').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1588,7 +1588,7 @@
     const act = b.dataset.act;
     if (act === 'artist') { artistStack = []; openArtist(b.dataset.name); }
     else if (act === 'song') { if (!$('#viewBrowse').hidden && /^g\d+$/.test(browseKey)) bumpGenre(Number(browseKey.slice(1)), 3); playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' }); }
-    else if (act === 'newrel') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist });
+    else if (act === 'newrel') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist, fallback: true });
     else if (act === 'src') setSource(b.dataset.src);
     else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) openPlaylistPage(l); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
@@ -1603,7 +1603,7 @@
     else if (act === 'plsong') { if (plPage) openList(plPage, false, Number(b.dataset.i)); }
     else if (act === 'plrm') { if (plPage && plPage.mine) { plPage.tracks.splice(Number(b.dataset.i), 1); plPage.touched = Date.now(); saveLists(); renderPlaylistRows(plPage); } }
     else if (act === 'plmore') { if (plPage) openPlaylistPage(plPage, true); }
-    else if (act === 'album') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist });
+    else if (act === 'album') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist, fallback: true });
     else if (act === 'chip') {
       const ck = b.dataset.ck;
       if (ck === 'genre') openGenre(b.dataset.gid, b.dataset.name, genreTrail.concat([{ id: Number(b.dataset.gid), name: b.dataset.name }]));
@@ -1729,7 +1729,7 @@
       if (!hit) { toast('I could not find the album for this song.'); return; }
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(hit.collectionId) + '&entity=song', { timeout: 10000 });
       const tracks = albumTracks(j);
-      if (!tracks.length) { toast('I could not load that album.'); return; }
+      if (!tracks.length) { if (a.fallback) { toast('That release is too new for a song list, so here is ' + a.artist + '.'); artistStack = []; openArtist(a.artist); return; } toast('I could not load that album.'); return; }
       openPlaylistPage({ id: 'tmp_' + hit.collectionId, name: hit.collectionName, source: 'Album by ' + hit.artistName + albumYear(j), tracks: tracks, info: albumInfo(j) });   // opens the song list; the music keeps playing
     } catch (e) { toast('Could not reach the album right now.'); }
   }
@@ -1825,7 +1825,7 @@
     try {
       const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(a.cid) + '&entity=song', { timeout: 10000 });
       const tracks = albumTracks(j);
-      if (!tracks.length) { toast('I could not load that album.'); return; }
+      if (!tracks.length) { if (a.fallback) { toast('That release is too new for a song list, so here is ' + a.artist + '.'); artistStack = []; openArtist(a.artist); return; } toast('I could not load that album.'); return; }
       openPlaylistPage({ id: 'tmp_' + a.cid, name: a.name, source: 'Album by ' + (a.artist || tracks[0].artist) + albumYear(j), tracks: tracks, info: albumInfo(j) });   // the song list, in album order; tap one to play from there
     } catch (e) { toast('Could not load that album right now.'); }
   }
