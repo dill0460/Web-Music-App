@@ -928,6 +928,14 @@
 
   // ---- importing
   async function importFromText(text, name, source, fallbackName) {
+    // bulk file {lists:[{name,source,tracks}]} (e.g. the Pandora genre scrape): one playlist each
+    if (/^\s*\{\s*"lists"/.test(text)) {
+      try {
+        const j = JSON.parse(text); let n = 0;
+        (j.lists || []).forEach(function (l) { if (upsertList({ name: l.name, source: l.source || 'Pandora', tracks: l.tracks }, true)) n++; });
+        toast('Added ' + n + ' playlists.', 6000); return null;
+      } catch (e) { /* not a bulk file: fall through */ }
+    }
     const r = PIO.parseText(text);
     return upsertList({ name: name || r.name || fallbackName, source: source || r.source || 'Imported', tracks: r.tracks });
   }
