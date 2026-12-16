@@ -409,6 +409,14 @@
   }
   async function buildStationTrack() {
     let misses = 0;
+    while (mode && mode.plan && mode.plan.length && misses < 3) {   // the songs shown in "Up next" are the ones that play, in that order
+      const p = mode.plan.shift(), a = st.artists[p.artistKey]; if (!a) continue;
+      idleStatus('Finding “' + p.title + '” on YouTube…');
+      const v = await resolveVideo(a.name, p.title);
+      if (!v) { st.banned.push(p.key); misses++; continue; }
+      C.markPlayed(st, a, { key: p.key }); saveStations();
+      return { key: p.key, artistKey: a.key, artist: a.name, title: p.title, art: p.art, videoId: v.id, alts: v.alts || [], q: a.name + ' ' + p.title };
+    }
     for (let attempt = 0; attempt < 14 && misses < 4; attempt++) {
       let a = C.pickNextArtist(st, Math.random, variety());
       if (!a) { if (await growStation()) continue; const seed = Object.values(st.artists).filter(function (x) { return x.seed; })[0]; if (seed && !seed.expanded) { await expand(seed); continue; } return null; }
@@ -425,6 +433,26 @@
     }
     if (misses >= 4) { const e = new Error('resolve'); e.noVideo = true; throw e; }
     return null;
+  }
+
+  // Plan the next 10 songs of a station WITHOUT any YouTube look-up: only the artist/song lists (Apple's free search, remembered for 14 days).
+  let planning = false;
+  async function planAhead() {
+    if (planning || !mode || mode.kind !== 'station' || !st) return;
+    const m = mode, ep = epoch; m.plan = m.plan || []; if (m.plan.length >= 10) return;
+    planning = true;
+    try {
+      const sim = JSON.parse(JSON.stringify(st)); let fetches = 0;
+      m.plan.forEach(function (p) { const a = sim.artists[p.artistKey]; if (a) C.markPlayed(sim, a, { key: p.key }); });   // what is already planned counts as played
+      for (let k = 0; k < 40 && m.plan.length < 10; k++) {
+        const a = C.pickNextArtist(sim, Math.random, variety()); if (!a) break;
+        const hit = trackCache[a.key]; let tracks = hit && hit.list && hit.list.length && Date.now() - hit.t < 14 * 864e5 ? hit.list : null;
+        if (!tracks) { if (fetches >= 4) continue; fetches++; tracks = await tracksFor(a); if (ep !== epoch || mode !== m) return; }
+        const t = tracks.length ? C.pickTrack(sim, tracks, Math.random, variety()) : null; if (!t) { a.exhausted = true; continue; }
+        C.markPlayed(sim, a, t); m.plan.push({ key: t.key, artistKey: a.key, artist: a.name, title: t.title, art: t.art || '' });
+      }
+      if (ep === epoch && mode === m) renderNextUp();
+    } catch (e) { /* the plan is a bonus; playing still works without it */ } finally { planning = false; }
   }
 
   let filling = null;
@@ -488,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 76, silentEl = null;
+  var APP_VER = 77, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -547,7 +575,7 @@
 
   // look up the next song only after this one has played for 20 s, so skipping through songs doesn't spend YouTube look-ups on songs you never reach
   let aheadTimer = null;
-  function lookAhead() { clearTimeout(aheadTimer); const t = current, ep = epoch; aheadTimer = setTimeout(function () { if (ep === epoch && current === t) fillQueue(1); }, 20000); }
+  function lookAhead() { planAhead(); clearTimeout(aheadTimer); const t = current, ep = epoch; aheadTimer = setTimeout(function () { if (ep === epoch && current === t) fillQueue(1); }, 20000); }
   let advancing = false;
   async function advance() {
     if (advancing || !mode) return;
@@ -595,16 +623,18 @@
     const rows = queue.map(function (t, i) { return { s: t.title + ' – ' + t.artist + (t.sug ? ' (suggested)' : ''), q: i }; });
     const m = mode;   // songs not looked up yet cost nothing to show
     if (m && m.kind === 'bridge') m.items.slice(m.next).forEach(function (x) { rows.push({ s: x.title + ' – ' + x.artist }); });
+    else if (m && m.kind === 'station' && m.plan) m.plan.forEach(function (x, i) { if (rows.length < 10) rows.push({ s: x.title + ' – ' + x.artist, sp: i }); });
     else if (m && m.kind === 'list') for (let i = m.pos; i < m.order.length && rows.length < 10; i++) { const t = m.list.tracks[m.order[i]]; rows.push({ s: t.title + ' – ' + t.artist, p: i }); }
     $('#nextUp').innerHTML = rows.slice(0, 10).map(function (r) {
-      return '<li>' + (r.q !== undefined ? '<button type="button" class="uprow" data-q="' + r.q + '">' + esc(r.s) + '</button>' : r.p !== undefined ? '<button type="button" class="uprow" data-p="' + r.p + '">' + esc(r.s) + '</button>' : esc(r.s)) + '</li>';
+      return '<li>' + (r.q !== undefined ? '<button type="button" class="uprow" data-q="' + r.q + '">' + esc(r.s) + '</button>' : r.p !== undefined ? '<button type="button" class="uprow" data-p="' + r.p + '">' + esc(r.s) + '</button>' : r.sp !== undefined ? '<button type="button" class="uprow" data-sp="' + r.sp + '">' + esc(r.s) + '</button>' : esc(r.s)) + '</li>';
     }).join('');
   }
   // tap a song in "Up next" to play it now; the songs after it keep their order
   $('#nextUp').addEventListener('click', function (e) {
     const b = e.target.closest('.uprow'); if (!b || !mode) return;
     if (b.dataset.q !== undefined) queue.splice(0, Number(b.dataset.q));
-    else if (mode.kind === 'list') { epoch++; filling = null; queue = []; mode.pos = Number(b.dataset.p); }
+    else if (mode.kind === 'list' && b.dataset.p !== undefined) { epoch++; filling = null; queue = []; mode.pos = Number(b.dataset.p); }
+    else if (mode.kind === 'station' && b.dataset.sp !== undefined) { epoch++; filling = null; queue = []; mode.plan.splice(0, Number(b.dataset.sp)); }
     else return;
     advancing = false; advance();
   });
@@ -704,6 +734,7 @@
   function thumbs(kind) {
     if (!mode || mode.kind !== 'station' || !st || !current) return;
     C.feedback(st, current.artistKey, kind, current.key); saveStations();
+    if (mode && mode.plan) { mode.plan = []; planAhead(); }   // your thumbs change what comes next, so re-plan
     if (kind === 'down') { toast('Got it, I will not play that one again.'); skip(); }
     else { $('#btnUp').classList.add('on'); toast('Nice. More like ' + current.artist + ' coming up.'); const a = st.artists[current.artistKey]; if (a && !a.expanded) expand(a); }
   }
@@ -807,7 +838,7 @@
     $('#npStation').textContent = st.name;
     toast('Added ' + artist.name + ' to this station.');
     await expand(a);
-    queue = []; renderNextUp(); lookAhead();
+    queue = []; if (mode) mode.plan = []; renderNextUp(); lookAhead();
   }
 
   // ------------------------------------------------------------------ talking to the Brave extension (computer only)
