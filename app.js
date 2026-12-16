@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 96, silentEl = null;
+  var APP_VER = 97, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -992,7 +992,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=96').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=97').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2254,7 +2254,7 @@
     } else if (go) { const s = stations.find(function (x) { return x.id === go.dataset.id; }); if (s) openStation(s); }
   });
   $('#btnBack').addEventListener('click', appBack);
-  onEl('#btnFavNp', 'click', function () { const n = ($('#npArtist').textContent || '').trim(); if (n) toggleFav(n); });
+  const npFavBtn = $('#btnFavNp'); if (npFavBtn) npFavBtn.addEventListener('click', function () { const n = ($('#npArtist').textContent || '').trim(); if (n) toggleFav(n); });
   $('#favList').addEventListener('click', function (e) {
     const un = e.target.closest('[data-unfav]'), go = e.target.closest('[data-fav]');
     if (un) { const f = favs.find(function (x) { return x.id === un.dataset.unfav; }); if (f) toggleFav(f.name); }
