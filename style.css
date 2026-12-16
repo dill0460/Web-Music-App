@@ -107,7 +107,7 @@ body.skin-radio #chips{display:flex;gap:8px;margin:18px 0 0}
 #chips button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices,body.skin-radio[data-tab=collection] #bridgeCard{display:none}
 body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading,body.skin-radio[data-tab=home] #importBox{display:none}
-body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
+body.skin-radio[data-tab=collection][data-filter=stations] #builtinList,body.skin-radio[data-tab=collection][data-filter=stations] #builtinHeading,body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
 body.skin-radio .stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
 @media (min-width:600px){body.skin-radio .stations{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 body.skin-radio .stations li{flex-direction:column;align-items:stretch;gap:4px;padding:0;background:none;border:0;position:relative}

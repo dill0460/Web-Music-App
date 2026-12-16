@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=83">
+<link rel="stylesheet" href="style.css?v=82">
 </head>
 <body>
 <div id="app">
@@ -50,16 +50,31 @@
       <h2 id="listsHeading" hidden>Your playlists</h2>
       <ul id="listList" class="stations lists"></ul>
 
+      <h2 id="builtinHeading" hidden>Pandora genres (built in)</h2>
+      <ul id="builtinList" class="stations lists"></ul>
+
       <div id="discover"></div>
 
       <details class="card" id="importBox">
         <summary>Add a playlist (paste, file, or from Pandora)</summary>
         <form id="impForm" autocomplete="off">
           <p class="hint">Paste one song per line, like <code>Radiohead - Creep</code>. Or choose a file (.txt, .csv or .json). Playlists you grab with the Pandora extension appear here by themselves.</p>
+          <details class="hint">
+            <summary><b>Bring in playlists from Spotify, Apple Music, YouTube and others (works on iPhone)</b></summary>
+            <ol>
+              <li>On your iPhone, open <b>tunemymusic.com</b> or <b>soundiiz.com</b> in Safari or Brave.</li>
+              <li>Pick the service your playlist is on and sign in there. Choose the playlist.</li>
+              <li>For the destination choose <b>Export to file</b> (CSV). Save it to your iPhone (it goes to the Files app).</li>
+              <li>Come back here, open <b>Add a playlist</b>, tap <b>Choose a file</b>, then <b>Choose Files</b> and pick the file you saved.</li>
+              <li>The playlist appears under <b>Your playlists</b>.</li>
+            </ol>
+            <p>Can&rsquo;t get a file? Copy the song list as text instead, paste it in the box above, and press <b>Save playlist</b>.</p>
+            <p>The <b>Pandora genres (built in)</b> playlists need no import. Tap <b>Keep</b> on one to save your own editable copy.</p>
+          </details>
           <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
           <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
           <div class="btnrow"><button type="submit" class="primary">Save playlist</button>
-          <label class="filebtn">Choose a file<input id="impFile" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" hidden></label></div>
+          <label class="filebtn">Choose a file<input id="impFile" type="file" hidden></label></div>
         </form>
       </details>
 
@@ -310,11 +325,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=83"></script>
-<script src="playlist-io.js?v=83"></script>
-<script src="sync-config.js?v=83"></script>
-<script src="sync.js?v=83"></script>
-<script src="partner.js?v=83"></script>
-<script src="app.js?v=83"></script>
+<script src="radio-core.js?v=82"></script>
+<script src="playlist-io.js?v=82"></script>
+<script src="sync-config.js?v=82"></script>
+<script src="sync.js?v=82"></script>
+<script src="partner.js?v=82"></script>
+<script src="app.js?v=82"></script>
 </body>
 </html>

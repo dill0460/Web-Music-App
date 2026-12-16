@@ -886,6 +886,32 @@
     return ex;
   }
 
+  // ---- built-in Pandora genre playlists: shipped with the app (pandora-genres.json), same for every user, never saved or synced
+  let builtin = [];
+  function renderBuiltin() {
+    $('#builtinHeading').hidden = !builtin.length;
+    $('#builtinList').innerHTML = builtin.map(function (l) {
+      const first = (l.tracks[0] || {}).artist || l.name;
+      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · built in</small></button>' +
+        '<button class="mini" data-shuf="' + esc(l.id) + '">Shuffle</button>' +
+        '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
+        '<button class="mini" data-keep="' + esc(l.id) + '" title="Save your own copy you can edit">Keep</button></li>';
+    }).join('');
+    if (artHooks.lazy) artHooks.lazy($('#builtinList'));
+  }
+  fetch('pandora-genres.json?v=84').then(function (r) { return r.json(); }).then(function (j) {
+    builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', tracks: PIO.clean(l.tracks), builtin: true }; });
+    renderBuiltin();
+  }).catch(function () { /* offline first run: the section just stays hidden */ });
+  $('#builtinList').addEventListener('click', function (e) {
+    const get = function (k) { const b = e.target.closest('[' + k + ']'); return b ? builtin.find(function (l) { return l.id === b.getAttribute(k); }) : null; };
+    let l;
+    if ((l = get('data-pl'))) openPlaylistPage(l);
+    else if ((l = get('data-shuf'))) openList(l, true);
+    else if ((l = get('data-rad'))) radioFromList(l);
+    else if ((l = get('data-keep'))) upsertList({ name: l.name.replace(/^Pandora: /, 'My '), source: 'Pandora', tracks: l.tracks });
+  });
+
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
     const order = (orderOverride && orderOverride.length === l.tracks.length) ? orderOverride : shuffle ? shuffled(l.tracks.length) : l.tracks.map(function (_, i) { return i; });
