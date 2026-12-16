@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 89, silentEl = null;
+  var APP_VER = 90, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -915,7 +915,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=89').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=90').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2177,12 +2177,13 @@
   });
   // import lives in Settings; once a playlist is added, close Settings so the result is visible
   const importDone = function (l) { if (l) $('#settings').close(); return l; };
-  $('#impSave').addEventListener('click', function () {
+  const onEl = function (sel, ev, fn) { const el = $(sel); if (el) el.addEventListener(ev, fn); };   // a stale page missing a new element must not stop the tabs working
+  onEl('#impSave', 'click', function () {
     const txt = $('#impText').value; if (!txt.trim()) { toast('Paste your songs into the box first.'); return; }
     importFromText(txt, $('#impName').value.trim(), 'Pasted').then(function (l) { if (l) { $('#impText').value = ''; $('#impName').value = ''; } return importDone(l); });
   });
-  $('#impPick').addEventListener('click', function () { $('#impFile').click(); });
-  $('#impFile').addEventListener('change', function (e) {
+  onEl('#impPick', 'click', function () { $('#impFile').click(); });
+  onEl('#impFile', 'change', function (e) {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     f.text().then(function (t) { return importFromText(t, '', 'File', f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
     e.target.value = '';
@@ -2209,7 +2210,7 @@
   $('#colSort').addEventListener('change', function (e) { colSort = e.target.value; localStorage.setItem('sr.colSort', JSON.stringify(colSort)); renderStations(); renderLists(); });
   $('#btnCreate').addEventListener('click', function () { setTab('search'); });
   $('#btnShuffleSt').addEventListener('click', function () { if (!stations.length) { toast('You do not have any stations yet. Tap Create Station.'); return; } openStation(stations[Math.floor(Math.random() * stations.length)]); });
-  $('#homeLink').addEventListener('click', function (e) { e.preventDefault(); setTab('home'); window.scrollTo(0, 0); });
+  onEl('#homeLink', 'click', function (e) { e.preventDefault(); setTab('home'); window.scrollTo(0, 0); });
   $('#tabs').addEventListener('click', function (e) { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#colLabel').textContent = ({ all: 'Recent', stations: 'Stations', lists: 'Playlists' })[b.dataset.f] || 'Recent'; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#btnNewList').hidden = b.dataset.f !== 'lists'; $('#btnCreate').hidden = b.dataset.f === 'lists'; });
   $('#miniOpen').addEventListener('click', function () { if (!mode && getResume()) doResume(); else setTab('now'); });
