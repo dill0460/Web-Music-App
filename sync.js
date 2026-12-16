@@ -2,7 +2,7 @@
    private row, so they follow you between computer and phone. Does nothing until sync-config.js is filled in. */
 (function (root) {
   'use strict';
-  var KINDS = ['lists', 'stations'];
+  var KINDS = ['lists', 'stations', 'favs'], PREFIX = { lists: 'pl_', stations: 'st_', favs: 'fa_' };
 
   // ---------- pure merge (tested in tests/sync.test.js) ----------
   // local/remote: {lists:[], stations:[], gone:{id:ts}}   snap: {id: jsonString} from the last successful sync
@@ -23,7 +23,7 @@
       });
       var localIds = {}; (local[k] || []).forEach(function (it) { localIds[it.id] = 1; });
       Object.keys(snap).forEach(function (id) {                         // was here at the last sync, gone now: deleted on this device
-        if (id.indexOf(k === 'lists' ? 'pl_' : 'st_') === 0 && !localIds[id] && !gone[id]) gone[id] = now;
+        if (id.indexOf(PREFIX[k]) === 0 && !localIds[id] && !gone[id]) gone[id] = now;
       });
       out[k] = Object.keys(byId).map(function (id) { return byId[id]; }).filter(function (it) { return !(gone[it.id] && gone[it.id] >= (it.u || 0)); });
     });
@@ -79,7 +79,7 @@
         var got = await c.from('seed_radio_data').select('data,updated_at').eq('user_id', u.id).maybeSingle();
         if (got.error) throw got.error;
         var remote = (got.data && got.data.data) || {}, stamp = got.data && got.data.updated_at;
-        var cur = hooks.get(), local = { lists: cur.lists, stations: cur.stations, gone: goneGet() };
+        var cur = hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], gone: goneGet() };
         var merged = merge(local, remote, snapGet(), Date.now());
         var same = JSON.stringify(merged) === JSON.stringify(remote);
         var ok = true;
@@ -91,7 +91,7 @@
           ok = !res.error && res.data && res.data.length > 0;     // someone else wrote first: look again
         }
         if (ok) {
-          hooks.apply({ lists: merged.lists, stations: merged.stations });
+          hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
           var snap = {}; KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = h32(strip(it)); }); });
           safeSet('sr.syncSnap', JSON.stringify(snap)); safeSet('sr.syncGone', JSON.stringify(merged.gone)); quotaTried = false;
           if (!quiet) say('Synced ' + new Date().toLocaleTimeString() + '. ' + merged.lists.length + ' playlists, ' + merged.stations.length + ' stations.');

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=93">
+<link rel="stylesheet" href="style.css?v=94">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
         <button id="nudgeOpen" class="link">Open Settings</button>
       </div>
       <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">Create Station</button><button id="btnNewList" class="primary" type="button" hidden>New playlist</button></div>
-      <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button></div>
+      <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button><button data-f="artists">Artists</button></div>
       <div id="colBar" class="colbar"><span id="colLabel">RECENT</span><select id="colSort" aria-label="Sort"><option value="recent">Recent</option><option value="az">A&ndash;Z</option></select></div>
       <button id="btnShuffleSt" class="shufrow" type="button"><b>&#8645;</b> Shuffle Stations</button>
       <h2 id="stationsHeading" hidden>Your stations</h2>
@@ -49,6 +49,9 @@
 
       <h2 id="listsHeading" hidden>Your playlists</h2>
       <ul id="listList" class="stations lists"></ul>
+
+      <h2 id="favHeading" hidden>Favorite artists</h2>
+      <ul id="favList" class="stations"></ul>
 
       <div id="discover"></div>
 
@@ -75,7 +78,7 @@
     <section id="viewArtist" hidden>
       <button id="btnArtistBack" class="link back">Back</button>
       <div class="ahead"><img id="arArt" alt=""><div><h2 id="arName" class="brtitle"></h2><p id="arGenre" class="hint"></p></div></div>
-      <div class="btnrow"><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button><button id="arSend" hidden>Send artist</button></div>
+      <div class="btnrow"><button id="arFav" type="button" aria-pressed="false">&#9825; Follow</button><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button><button id="arSend" hidden>Send artist</button></div>
       <div id="arLatestBox"><h2>Latest release</h2><div id="arLatest" class="slist"></div></div>
       <h2>Top songs</h2><div id="arSongs" class="slist"><small class="hint">Loading…</small></div>
       <div id="arAlbumsBox" hidden><h2>Top releases</h2><div id="arAlbums" class="rowscroll"></div><button type="button" id="arAll" class="plain" style="margin-top:8px">See all releases</button></div>
@@ -179,7 +182,7 @@
         <p class="hint">Pick a .csv, .txt or .json file. On an iPhone, tap <b>Choose Files</b> and pick it from the Files app.</p>
         <p class="hint"><b>Getting a file from another service (works on iPhone):</b></p>
         <ol class="hint">
-          <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> or <a href="https://soundiiz.com/" target="_blank" rel="noopener">soundiiz.com</a> in Safari or Brave.</li>
+          <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> in Safari or Brave.</li>
           <li>Pick the service your playlist is on, sign in there, and choose the playlist.</li>
           <li>For the destination choose <b>Export to file</b> (CSV) and download it. Unless you pick somewhere else, the file is usually saved in Brave&rsquo;s own folder first and then in your <b>Downloads</b> folder. On an iPhone, look in the <b>Files</b> app under Downloads (or Brave).</li>
           <li>Come back here, tap <b>Add a playlist from a file</b>, and pick the file you saved.</li>
@@ -199,7 +202,7 @@
         <label class="lbl" for="expPick">What to export</label>
         <select id="expPick"></select>
         <button type="button" id="expCsv" class="primary">Download CSV</button>
-        <p class="hint">The file uses the same columns as TuneMyMusic and Soundiiz exports, so you can import it into Spotify, Apple Music, YouTube Music and others from those sites. Unless you choose somewhere else, it goes to your Downloads folder (on an iPhone, the Files app).</p>
+        <p class="hint">The file uses the same columns as TuneMyMusic exports, so you can import it into Spotify, Apple Music, YouTube Music and others from those sites. Unless you choose somewhere else, it goes to your Downloads folder (on an iPhone, the Files app).</p>
       </div>
     </details>
 
@@ -330,11 +333,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=93"></script>
-<script src="playlist-io.js?v=93"></script>
-<script src="sync-config.js?v=93"></script>
-<script src="sync.js?v=93"></script>
-<script src="partner.js?v=93"></script>
-<script src="app.js?v=93"></script>
+<script src="radio-core.js?v=94"></script>
+<script src="playlist-io.js?v=94"></script>
+<script src="sync-config.js?v=94"></script>
+<script src="sync.js?v=94"></script>
+<script src="partner.js?v=94"></script>
+<script src="app.js?v=94"></script>
 </body>
 </html>

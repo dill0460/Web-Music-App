@@ -55,10 +55,11 @@
       // exports of several playlists / favourites at once (TuneMyMusic, Soundiiz...) have a playlist-name and/or type column: keep them apart
       var pi = cols.findIndex(function (c, i) { return i !== ai && i !== ti && /(playlist|collection|folder)/.test(c); });
       var yi = cols.findIndex(function (c) { return /^(type|kind|item type)$/.test(c); });
-      var groups = {}, order = [];
+      var groups = {}, order = [], artists = [];
       for (var r = 1; r < lines.length; r++) {
         var f = splitCsvLine(lines[r]);
         var row = { artist: String(f[ai] == null ? '' : f[ai]).split(';')[0], title: f[ti] };
+        if (yi >= 0 && /^artist$/i.test(String(f[yi] || '').trim()) && !row.artist && row.title) { artists.push(String(row.title).trim()); continue; }   // a followed artist, not a song
         out.push(row);
         var g = pi >= 0 ? String(f[pi] || '').trim() : '';
         var ty = yi >= 0 ? String(f[yi] || '').trim() : '';
@@ -68,8 +69,8 @@
         groups[g].push(row);
       }
       var lists = order.map(function (k) { return { name: k, tracks: clean(groups[k]) }; }).filter(function (x) { return x.tracks.length; });
-      if (lists.length > 1) return { name: '', tracks: clean(out), lists: lists };
-      return { name: lists.length === 1 ? lists[0].name : '', tracks: clean(out) };
+      if (lists.length > 1) return { name: '', tracks: clean(out), lists: lists, artists: artists };
+      return { name: lists.length === 1 ? lists[0].name : '', tracks: clean(out), artists: artists };
     }
     for (var n = 0; n < lines.length; n++) {
       var line = lines[n].replace(/^\s*\d+[\.\)]\s+/, '');
