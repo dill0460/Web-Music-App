@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 98, silentEl = null;
+  var APP_VER = 99, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1022,7 +1022,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=98').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=99').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2356,7 +2356,7 @@
   const csvCell = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
   function libraryCsv(which) {
     const rows = ['Track name,Artist name,Album,Playlist name,Type,ISRC'];
-    lists.filter(function (l) { return which === 'all' || l.id === which; }).forEach(function (l) { l.tracks.forEach(function (t) { rows.push([t.title, t.artist, '', l.name, l.liked ? 'Favorite' : 'Playlist', ''].map(csvCell).join(',')); }); });
+    lists.filter(function (l) { return which === 'all' ? l.source !== 'Made for you' : l.id === which; }).forEach(function (l) { l.tracks.forEach(function (t) { rows.push([t.title, t.artist, '', l.name, l.liked ? 'Favorite' : 'Playlist', ''].map(csvCell).join(',')); }); });
     if (which === 'all') favs.forEach(function (f) { rows.push([f.name, '', '', 'Favorite Artists', 'Artist', ''].map(csvCell).join(',')); });
     if (which === 'all') stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { rows.push([a.name, '', '', 'Stations', 'Artist', ''].map(csvCell).join(',')); }); });
     return rows.join('\r\n') + '\r\n';
