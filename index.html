@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=80">
+<link rel="stylesheet" href="style.css?v=81">
 </head>
 <body>
 <div id="app">
@@ -245,7 +245,7 @@
     <details class="sec">
       <summary><b>Shortcuts (iPhone)</b><small>Home Screen icon, start in the car, ask Siri</small></summary>
       <div class="secbody">
-        <p class="hint">Shortcuts is the iPhone app that can open Seed Radio for you. The newest Shortcuts lets you <b>describe</b> what you want in one sentence. Tap a Copy button below, open Shortcuts, tap <b>+</b>, and paste the sentence into the box.</p>
+        <p class="hint">Shortcuts is the iPhone app that can open Seed Radio for you. The newest Shortcuts lets you <b>describe</b> what you want in a sentence. For each one below: tap <b>Copy prompt</b>, tap <b>Open Shortcuts app</b>, tap <b>+</b>, and paste the sentence into the box.</p>
         <div class="btnrow"><a class="plain" id="btnShortcutsApp" href="shortcuts://" style="padding:8px 12px">Open Shortcuts app</a></div>
 
         <h4 style="margin:14px 0 4px">1. Home Screen icon (opens in Brave)</h4>
@@ -255,55 +255,18 @@
         <h4 style="margin:14px 0 4px">2. Start music when you get in the car</h4>
         <textarea id="pr2" rows="4" readonly aria-label="Prompt 2"></textarea>
         <div class="btnrow"><button type="button" data-copy="pr2">Copy prompt</button></div>
-        <p class="hint">Car shortcuts are an <b>Automation</b> (the Automation tab in Shortcuts, then +). If the sentence box is not there, use the manual steps below.</p>
 
         <h4 style="margin:14px 0 4px">3. Ask Siri what is playing</h4>
-        <textarea id="pr3" rows="4" readonly aria-label="Prompt 3"></textarea>
-        <div class="btnrow"><button type="button" data-copy="pr3">Copy prompt</button></div>
-        <p class="hint">This one needs the Siri setup first (turn it on in the steps below).</p>
-
-        <details class="sec">
-          <summary><b>Steps: Home Screen icon and car start</b></summary>
-          <div class="secbody">
-            <ol class="hint" style="padding-left:1.2em">
-              <li>Tap <b>Copy link</b> below.</li>
-              <li>Tap <b>Open Shortcuts</b>. It opens a new shortcut.</li>
-              <li>Tap <b>Add Action</b>, search for <b>Open URLs</b> and pick it.</li>
-              <li>Tap the URL box and <b>paste</b> the link.</li>
-              <li>Tap the name at the top, choose <b>Rename</b>, and call it Seed Radio.</li>
-              <li>Tap the <b>share arrow</b> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-            </ol>
-            <input id="braveLink" type="text" readonly aria-label="Brave link">
-            <div class="btnrow"><button type="button" id="btnBraveCopy">Copy link</button><a class="plain" id="btnShortcuts" href="shortcuts://create-shortcut" style="padding:8px 12px">Open Shortcuts</a></div>
-            <h4 style="margin:14px 0 4px">Start music when you get in the car</h4>
-            <ol class="hint" style="padding-left:1.2em">
-              <li>In <b>Shortcuts</b>, tap <b>Automation</b>, then <b>+</b>, then <b>Bluetooth</b>. Choose your car and tap <b>Is Connected</b>.</li>
-              <li>Add the action <b>Open URLs</b> and paste the car link below. Choose <b>Run Immediately</b>.</li>
-              <li>Open the shortcut again and turn on <b>Allow Running When Locked</b> if it is offered.</li>
-            </ol>
-            <input id="carLink" type="text" readonly aria-label="Car link">
-            <div class="btnrow"><button type="button" id="btnCarCopy">Copy car link</button></div>
-            <p class="hint">Seed Radio then opens and resumes your last song. If the iPhone blocks sound until you touch it, a big resume button appears.</p>
-          </div>
-        </details>
-        <details class="sec">
-          <summary><b>Steps: ask Siri what is playing</b></summary>
-          <div class="secbody">
-            <p class="hint">Works with a Shortcut, so Siri can say the song and artist out loud. You need to be signed in (Account &amp; sync).</p>
-            <div id="siriOff"><div class="btnrow"><button type="button" id="btnSiriOn">Turn on</button></div></div>
-            <div id="siriOn" hidden>
-              <ol class="hint" style="padding-left:1.2em">
-                <li>Tap <b>Copy Siri link</b>.</li>
-                <li>In <b>Shortcuts</b> tap <b>+</b>. Add <b>Get Contents of URL</b> and paste the link.</li>
-                <li>Add <b>Speak Text</b> after it. It should say it will speak the Contents of URL.</li>
-                <li>Name the shortcut <b>Seed Radio</b>. Then say &ldquo;Hey Siri, Seed Radio&rdquo;.</li>
-              </ol>
-              <input id="siriLink" type="text" readonly aria-label="Siri link">
-              <div class="btnrow"><button type="button" id="btnSiriCopy">Copy Siri link</button><button type="button" id="btnSiriTest">Test it</button></div>
-              <p id="siriMsg" class="hint" role="status"></p>
-            </div>
-          </div>
-        </details>
+        <div id="siriOff">
+          <p class="hint">First tap <b>Turn on</b>. You must be signed in (Account &amp; sync). The prompt appears after that.</p>
+          <div class="btnrow"><button type="button" id="btnSiriOn">Turn on</button></div>
+        </div>
+        <div id="siriOn" hidden>
+          <textarea id="pr3" rows="4" readonly aria-label="Prompt 3"></textarea>
+          <div class="btnrow"><button type="button" data-copy="pr3">Copy prompt</button><button type="button" id="btnSiriTest">Test it</button></div>
+          <p class="hint">Tap <b>Test it</b> first. It should say &ldquo;Siri would say: &hellip;&rdquo;. Then make the shortcut with the prompt and say &ldquo;Hey Siri, Seed Radio&rdquo;.</p>
+          <p id="siriMsg" class="hint" role="status"></p>
+        </div>
       </div>
     </details>
 
@@ -347,11 +310,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=80"></script>
-<script src="playlist-io.js?v=80"></script>
-<script src="sync-config.js?v=80"></script>
-<script src="sync.js?v=80"></script>
-<script src="partner.js?v=80"></script>
-<script src="app.js?v=80"></script>
+<script src="radio-core.js?v=81"></script>
+<script src="playlist-io.js?v=81"></script>
+<script src="sync-config.js?v=81"></script>
+<script src="sync.js?v=81"></script>
+<script src="partner.js?v=81"></script>
+<script src="app.js?v=81"></script>
 </body>
 </html>

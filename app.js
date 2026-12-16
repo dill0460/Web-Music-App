@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 80, silentEl = null;
+  var APP_VER = 81, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -2199,31 +2199,24 @@
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
   pruneOldStations();
   try {
-    var cl = document.getElementById('carLink'); if (cl) cl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname + '?resume=1');
-    var cc = document.getElementById('btnCarCopy'); if (cc) cc.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(cl.value) : Promise.reject()).then(function () { toast('Car link copied.'); }, function () { cl.select(); toast('Select and copy the link shown.'); }); });
     const npUrl = function () { const t = localStorage.getItem('sr.npToken'); return t ? SR_SYNC.url + '/functions/v1/nowplaying?t=' + t : ''; };
-    const showSiri = function () { const u = npUrl(); $('#siriOff').hidden = !!u; $('#siriOn').hidden = !u; $('#siriLink').value = u; };
-    showSiri();
+    const here = location.origin + location.pathname;
     const fillPrompts = function () {
-      const home = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname), car = cl.value, siri = npUrl();
-      $('#pr1').value = 'Make a shortcut named Seed Radio that opens this link: ' + home + '  Then add it to my Home Screen.';
-      $('#pr2').value = 'Make a personal automation that runs immediately, with no asking, when my car\'s Bluetooth connects. It should open this link: ' + car;
-      $('#pr3').value = siri ? 'Make a shortcut named Seed Radio that gets the contents of this URL: ' + siri + '  and then speaks the text it returns out loud.' : '(Turn on Siri in the steps below first, then this sentence fills in.)';
+      const siri = npUrl();
+      $('#pr1').value = 'Make a shortcut named Seed Radio that opens this link: brave://open-url?url=' + encodeURIComponent(here) + '  Then add it to my Home Screen.';
+      $('#pr2').value = 'Make a personal automation that runs immediately, with no asking, when my car\'s Bluetooth connects. It should open this link: brave://open-url?url=' + encodeURIComponent(here + '?resume=1');
+      $('#pr3').value = siri ? 'Make a shortcut named Seed Radio that gets the contents of this URL: ' + siri + '  and then speaks the text it returns out loud.' : '';
+      $('#siriOff').hidden = !!siri; $('#siriOn').hidden = !siri;
     };
     fillPrompts();
-    document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { const el = $('#' + b.dataset.copy); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(function () { toast('Copied. Paste it into Shortcuts.'); }, function () { el.select(); toast('Select and copy the text shown.'); }); }); });
     $('#btnSiriOn').addEventListener('click', function () {
       if (!(window.SRSync && SRSync.user && SRSync.user())) { toast('Sign in first (Settings > Account & sync).'); return; }
       const a = new Uint8Array(18); crypto.getRandomValues(a); localStorage.setItem('sr.npToken', Array.from(a, function (x) { return x.toString(16).padStart(2, '0'); }).join(''));
-      showSiri(); fillPrompts(); const r = getResume(); if (SRSync.nowPush) SRSync.nowPush(r || {}, true);
-      $('#siriMsg').textContent = 'Turned on. One more step: run supabase-setup-5.sql and add the nowplaying function in Supabase (see the README), then tap Test it.';
+      fillPrompts(); const r = getResume(); if (SRSync.nowPush) SRSync.nowPush(r || {}, true);
+      $('#siriMsg').textContent = 'Turned on. Tap Test it.';
     });
-    $('#btnSiriCopy').addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(npUrl()) : Promise.reject()).then(function () { toast('Siri link copied.'); }, function () { $('#siriLink').select(); toast('Select and copy the link shown.'); }); });
-    $('#btnSiriTest').addEventListener('click', async function () { $('#siriMsg').textContent = 'Asking…'; try { const r = await fetch(npUrl()); $('#siriMsg').textContent = r.ok ? 'Siri would say: ' + (await r.text()) : 'The Siri function is not set up yet (error ' + r.status + ').'; } catch (e) { $('#siriMsg').textContent = 'Could not reach the Siri function. Is it deployed in Supabase?'; } });
-  } catch (e) { /* ignore */ }
-  try {
-    var bl = document.getElementById('braveLink'); if (bl) bl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname);
-    var bc = document.getElementById('btnBraveCopy'); if (bc) bc.addEventListener('click', function () { var v = bl.value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Link copied.'); }, function () { bl.select(); toast('Select and copy the link shown.'); }); });
+    document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { const el = $('#' + b.dataset.copy); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(function () { toast('Copied. Paste it into Shortcuts.'); }, function () { el.select(); toast('Select and copy the text shown.'); }); }); });
+    $('#btnSiriTest').addEventListener('click', async function () { $('#siriMsg').textContent = 'Asking…'; try { const r = await fetch(npUrl()); $('#siriMsg').textContent = r.ok ? 'Siri would say: ' + (await r.text()) : r.status === 404 ? 'The nowplaying function is not in Supabase yet (error 404). Add it under Edge Functions, name it exactly nowplaying.' : 'Something went wrong (error ' + r.status + ').'; } catch (e) { $('#siriMsg').textContent = 'Could not reach Supabase. Check your connection.'; } });
   } catch (e) { /* ignore */ }
   try { var av = document.getElementById('appVer'); if (av) av.textContent = 'v' + APP_VER; } catch (e) { /* ignore */ }
 })();
