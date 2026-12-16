@@ -915,7 +915,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=87').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=86').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2209,6 +2209,7 @@
   $('#colSort').addEventListener('change', function (e) { colSort = e.target.value; localStorage.setItem('sr.colSort', JSON.stringify(colSort)); renderStations(); renderLists(); });
   $('#btnCreate').addEventListener('click', function () { setTab('search'); });
   $('#btnShuffleSt').addEventListener('click', function () { if (!stations.length) { toast('You do not have any stations yet. Tap Create Station.'); return; } openStation(stations[Math.floor(Math.random() * stations.length)]); });
+  $('#homeLink').addEventListener('click', function (e) { e.preventDefault(); setTab('home'); window.scrollTo(0, 0); });
   $('#tabs').addEventListener('click', function (e) { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   $('#chips').addEventListener('click', function (e) { const b = e.target.closest('[data-f]'); if (!b) return; document.body.dataset.filter = b.dataset.f; $('#colLabel').textContent = ({ all: 'Recent', stations: 'Stations', lists: 'Playlists' })[b.dataset.f] || 'Recent'; $('#chips').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#btnNewList').hidden = b.dataset.f !== 'lists'; $('#btnCreate').hidden = b.dataset.f === 'lists'; });
   $('#miniOpen').addEventListener('click', function () { if (!mode && getResume()) doResume(); else setTab('now'); });
