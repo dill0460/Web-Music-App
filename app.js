@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 94, silentEl = null;
+  var APP_VER = 95, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -611,7 +611,7 @@
   }
 
   function renderNow(t) {
-    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist;
+    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn();
     $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on'); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
@@ -887,11 +887,53 @@
     const id = favId(name);
     if (isFav(name)) { favs = favs.filter(function (f) { return f.id !== id; }); LS.set('favs', favs); toast('Removed ' + name + ' from your favorite artists.'); }
     else { addFavs([name]); toast(name + ' is now a favorite artist. You will see them on Home.'); }
-    renderFavs(); updateFavBtn();
+    renderFavs(); updateFavBtn(); renderNewRow(discoverGen);
   }
   function updateFavBtn() {
-    const b = $('#arFav'); if (!b) return; const on = isFav($('#arName').textContent);
-    b.textContent = on ? '♥ Following' : '♡ Follow'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    [['#arFav', $('#arName'), 'Follow', 'Following'], ['#btnFavNp', $('#npArtist'), 'Follow artist', 'Following']].forEach(function (x) {
+      const b = $(x[0]); if (!b) return; const nm = (x[1].textContent || '').trim(), on = !!nm && isFav(nm);
+      b.textContent = on ? '♥ ' + x[3] : '♡ ' + x[2]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !nm;
+    });
+  }
+  // "New from your artists": the latest releases (last 90 days) from favorite artists, via Apple's free catalogue.
+  // Apple allows only about 20 look-ups a minute, so the artist id is remembered a month, releases 12 hours,
+  // and at most 14 look-ups happen per visit: the rest fill in on the next visit.
+  async function renderNewRow(gen) {
+    const box = $('#dcNew'); if (!box) return;
+    if (!favs.length) { box.innerHTML = ''; return; }
+    const cache = LS.get('newrel', {}), now = Date.now(); let calls = 0, changed = false;
+    const draw = function () {
+      const cut = now - 90 * 864e5, out = [];
+      favs.forEach(function (f) { const c = cache[f.id]; if (c && c.rel) c.rel.forEach(function (r) { if (r.d >= cut) out.push(r); }); });
+      out.sort(function (a, b) { return b.d - a.d; });
+      box.innerHTML = rowHtml('New from your artists', out.slice(0, 14).map(function (r) {
+        return tileBtn('data-act="newrel" data-cid="' + esc(r.cid) + '" data-name="' + esc(r.name) + '" data-artist="' + esc(r.artist) + '"', r.name, r.artist + ' · ' + new Date(r.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), r.art);
+      }).join(''));
+    };
+    draw();
+    for (const f of favs) {
+      if (gen !== discoverGen) return;
+      let c = cache[f.id];
+      if (c && now - c.t < 12 * 36e5) continue;
+      if (calls >= 14) break;
+      try {
+        let aid = c && c.aid;
+        if (!aid) {
+          calls++; const r = await getJson(ITUNES + '?term=' + enc(f.name) + '&media=music&entity=musicArtist&limit=1', { timeout: 10000 });
+          const hit = r.results && r.results[0]; aid = hit && C.norm(hit.artistName) === C.norm(f.name) ? hit.artistId : 0;   // only an exact name match, so a namesake is never followed
+        }
+        let rel = [];
+        if (aid) {
+          calls++; const j = await getJson('https://itunes.apple.com/lookup?id=' + enc(aid) + '&entity=album&limit=8&sort=recent', { timeout: 12000 });
+          rel = (j.results || []).filter(function (x) { return x.wrapperType === 'collection' && x.collectionName && Date.parse(x.releaseDate) <= now + 7 * 864e5; }).slice(0, 3)
+            .map(function (x) { return { cid: x.collectionId, name: x.collectionName, artist: x.artistName, art: art600(x.artworkUrl100), d: Date.parse(x.releaseDate) }; });
+        }
+        cache[f.id] = { t: now, aid: aid, rel: rel }; changed = true;
+      } catch (e) { break; }
+      if (gen === discoverGen) draw();
+    }
+    if (changed) LS.set('newrel', cache);
+    if (gen === discoverGen) draw();
   }
   function renderFavs() {
     const sorted = favs.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -950,7 +992,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=94').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=95').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1274,13 +1316,13 @@
   async function renderDiscover() {
     const box = $('#discover'); if (!box) return;
     const gen = ++discoverGen;
-    box.innerHTML = '<div id="dcResume"></div><div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcFavs"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
+    box.innerHTML = '<div id="dcResume"></div><div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMix"></div><div id="dcMine"></div><div id="dcNew"></div><div id="dcFavs"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div>';
     renderPicks([]); renderMixRow(); renderResume(); if (window.SRPartner) SRPartner.render();
     $('#dcMine').innerHTML = rowHtml('Your stations', stations.map(function (s) {
       const seed = (Object.values(s.artists).filter(function (a) { return a.seed; })[0] || {}).name || s.name;
       return tileBtn('data-act="mystation" data-id="' + esc(s.id) + '"', s.name, 'Station', '', { artFor: seed, thumb: thumbForArtist(seed) });
     }).join('')); lazyArt($('#dcMine'));
-    renderFavs();
+    renderFavs(); renderNewRow(gen);
     const recent = Object.keys(hist).map(function (k) { return { k: k, h: hist[k] }; }).sort(function (a, b) { return (b.h.l || 0) - (a.h.l || 0); }).slice(0, 12);
     $('#dcRecent').innerHTML = rowHtml('Recently played', recent.map(function (r) { return tileBtn('data-act="song" data-artist="' + esc(r.h.a) + '" data-title="' + esc(r.h.t) + '"', r.h.t, r.h.a, '', { thumb: ytThumb((ytCache[r.k] || {}).id), artFor: r.h.a }); }).join('')); lazyArt($('#dcRecent'));
     const cats = [['genres', 'Genres', 200], ['moods', 'Moods & Activities', 320], ['charts', 'Top Charts', 30]];
@@ -1546,6 +1588,7 @@
     const act = b.dataset.act;
     if (act === 'artist') { artistStack = []; openArtist(b.dataset.name); }
     else if (act === 'song') { if (!$('#viewBrowse').hidden && /^g\d+$/.test(browseKey)) bumpGenre(Number(browseKey.slice(1)), 3); playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' }); }
+    else if (act === 'newrel') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist });
     else if (act === 'src') setSource(b.dataset.src);
     else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) openPlaylistPage(l); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
@@ -2211,6 +2254,7 @@
     } else if (go) { const s = stations.find(function (x) { return x.id === go.dataset.id; }); if (s) openStation(s); }
   });
   $('#btnBack').addEventListener('click', appBack);
+  onEl('#btnFavNp', 'click', function () { const n = ($('#npArtist').textContent || '').trim(); if (n) toggleFav(n); });
   $('#favList').addEventListener('click', function (e) {
     const un = e.target.closest('[data-unfav]'), go = e.target.closest('[data-fav]');
     if (un) { const f = favs.find(function (x) { return x.id === un.dataset.unfav; }); if (f) toggleFav(f.name); }
