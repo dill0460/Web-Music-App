@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 79, silentEl = null;
+  var APP_VER = 80, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -2204,10 +2204,18 @@
     const npUrl = function () { const t = localStorage.getItem('sr.npToken'); return t ? SR_SYNC.url + '/functions/v1/nowplaying?t=' + t : ''; };
     const showSiri = function () { const u = npUrl(); $('#siriOff').hidden = !!u; $('#siriOn').hidden = !u; $('#siriLink').value = u; };
     showSiri();
+    const fillPrompts = function () {
+      const home = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname), car = cl.value, siri = npUrl();
+      $('#pr1').value = 'Make a shortcut named Seed Radio that opens this link: ' + home + '  Then add it to my Home Screen.';
+      $('#pr2').value = 'Make a personal automation that runs immediately, with no asking, when my car\'s Bluetooth connects. It should open this link: ' + car;
+      $('#pr3').value = siri ? 'Make a shortcut named Seed Radio that gets the contents of this URL: ' + siri + '  and then speaks the text it returns out loud.' : '(Turn on Siri in the steps below first, then this sentence fills in.)';
+    };
+    fillPrompts();
+    document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { const el = $('#' + b.dataset.copy); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(function () { toast('Copied. Paste it into Shortcuts.'); }, function () { el.select(); toast('Select and copy the text shown.'); }); }); });
     $('#btnSiriOn').addEventListener('click', function () {
       if (!(window.SRSync && SRSync.user && SRSync.user())) { toast('Sign in first (Settings > Account & sync).'); return; }
       const a = new Uint8Array(18); crypto.getRandomValues(a); localStorage.setItem('sr.npToken', Array.from(a, function (x) { return x.toString(16).padStart(2, '0'); }).join(''));
-      showSiri(); const r = getResume(); if (SRSync.nowPush) SRSync.nowPush(r || {}, true);
+      showSiri(); fillPrompts(); const r = getResume(); if (SRSync.nowPush) SRSync.nowPush(r || {}, true);
       $('#siriMsg').textContent = 'Turned on. One more step: run supabase-setup-5.sql and add the nowplaying function in Supabase (see the README), then tap Test it.';
     });
     $('#btnSiriCopy').addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(npUrl()) : Promise.reject()).then(function () { toast('Siri link copied.'); }, function () { $('#siriLink').select(); toast('Select and copy the link shown.'); }); });

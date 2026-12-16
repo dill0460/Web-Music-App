@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=79">
+<link rel="stylesheet" href="style.css?v=80">
 </head>
 <body>
 <div id="app">
@@ -243,14 +243,27 @@
     </details>
 
     <details class="sec">
-      <summary><b>Advanced</b><small>Only if something stops working</small></summary>
+      <summary><b>Shortcuts (iPhone)</b><small>Home Screen icon, start in the car, ask Siri</small></summary>
       <div class="secbody">
-        <label class="lbl" for="setLf">Last.fm key (optional, needs Last.fm Pro now)</label>
-        <input id="setLf" type="password" placeholder="Optional" autocomplete="off" spellcheck="false">
-        <label class="lbl" for="setAlg">ListenBrainz recipe name (optional, only if "similar artists" stops working)</label>
-        <input id="setAlg" type="text" placeholder="Leave empty" autocomplete="off" spellcheck="false">
+        <p class="hint">Shortcuts is the iPhone app that can open Seed Radio for you. The newest Shortcuts lets you <b>describe</b> what you want in one sentence. Tap a Copy button below, open Shortcuts, tap <b>+</b>, and paste the sentence into the box.</p>
+        <div class="btnrow"><a class="plain" id="btnShortcutsApp" href="shortcuts://" style="padding:8px 12px">Open Shortcuts app</a></div>
+
+        <h4 style="margin:14px 0 4px">1. Home Screen icon (opens in Brave)</h4>
+        <textarea id="pr1" rows="3" readonly aria-label="Prompt 1"></textarea>
+        <div class="btnrow"><button type="button" data-copy="pr1">Copy prompt</button></div>
+
+        <h4 style="margin:14px 0 4px">2. Start music when you get in the car</h4>
+        <textarea id="pr2" rows="4" readonly aria-label="Prompt 2"></textarea>
+        <div class="btnrow"><button type="button" data-copy="pr2">Copy prompt</button></div>
+        <p class="hint">Car shortcuts are an <b>Automation</b> (the Automation tab in Shortcuts, then +). If the sentence box is not there, use the manual steps below.</p>
+
+        <h4 style="margin:14px 0 4px">3. Ask Siri what is playing</h4>
+        <textarea id="pr3" rows="4" readonly aria-label="Prompt 3"></textarea>
+        <div class="btnrow"><button type="button" data-copy="pr3">Copy prompt</button></div>
+        <p class="hint">This one needs the Siri setup first (turn it on in the steps below).</p>
+
         <details class="sec">
-          <summary><b>Home Screen icon for iPhone (opens in Brave)</b></summary>
+          <summary><b>Steps: Home Screen icon and car start</b></summary>
           <div class="secbody">
             <ol class="hint" style="padding-left:1.2em">
               <li>Tap <b>Copy link</b> below.</li>
@@ -274,7 +287,7 @@
           </div>
         </details>
         <details class="sec">
-          <summary><b>Ask Siri what is playing</b></summary>
+          <summary><b>Steps: ask Siri what is playing</b></summary>
           <div class="secbody">
             <p class="hint">Works with a Shortcut, so Siri can say the song and artist out loud. You need to be signed in (Account &amp; sync).</p>
             <div id="siriOff"><div class="btnrow"><button type="button" id="btnSiriOn">Turn on</button></div></div>
@@ -291,6 +304,16 @@
             </div>
           </div>
         </details>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><b>Advanced</b><small>Only if something stops working</small></summary>
+      <div class="secbody">
+        <label class="lbl" for="setLf">Last.fm key (optional, needs Last.fm Pro now)</label>
+        <input id="setLf" type="password" placeholder="Optional" autocomplete="off" spellcheck="false">
+        <label class="lbl" for="setAlg">ListenBrainz recipe name (optional, only if "similar artists" stops working)</label>
+        <input id="setAlg" type="text" placeholder="Leave empty" autocomplete="off" spellcheck="false">
         <p id="storageInfo" class="hint"></p>
         <div class="btnrow"><button type="button" id="btnFree">Free up space</button></div>
       </div>
@@ -324,11 +347,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=79"></script>
-<script src="playlist-io.js?v=79"></script>
-<script src="sync-config.js?v=79"></script>
-<script src="sync.js?v=79"></script>
-<script src="partner.js?v=79"></script>
-<script src="app.js?v=79"></script>
+<script src="radio-core.js?v=80"></script>
+<script src="playlist-io.js?v=80"></script>
+<script src="sync-config.js?v=80"></script>
+<script src="sync.js?v=80"></script>
+<script src="partner.js?v=80"></script>
+<script src="app.js?v=80"></script>
 </body>
 </html>
