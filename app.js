@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 77, silentEl = null;
+  var APP_VER = 78, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -809,6 +809,7 @@
     }
     if (!queue.length) await fillQueue(1);
     await advance();
+    planAhead();
   }
 
   // artist chooser (used for starting a station and for adding an artist)
