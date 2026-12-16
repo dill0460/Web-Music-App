@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 97, silentEl = null;
+  var APP_VER = 98, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -611,7 +611,7 @@
   }
 
   function renderNow(t) {
-    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn();
+    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn(); updateLikeBtn(t);
     $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on'); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
@@ -887,7 +887,36 @@
     const id = favId(name);
     if (isFav(name)) { favs = favs.filter(function (f) { return f.id !== id; }); LS.set('favs', favs); toast('Removed ' + name + ' from your favorite artists.'); }
     else { addFavs([name]); toast(name + ' is now a favorite artist. You will see them on Home.'); }
-    renderFavs(); updateFavBtn(); renderNewRow(discoverGen);
+    renderFavs(); updateFavBtn(); refreshHearts(); renderMixRow(); renderNewRow(discoverGen);
+  }
+  function refreshHearts() {
+    document.querySelectorAll('.hrt,.hrt2').forEach(function (h) { const on = isFav(h.dataset.name || ''); h.classList.toggle('on', on); h.textContent = on ? '♥' : '♡'; });
+  }
+
+  // ---- liked songs: a heart on Now Playing. It is a normal playlist (id pl_liked), so it syncs, exports and plays like the rest.
+  const LIKED_ID = 'pl_liked', LIKED_RE = /thumbs?[ -]?up|^liked songs?$|favou?rite songs?|loved tracks?/i;   // names other services use for the same thing
+  const likeKey = function (t) { return C.norm(t.artist) + '|' + C.norm(t.title); };
+  function likedList(create) {
+    let l = lists.find(function (x) { return x.id === LIKED_ID; });
+    if (!l && create) { l = { id: LIKED_ID, name: 'Liked songs', source: 'Seed Radio', tracks: [], added: Date.now(), liked: true }; lists.unshift(l); }
+    return l;
+  }
+  const isLiked = function (t) { const l = likedList(false), k = t ? likeKey(t) : ''; return !!(l && k && l.tracks.some(function (x) { return likeKey(x) === k; })); };
+  function addLiked(tracks) {   // used by imports (Pandora thumbs-ups, Spotify liked songs): merged, no duplicates
+    const l = likedList(true), before = l.tracks.length;
+    l.tracks = PIO.clean(l.tracks.concat(tracks)); l.added = Date.now(); saveLists();
+    return l.tracks.length - before;
+  }
+  function toggleLike(t) {
+    if (!t) return;
+    const l = likedList(true), k = likeKey(t), i = l.tracks.findIndex(function (x) { return likeKey(x) === k; });
+    if (i >= 0) { l.tracks.splice(i, 1); toast('Removed from Liked songs.'); }
+    else { l.tracks.unshift({ artist: t.artist, title: t.title }); toast('Added to Liked songs.'); }
+    l.added = Date.now(); saveLists(); updateLikeBtn(t);
+  }
+  function updateLikeBtn(t) {
+    const b = $('#btnLike'); if (!b) return; const on = isLiked(t);
+    b.textContent = on ? '♥ Liked' : '♡ Like'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !t;
   }
   function updateFavBtn() {
     [['#arFav', $('#arName'), 'Follow', 'Following'], ['#btnFavNp', $('#npArtist'), 'Follow artist', 'Following']].forEach(function (x) {
@@ -937,7 +966,8 @@
   }
   function renderFavs() {
     const sorted = favs.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-    const h = $('#favHeading'), ul = $('#favList');
+    const h = $('#favHeading'), ul = $('#favList'), bar = $('#favBar');
+    if (bar) bar.hidden = !favs.length;
     if (h && ul) {
       h.hidden = !favs.length;
       ul.innerHTML = sorted.map(function (f) {
@@ -992,7 +1022,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=97').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=98').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1046,10 +1076,19 @@
     const r = PIO.parseText(text);
     const nFav = r.artists && r.artists.length ? addFavs(r.artists) : 0;   // "Favorite Artists" rows (Type: Artist) become favorite artists
     if (nFav && !r.tracks.length) { toast('Added ' + nFav + ' favorite artist' + (nFav === 1 ? '' : 's') + '.', 7000); return { favs: true }; }
+    // lists that are really "songs I liked" (Pandora Thumbs Up, Spotify Liked Songs) go into the one Liked songs playlist
+    let nLiked = 0;
+    if (r.lists) {
+      r.lists = r.lists.filter(function (x) { if (LIKED_RE.test(x.name)) { nLiked += addLiked(x.tracks); return false; } return true; });
+      if (!r.lists.length) { toast('Added ' + nLiked + ' songs to Liked songs' + (nFav ? ' and ' + nFav + ' favorite artist' + (nFav === 1 ? '' : 's') : '') + '.', 7000); return likedList(false); }
+      if (r.lists.length === 1) { r.name = r.lists[0].name; r.tracks = r.lists[0].tracks; r.lists = null; }
+    } else if (LIKED_RE.test(r.name || '')) {
+      nLiked += addLiked(r.tracks); toast('Added ' + nLiked + ' songs to Liked songs.', 7000); return likedList(false);
+    }
     if (r.lists && r.lists.length > 1) {   // one file, several playlists (or playlists + favourites): one playlist each
       const made = r.lists.map(function (x) { return upsertList({ name: x.name || fallbackName || 'Imported playlist', source: source || 'File', tracks: x.tracks }, true); }).filter(Boolean);
-      toast('Added ' + made.length + ' playlists (' + made.reduce(function (n, x) { return n + x.tracks.length; }, 0) + ' songs)' + (nFav ? ' and ' + nFav + ' favorite artist' + (nFav === 1 ? '' : 's') : '') + '.', 7000);
-      return made[0] || null;
+      toast('Added ' + made.length + ' playlists (' + made.reduce(function (n, x) { return n + x.tracks.length; }, 0) + ' songs)' + (nLiked ? ', plus ' + nLiked + ' songs in Liked songs' : '') + (nFav ? ' and ' + nFav + ' favorite artist' + (nFav === 1 ? '' : 's') : '') + '.', 7000);
+      return made[0] || likedList(false);
     }
     return upsertList({ name: name || r.name || fallbackName, source: source || r.source || 'Imported', tracks: r.tracks });
   }
@@ -1183,7 +1222,11 @@
   const dface = function (name, icon) { return '<span class="dtile" style="--h:' + hue(name) + '"><b class="ico">' + (icon || esc((String(name).trim()[0] || '♪').toUpperCase())) + '</b></span>'; };
   const tileBtn = function (attrs, name, sub, art, o) {
     o = o || {}; const img = art || o.thumb || '';
-    return '<button class="tb" ' + attrs + (o.artFor ? ' data-art-for="' + esc(o.artFor) + '"' : '') + '>' + (img ? '<img class="dimg" src="' + esc(img) + '" alt="" loading="lazy">' : dface(name, o.icon)) + '<b>' + esc(name) + '</b><small>' + esc(sub || '') + '</small></button>';
+    const btn = '<button class="tb" ' + attrs + (o.artFor ? ' data-art-for="' + esc(o.artFor) + '"' : '') + '>' + (img ? '<img class="dimg" src="' + esc(img) + '" alt="" loading="lazy">' : dface(name, o.icon)) + '<b>' + esc(name) + '</b><small>' + esc(sub || '') + '</small></button>';
+    const am = /data-act="artist" data-name="([^"]*)"/.exec(attrs);   // every artist tile gets a follow heart
+    if (!am) return btn;
+    const nm = am[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), on = isFav(nm);
+    return '<div class="tw">' + btn + '<button type="button" class="hrt' + (on ? ' on' : '') + '" data-act="favtoggle" data-name="' + am[1] + '" aria-label="Follow artist">' + (on ? '♥' : '♡') + '</button></div>';
   };
   const rowHtml = function (title, inner) { return inner ? '<h2>' + esc(title) + '</h2><div class="rowscroll">' + inner + '</div>' : ''; };
 
@@ -1347,17 +1390,17 @@
 
 
   // ---- Daily Mix and Discover Mix: rebuilt once a day from what you play and what is similar
-  const MIXES = { daily: { id: 'pl_daily', name: 'Daily Mix', icon: '☀️', h: 40, blurb: 'Your favorites, plus a few new ones' }, discover: { id: 'pl_discover', name: 'Discover Mix', icon: '🔭', h: 270, blurb: 'Songs you have never played' } };
+  const MIXES = { daily: { id: 'pl_daily', name: 'Daily Mix', icon: '☀️', h: 40, blurb: 'Your favorites, plus a few new ones' }, discover: { id: 'pl_discover', name: 'Discover Mix', icon: '🔭', h: 270, blurb: 'Songs you have never played' }, artists: { id: 'pl_artists', name: 'Your Artists Mix', icon: '💛', h: 330, blurb: 'Your favorite artists, plus ones like them' } };
   const hashStr = function (str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const seededRand = function (seed) { let x = seed || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
   function pickWeighted(items, n, rnd) {   // random picks where heavier items are likelier (no repeats)
     return items.map(function (it) { return { it: it, k: -Math.log(rnd() || 1e-9) / Math.max(it.w, 1e-6) }; }).sort(function (a, b) { return a.k - b.k; }).slice(0, n).map(function (x) { return x.it; });
   }
-  async function newSongsFrom(names, perArtist, maxArtists, rnd) {
+  async function newSongsFrom(names, perArtist, maxArtists, rnd, keepPlayed) {
     const played = {}; Object.keys(hist).forEach(function (k) { played[k] = 1; });
     const pool = names.slice().sort(function () { return rnd() - 0.5; }).slice(0, maxArtists), cols = [];
     for (let i = 0; i < pool.length; i += 3) {
-      const got = await Promise.all(pool.slice(i, i + 3).map(function (n) { return tracksFor({ key: C.norm(n), name: n, mbid: '' }).then(function (tr) { return tr.filter(function (t) { return !played[C.trackKey(n, t.title)]; }).slice(0, perArtist).map(function (t) { return { artist: n, title: t.title, art: t.art || '' }; }); }).catch(function () { return []; }); }));
+      const got = await Promise.all(pool.slice(i, i + 3).map(function (n) { return tracksFor({ key: C.norm(n), name: n, mbid: '' }).then(function (tr) { return tr.filter(function (t) { return keepPlayed || !played[C.trackKey(n, t.title)]; }).slice(0, perArtist).map(function (t) { return { artist: n, title: t.title, art: t.art || '' }; }); }).catch(function () { return []; }); }));
       got.forEach(function (g) { if (g.length) cols.push(g); });
     }
     const out = []; for (let r = 0; r < perArtist; r++) cols.forEach(function (c) { if (c[r]) out.push(c[r]); });
@@ -1392,13 +1435,34 @@
     } catch (e) { console.warn('mixes', e); }
     finally { buildingMix = false; renderMixRow(); }
   }
+  // "Your Artists Mix": songs from your favorite artists woven with a few from artists like them. Rebuilt once a day (or when your follows change).
+  async function buildArtistsMix() {
+    if (!favs.length) return null;
+    const day = ptDate(), stamp = LS.get('artistsMix', null), have = lists.find(function (x) { return x.id === MIXES.artists.id; });
+    if (have && stamp && stamp.day === day && stamp.n === favs.length) return have;
+    const rnd = seededRand(hashStr(day + 'artists' + favs.length)), names = favs.map(function (f) { return f.name; }), own = await newSongsFrom(names, 3, 10, rnd, true), sims = [];
+    for (const n of names.slice().sort(function () { return rnd() - 0.5; }).slice(0, 3)) {
+      try { (await similarFor({ name: n, mbid: '' })).forEach(function (x) { if (!names.some(function (m) { return C.norm(m) === C.norm(x.name); }) && sims.indexOf(x.name) < 0) sims.push(x.name); }); } catch (e) { /* similar artists are a bonus */ }
+    }
+    const fresh = sims.length ? await newSongsFrom(sims, 2, 6, rnd) : [], mixed = [];
+    for (let i = 0; i < own.length || i < fresh.length; i++) { if (own[i * 2]) mixed.push(own[i * 2]); if (own[i * 2 + 1]) mixed.push(own[i * 2 + 1]); if (fresh[i]) mixed.push(fresh[i]); }
+    const l = saveMix(MIXES.artists, mixed); if (l) LS.set('artistsMix', { day: day, n: favs.length });
+    renderMixRow(); return l;
+  }
+  async function shuffleFavorites() {
+    if (!favs.length) { toast('Follow an artist first.'); return; }
+    toast('Mixing your favorite artists…', 5000);
+    const tracks = await newSongsFrom(favs.map(function (f) { return f.name; }), 4, 14, seededRand((Date.now() % 1e9) + 1), true);
+    if (!tracks.length) { toast('I could not find songs for your artists right now. Try again in a minute.', 6000); return; }
+    openList({ id: 'tmp_favshuf', name: 'My favorite artists', source: 'Mix', tracks: tracks }, true);
+  }
   function renderMixRow() {
     const el = $('#dcMix'); if (!el) return;
     const card = function (k, spec) {
       const l = lists.find(function (x) { return x.id === spec.id; });
       return '<button class="cat mix" data-act="mix" data-k="' + k + '" style="--h:' + spec.h + '"><i>' + spec.icon + '</i><b>' + esc(spec.name) + '</b><small>' + (l ? l.tracks.length + ' songs · fresh today' : spec.blurb) + '</small></button>';
     };
-    let html = card('daily', MIXES.daily) + card('discover', MIXES.discover);
+    let html = card('daily', MIXES.daily) + card('discover', MIXES.discover) + (favs.length ? card('artists', MIXES.artists) : '');
     if (window.renderBlendCard) html += window.renderBlendCard(card);
     el.innerHTML = '<h2>Made for you</h2><div class="rowscroll">' + html + '</div>';
   }
@@ -1408,6 +1472,11 @@
       if (!bl && window.SRPartner) { toast('Building your Blend…', 5000); bl = await SRPartner.buildBlend(true); }
       if (!bl) { toast('The Blend is not ready yet. It needs both of you linked and a few songs played by each.', 7000); return; }
       openPlaylistPage(bl); return;
+    }
+    if (k === 'artists') {
+      toast('Mixing your artists… this takes a few seconds.', 6000);
+      const am = await buildArtistsMix(); if (!am) { toast('Follow a few artists first, then I can mix them.', 6000); return; }
+      openPlaylistPage(am); return;
     }
     const spec = MIXES[k]; if (!spec) return;
     let l = lists.find(function (x) { return x.id === spec.id; });
@@ -1588,6 +1657,7 @@
     const act = b.dataset.act;
     if (act === 'artist') { artistStack = []; openArtist(b.dataset.name); }
     else if (act === 'song') { if (!$('#viewBrowse').hidden && /^g\d+$/.test(browseKey)) bumpGenre(Number(browseKey.slice(1)), 3); playSong({ artist: b.dataset.artist, title: b.dataset.title, art: b.dataset.art || '' }); }
+    else if (act === 'favtoggle') toggleFav(b.dataset.name);
     else if (act === 'newrel') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist, fallback: true });
     else if (act === 'src') setSource(b.dataset.src);
     else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) openPlaylistPage(l); }
@@ -1683,7 +1753,9 @@
     const tabs = '<div class="stabs">' + SEARCH_TABS.map(function (t) { return '<button type="button" data-tab2="' + t[0] + '"' + (t[0] === searchTab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
     const list = rows.map(function (r, i) {
       const face = r.art ? '<img src="' + esc(r.art) + '" alt="" loading="lazy">' : dface(r.name);
-      return '<button class="srow" data-i="' + i + '">' + face + '<span><b>' + esc(r.name) + '</b>' + (r.kind === 'song' ? '<small>' + esc(r.sub) + '</small><small>' + esc(r.extra) + '</small>' : '<small>' + esc(r.sub) + '</small>' + (r.extra && r.kind !== 'artist' ? '<small>' + esc(r.extra) + '</small>' : '')) + '</span>' + (r.explicit ? '<em class="expl">E</em>' : '') + '<i class="pl">&#9654;</i></button>';
+      const heart = r.kind === 'artist' ? '<button type="button" class="hrt2' + (isFav(r.name) ? ' on' : '') + '" data-name="' + esc(r.name) + '" aria-label="Follow artist">' + (isFav(r.name) ? '♥' : '♡') + '</button>' : '';
+      const rowHtml2 = '<button class="srow" data-i="' + i + '">' + face + '<span><b>' + esc(r.name) + '</b>' + (r.kind === 'song' ? '<small>' + esc(r.sub) + '</small><small>' + esc(r.extra) + '</small>' : '<small>' + esc(r.sub) + '</small>' + (r.extra && r.kind !== 'artist' ? '<small>' + esc(r.extra) + '</small>' : '')) + '</span>' + (r.explicit ? '<em class="expl">E</em>' : '') + '<i class="pl">&#9654;</i></button>';
+      return heart ? '<div class="arow">' + rowHtml2 + heart + '</div>' : rowHtml2;
     }).join('');
     const make = '<button type="button" class="srow make" data-make="1"><span><b>Make a playlist for “' + esc(d.q) + '”</b><small>Songs picked for this genre, mood or artist</small></span><i class="pl">+</i></button>';
     box.innerHTML = tabs + (list || '<small>Nothing found in this tab.</small>') + ((searchTab === 'all' || searchTab === 'station') ? make : '');
@@ -1888,6 +1960,7 @@
   $('#choices').addEventListener('click', function (e) {
     const box = $('#choices'), tb = e.target.closest('[data-tab2]');
     if (tb) { searchTab = tb.dataset.tab2; renderSearch(); return; }
+    const hf = e.target.closest('.hrt2'); if (hf) { toggleFav(hf.dataset.name); return; }
     const b = e.target.closest('button.srow'); if (!b || !searchData) return;
     addRecent(box.dataset.q);
     if (b.dataset.make) { box.hidden = true; makePlaylistFor(box.dataset.q); return; }
@@ -2061,6 +2134,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const name = $('#arName').textContent, i = Number(b.dataset.i);
     if (b.id === 'arFav') toggleFav(name);
+    else if (b.dataset.act === 'favtoggle') toggleFav(b.dataset.name);
     else if (b.id === 'arRadio') startArtist(name, '');
     else if (b.id === 'arTop') { if (artistSongs.length) openList({ id: 'tmp_' + Date.now(), name: name + ' – Top songs', source: 'Artist', tracks: artistSongs }, false); }
     else if (b.dataset.act === 'asong') { if (artistSongs[i]) openList({ id: 'tmp_' + Date.now(), name: name + ' – Top songs', source: 'Artist', tracks: artistSongs }, false, i); }   // play the list on from this song, no new station
@@ -2254,6 +2328,8 @@
     } else if (go) { const s = stations.find(function (x) { return x.id === go.dataset.id; }); if (s) openStation(s); }
   });
   $('#btnBack').addEventListener('click', appBack);
+  const likeBtn = $('#btnLike'); if (likeBtn) likeBtn.addEventListener('click', function () { toggleLike(current); });
+  const favShuf = $('#favShuffle'); if (favShuf) favShuf.addEventListener('click', shuffleFavorites);
   const npFavBtn = $('#btnFavNp'); if (npFavBtn) npFavBtn.addEventListener('click', function () { const n = ($('#npArtist').textContent || '').trim(); if (n) toggleFav(n); });
   $('#favList').addEventListener('click', function (e) {
     const un = e.target.closest('[data-unfav]'), go = e.target.closest('[data-fav]');
@@ -2280,7 +2356,7 @@
   const csvCell = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
   function libraryCsv(which) {
     const rows = ['Track name,Artist name,Album,Playlist name,Type,ISRC'];
-    lists.filter(function (l) { return which === 'all' || l.id === which; }).forEach(function (l) { l.tracks.forEach(function (t) { rows.push([t.title, t.artist, '', l.name, 'Playlist', ''].map(csvCell).join(',')); }); });
+    lists.filter(function (l) { return which === 'all' || l.id === which; }).forEach(function (l) { l.tracks.forEach(function (t) { rows.push([t.title, t.artist, '', l.name, l.liked ? 'Favorite' : 'Playlist', ''].map(csvCell).join(',')); }); });
     if (which === 'all') favs.forEach(function (f) { rows.push([f.name, '', '', 'Favorite Artists', 'Artist', ''].map(csvCell).join(',')); });
     if (which === 'all') stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { rows.push([a.name, '', '', 'Stations', 'Artist', ''].map(csvCell).join(',')); }); });
     return rows.join('\r\n') + '\r\n';

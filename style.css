@@ -270,3 +270,14 @@ html[data-theme=light] .nudge{background:#d977060f}
 /* favorite artists: shown under All and Artists, hidden under Stations / Playlists; Artists hides the rest */
 body.skin-radio[data-tab=collection][data-filter=stations] #favList,body.skin-radio[data-tab=collection][data-filter=stations] #favHeading,body.skin-radio[data-tab=collection][data-filter=lists] #favList,body.skin-radio[data-tab=collection][data-filter=lists] #favHeading,body.skin-radio[data-tab=collection][data-filter=artists] #stationList,body.skin-radio[data-tab=collection][data-filter=artists] #stationsHeading,body.skin-radio[data-tab=collection][data-filter=artists] #listList,body.skin-radio[data-tab=collection][data-filter=artists] #listsHeading,body.skin-radio[data-tab=collection][data-filter=artists] #btnShuffleSt{display:none}
 #arFav.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
+
+/* heart on artist tiles and search rows */
+.tw{position:relative;flex:0 0 132px;scroll-snap-align:start;min-width:0}
+.tw .tb{flex:none;width:100%}
+.hrt{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-size:1.1rem;line-height:1}
+.hrt.on,.hrt2.on{color:#ff6b81}
+.arow{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.arow .srow{flex:1;min-width:0;border-bottom:0}
+.arow .hrt2{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:1.3rem;padding:0}
+body.skin-radio[data-tab=collection][data-filter=stations] #favBar,body.skin-radio[data-tab=collection][data-filter=lists] #favBar,body.skin-radio[data-tab=collection][data-filter=artists] #btnShuffleSt{display:none}
+#btnLike.on{color:#ff6b81;font-weight:700}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=97">
+<link rel="stylesheet" href="style.css?v=98">
 </head>
 <body>
 <div id="app">
@@ -51,6 +51,7 @@
       <ul id="listList" class="stations lists"></ul>
 
       <h2 id="favHeading" hidden>Favorite artists</h2>
+      <div id="favBar" class="btnrow" hidden><button type="button" id="favShuffle" class="primary">Shuffle my favorite artists</button></div>
       <ul id="favList" class="stations"></ul>
 
       <div id="discover"></div>
@@ -97,7 +98,7 @@
           <div id="npTitle" class="title">&nbsp;</div>
           <div id="npArtist" class="artist">&nbsp;</div>
           <div id="npStation" class="station"></div>
-          <div class="npbtns"><button type="button" id="btnAddPl" class="plain">Add to playlist</button><button type="button" id="btnFull" class="plain">Full screen</button><button type="button" id="btnAlbum" class="plain">Go to album</button><button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button><button type="button" id="btnBand" class="plain">Go to artist</button></div>
+          <div class="npbtns"><button type="button" id="btnAddPl" class="plain">Add to playlist</button><button type="button" id="btnFull" class="plain">Full screen</button><button type="button" id="btnAlbum" class="plain">Go to album</button><button type="button" id="btnLike" class="plain" aria-pressed="false">&#9825; Like</button><button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button><button type="button" id="btnBand" class="plain">Go to artist</button></div>
         </div>
       </div>
 
@@ -333,11 +334,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=97"></script>
-<script src="playlist-io.js?v=97"></script>
-<script src="sync-config.js?v=97"></script>
-<script src="sync.js?v=97"></script>
-<script src="partner.js?v=97"></script>
-<script src="app.js?v=97"></script>
+<script src="radio-core.js?v=98"></script>
+<script src="playlist-io.js?v=98"></script>
+<script src="sync-config.js?v=98"></script>
+<script src="sync.js?v=98"></script>
+<script src="partner.js?v=98"></script>
+<script src="app.js?v=98"></script>
 </body>
 </html>
