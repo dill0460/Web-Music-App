@@ -52,8 +52,24 @@
       var ai = cols.findIndex(function (c) { return /artist/.test(c); });
       var ti = cols.findIndex(function (c) { return /(^title$|track name|^track$|^song$|^name$|song title|track title)/.test(c); });
       if (ti < 0) ti = cols.findIndex(function (c, i) { return i !== ai && /(title|track|song|name)/.test(c); });
-      for (var r = 1; r < lines.length; r++) { var f = splitCsvLine(lines[r]); out.push({ artist: String(f[ai] == null ? '' : f[ai]).split(';')[0], title: f[ti] }); }
-      return { name: '', tracks: clean(out) };
+      // exports of several playlists / favourites at once (TuneMyMusic, Soundiiz...) have a playlist-name and/or type column: keep them apart
+      var pi = cols.findIndex(function (c, i) { return i !== ai && i !== ti && /(playlist|collection|folder)/.test(c); });
+      var yi = cols.findIndex(function (c) { return /^(type|kind|item type)$/.test(c); });
+      var groups = {}, order = [];
+      for (var r = 1; r < lines.length; r++) {
+        var f = splitCsvLine(lines[r]);
+        var row = { artist: String(f[ai] == null ? '' : f[ai]).split(';')[0], title: f[ti] };
+        out.push(row);
+        var g = pi >= 0 ? String(f[pi] || '').trim() : '';
+        var ty = yi >= 0 ? String(f[yi] || '').trim() : '';
+        if (!g && /^(favou?rite|liked|loved|like)/i.test(ty)) g = 'Liked songs';
+        else if (!g && ty && !/^playlist$/i.test(ty)) g = ty;
+        if (!groups[g]) { groups[g] = []; order.push(g); }
+        groups[g].push(row);
+      }
+      var lists = order.map(function (k) { return { name: k, tracks: clean(groups[k]) }; }).filter(function (x) { return x.tracks.length; });
+      if (lists.length > 1) return { name: '', tracks: clean(out), lists: lists };
+      return { name: lists.length === 1 ? lists[0].name : '', tracks: clean(out) };
     }
     for (var n = 0; n < lines.length; n++) {
       var line = lines[n].replace(/^\s*\d+[\.\)]\s+/, '');
