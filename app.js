@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 90, silentEl = null;
+  var APP_VER = 91, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -915,7 +915,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=90').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=91').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2176,7 +2176,14 @@
     else if ((l = get('data-dellist'))) { if (confirm('Delete the playlist “' + l.name + '”?')) { lists = lists.filter(function (x) { return x !== l; }); saveLists(); } }
   });
   // import lives in Settings; once a playlist is added, close Settings so the result is visible
-  const importDone = function (l) { if (l) $('#settings').close(); return l; };
+  // after an import, close Settings and show the new playlist in My Collection > Playlists (it used to be easy to miss)
+  const importDone = function (l) {
+    if (!l) return l;
+    $('#settings').close(); setTab('collection');
+    const chip = document.querySelector('#chips [data-f="lists"]'); if (chip) chip.click();
+    if (l.id) setTimeout(function () { const b = document.querySelector('[data-pl="' + l.id + '"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('flash'); } }, 150);
+    return l;
+  };
   const onEl = function (sel, ev, fn) { const el = $(sel); if (el) el.addEventListener(ev, fn); };   // a stale page missing a new element must not stop the tabs working
   onEl('#impSave', 'click', function () {
     const txt = $('#impText').value; if (!txt.trim()) { toast('Paste your songs into the box first.'); return; }

@@ -52,7 +52,7 @@
       var ai = cols.findIndex(function (c) { return /artist/.test(c); });
       var ti = cols.findIndex(function (c) { return /(^title$|track name|^track$|^song$|^name$|song title|track title)/.test(c); });
       if (ti < 0) ti = cols.findIndex(function (c, i) { return i !== ai && /(title|track|song|name)/.test(c); });
-      for (var r = 1; r < lines.length; r++) { var f = splitCsvLine(lines[r]); out.push({ artist: f[ai], title: f[ti] }); }
+      for (var r = 1; r < lines.length; r++) { var f = splitCsvLine(lines[r]); out.push({ artist: String(f[ai] == null ? '' : f[ai]).split(';')[0], title: f[ti] }); }
       return { name: '', tracks: clean(out) };
     }
     for (var n = 0; n < lines.length; n++) {

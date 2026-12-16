@@ -252,6 +252,12 @@ html[data-theme=light] .nudge{background:#d977060f}
 .srow.resume{max-width:100%;box-sizing:border-box;min-width:0}.srow.resume b,.srow.resume small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .uprow{background:none;border:0;padding:6px 0;margin:0;color:inherit;font:inherit;text-align:left;width:100%;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
 .songinfo{margin:18px 0 90px}.songinfo h3{margin:14px 0 6px;font-size:1rem}.songinfo div{padding:2px 0;font-size:.9rem}.songinfo b{display:inline-block;min-width:5.5em;color:var(--muted);font-weight:600}.lyrics{white-space:pre-wrap;font:inherit;line-height:1.5;margin:0}
+.choices .rqrow button{width:auto;display:block}
+.choices .rqrow .rq{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:13px 6px;background:none;border:0}
+.rq::before{content:"\21BA";color:var(--muted);margin-right:12px}
+.choices .rqrow .del{flex:0 0 44px;background:none;border:0;color:var(--muted);font-size:1.3rem;padding:8px 0}
+.rqhead b{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.flash{animation:flash 2.4s ease-out}@keyframes flash{0%,40%{background:var(--panel2);box-shadow:0 0 0 2px var(--text)}100%{box-shadow:0 0 0 0 transparent}}
 .rqhead{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.rqrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.rq{flex:1;text-align:left;background:none;border:0;padding:12px 4px;color:inherit;font:inherit}
 .albinfo{margin:18px 4px 90px}.albinfo h3{margin:0 0 6px;font-size:1rem}.albinfo div{padding:2px 0;font-size:.9rem}.albinfo b{display:inline-block;min-width:5.5em;color:var(--muted);font-weight:600}
 

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=90">
+<link rel="stylesheet" href="style.css?v=91">
 </head>
 <body>
 <div id="app">
@@ -160,7 +160,7 @@
   <form method="dialog" class="dlg">
     <div class="dlg-head"><h2>Settings <small id="appVer" style="font-weight:400;font-size:.6em;opacity:.7"></small></h2><button class="icon-btn" value="close" aria-label="Close">&times;</button></div>
 
-    <details class="sec" open>
+    <details class="sec">
       <summary><b>Appearance</b><small>Light or dark, and the layout</small></summary>
       <div class="secbody">
         <label class="lbl" for="setTheme">Theme</label>
@@ -181,7 +181,7 @@
         <ol class="hint">
           <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> or <a href="https://soundiiz.com/" target="_blank" rel="noopener">soundiiz.com</a> in Safari or Brave.</li>
           <li>Pick the service your playlist is on, sign in there, and choose the playlist.</li>
-          <li>For the destination choose <b>Export to file</b> (CSV). Save it to your iPhone (it goes to the Files app).</li>
+          <li>For the destination choose <b>Export to file</b> (CSV) and download it. Unless you pick somewhere else, the file is usually saved in Brave&rsquo;s own folder first and then in your <b>Downloads</b> folder. On an iPhone, look in the <b>Files</b> app under Downloads (or Brave).</li>
           <li>Come back here, tap <b>Add a playlist from a file</b>, and pick the file you saved.</li>
           <li>The playlist appears under <b>Your playlists</b>.</li>
         </ol>
@@ -193,7 +193,7 @@
       </div>
     </details>
 
-    <details class="sec" open>
+    <details class="sec">
       <summary><b>Account &amp; sync</b><small>Keeps your playlists, stations and songs on all your devices</small></summary>
       <div class="secbody">
         <div id="syncBox">
@@ -320,11 +320,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=90"></script>
-<script src="playlist-io.js?v=90"></script>
-<script src="sync-config.js?v=90"></script>
-<script src="sync.js?v=90"></script>
-<script src="partner.js?v=90"></script>
-<script src="app.js?v=90"></script>
+<script src="radio-core.js?v=91"></script>
+<script src="playlist-io.js?v=91"></script>
+<script src="sync-config.js?v=91"></script>
+<script src="sync.js?v=91"></script>
+<script src="partner.js?v=91"></script>
+<script src="app.js?v=91"></script>
 </body>
 </html>
