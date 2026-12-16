@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 81, silentEl = null;
+  var APP_VER = 82, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -2216,7 +2216,7 @@
       $('#siriMsg').textContent = 'Turned on. Tap Test it.';
     });
     document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { const el = $('#' + b.dataset.copy); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(function () { toast('Copied. Paste it into Shortcuts.'); }, function () { el.select(); toast('Select and copy the text shown.'); }); }); });
-    $('#btnSiriTest').addEventListener('click', async function () { $('#siriMsg').textContent = 'Asking…'; try { const r = await fetch(npUrl()); $('#siriMsg').textContent = r.ok ? 'Siri would say: ' + (await r.text()) : r.status === 404 ? 'The nowplaying function is not in Supabase yet (error 404). Add it under Edge Functions, name it exactly nowplaying.' : 'Something went wrong (error ' + r.status + ').'; } catch (e) { $('#siriMsg').textContent = 'Could not reach Supabase. Check your connection.'; } });
+    $('#btnSiriTest').addEventListener('click', async function () { $('#siriMsg').textContent = 'Asking…'; try { const r = await fetch(npUrl()); $('#siriMsg').textContent = r.ok ? (function (t) { return 'Siri would say: ' + t + (/^Nothing is playing/.test(t) ? ' (Play a song for 15 seconds, then tap Test it again. The answer updates as songs play.)' : ''); })(await r.text()) : r.status === 404 ? 'The nowplaying function is not in Supabase yet (error 404). Add it under Edge Functions, name it exactly nowplaying.' : 'Something went wrong (error ' + r.status + ').'; } catch (e) { $('#siriMsg').textContent = 'Could not reach Supabase. Check your connection.'; } });
   } catch (e) { /* ignore */ }
   try { var av = document.getElementById('appVer'); if (av) av.textContent = 'v' + APP_VER; } catch (e) { /* ignore */ }
 })();
