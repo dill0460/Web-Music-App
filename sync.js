@@ -197,7 +197,12 @@
   function devLabel() { var u = navigator.userAgent; return /iPhone/.test(u) ? 'your iPhone' : /iPad/.test(u) ? 'your iPad' : /Android/.test(u) ? 'your Android phone' : 'your computer'; }
   api.nowPush = async function (r, force) {
     if (!session || nowOff) return; var t = Date.now(); if (!force && t - nowTimer < 15000) return; nowTimer = t;
-    try { var w = await (await client()).from('seed_radio_now').upsert({ user_id: session.id, data: Object.assign({}, r, { dev: { id: devId, label: devLabel() } }), updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (w.error && missing(w.error)) nowOff = true; } catch (e) { /* offline */ }
+    try {
+      var row = { user_id: session.id, data: Object.assign({}, r, { dev: { id: devId, label: devLabel() } }), updated_at: new Date().toISOString() }, tok = localStorage.getItem('sr.npToken'); if (tok) row.np_token = tok;   // lets the Siri shortcut find this row
+      var c = await client(), w = await c.from('seed_radio_now').upsert(row, { onConflict: 'user_id' });
+      if (w.error && tok && /np_token/.test(w.error.message || '')) { delete row.np_token; w = await c.from('seed_radio_now').upsert(row, { onConflict: 'user_id' }); }   // the SQL step has not been run yet: keep hand-off working
+      if (w.error && missing(w.error)) nowOff = true;
+    } catch (e) { /* offline */ }
   };
   api.nowPull = async function () {
     if (!session || nowOff || !hooks.onRemoteNow) return;

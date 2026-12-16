@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Seed Radio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
 <div id="app">
@@ -262,6 +262,33 @@
             </ol>
             <input id="braveLink" type="text" readonly aria-label="Brave link">
             <div class="btnrow"><button type="button" id="btnBraveCopy">Copy link</button><a class="plain" id="btnShortcuts" href="shortcuts://create-shortcut" style="padding:8px 12px">Open Shortcuts</a></div>
+            <h4 style="margin:14px 0 4px">Start music when you get in the car</h4>
+            <ol class="hint" style="padding-left:1.2em">
+              <li>In <b>Shortcuts</b>, tap <b>Automation</b>, then <b>+</b>, then <b>Bluetooth</b>. Choose your car and tap <b>Is Connected</b>.</li>
+              <li>Add the action <b>Open URLs</b> and paste the car link below. Choose <b>Run Immediately</b>.</li>
+              <li>Open the shortcut again and turn on <b>Allow Running When Locked</b> if it is offered.</li>
+            </ol>
+            <input id="carLink" type="text" readonly aria-label="Car link">
+            <div class="btnrow"><button type="button" id="btnCarCopy">Copy car link</button></div>
+            <p class="hint">Seed Radio then opens and resumes your last song. If the iPhone blocks sound until you touch it, a big resume button appears.</p>
+          </div>
+        </details>
+        <details class="sec">
+          <summary><b>Ask Siri what is playing</b></summary>
+          <div class="secbody">
+            <p class="hint">Works with a Shortcut, so Siri can say the song and artist out loud. You need to be signed in (Account &amp; sync).</p>
+            <div id="siriOff"><div class="btnrow"><button type="button" id="btnSiriOn">Turn on</button></div></div>
+            <div id="siriOn" hidden>
+              <ol class="hint" style="padding-left:1.2em">
+                <li>Tap <b>Copy Siri link</b>.</li>
+                <li>In <b>Shortcuts</b> tap <b>+</b>. Add <b>Get Contents of URL</b> and paste the link.</li>
+                <li>Add <b>Speak Text</b> after it. It should say it will speak the Contents of URL.</li>
+                <li>Name the shortcut <b>Seed Radio</b>. Then say &ldquo;Hey Siri, Seed Radio&rdquo;.</li>
+              </ol>
+              <input id="siriLink" type="text" readonly aria-label="Siri link">
+              <div class="btnrow"><button type="button" id="btnSiriCopy">Copy Siri link</button><button type="button" id="btnSiriTest">Test it</button></div>
+              <p id="siriMsg" class="hint" role="status"></p>
+            </div>
           </div>
         </details>
         <p id="storageInfo" class="hint"></p>
@@ -297,11 +324,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=78"></script>
-<script src="playlist-io.js?v=78"></script>
-<script src="sync-config.js?v=78"></script>
-<script src="sync.js?v=78"></script>
-<script src="partner.js?v=78"></script>
-<script src="app.js?v=78"></script>
+<script src="radio-core.js?v=79"></script>
+<script src="playlist-io.js?v=79"></script>
+<script src="sync-config.js?v=79"></script>
+<script src="sync.js?v=79"></script>
+<script src="partner.js?v=79"></script>
+<script src="app.js?v=79"></script>
 </body>
 </html>

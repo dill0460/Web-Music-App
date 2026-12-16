@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 78, silentEl = null;
+  var APP_VER = 79, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -644,12 +644,22 @@
     }).join('');
   }
 
+  // the car / headphones / Siri "play" button: start again, and try once more if the first try did not take
+  function remotePlay() {
+    userPaused = false;
+    try { const sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) { /* ignore */ }
+    if (player && playerReady && current) {
+      player.playVideo();
+      setTimeout(function () { if (playerState !== YT_STATE.PLAYING && !userPaused) { try { player.playVideo(); } catch (e) { /* ignore */ } } }, 1500);
+    } else if (getResume()) doResume();   // the page was reloaded while you were away: pick up where you left off
+  }
   // lock-screen / headset controls
   function setMediaSession(t) {
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: modeName() || 'Seed Radio', artwork: t.art ? [{ src: t.art, sizes: '300x300', type: 'image/jpeg' }] : [] });
-      navigator.mediaSession.setActionHandler('play', function () { userPaused = false; player && player.playVideo(); });
+      navigator.mediaSession.setActionHandler('play', remotePlay);   // car, headphones, Siri "play"
+      navigator.mediaSession.setActionHandler('stop', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
@@ -1983,6 +1993,21 @@
     } catch (e) { toast('Could not resume that right now.'); }
   }
 
+  // opened from the car shortcut (?resume=1): carry on where you left off; if the phone refuses to start sound by itself, show one big button
+  function showBigResume() {
+    if ($('#bigResume')) return; const r = getResume(); if (!r) return;
+    const b = document.createElement('button'); b.id = 'bigResume'; b.type = 'button'; b.className = 'primary';
+    b.style.cssText = 'position:fixed;inset:20% 8% auto 8%;z-index:9997;padding:28px 12px;font-size:1.3rem;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    b.textContent = '▶ Tap to resume: ' + r.song.title; b.addEventListener('click', function () { b.remove(); doResume(); }); document.body.appendChild(b);
+  }
+  function autoResumeFromLink() {
+    if (!/[?&]resume=1\b/.test(location.search)) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+    if (!getResume()) return;
+    doResume(); setTimeout(function () { if (playerState !== YT_STATE.PLAYING) showBigResume(); }, 6000);
+  }
+  setTimeout(autoResumeFromLink, 1500);
+
   // ------------------------------------------------------------------ night top-up: spend leftover look-ups on songs you will likely play
   const hourPT = function () { return Number(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false })) % 24; };
   let prefetching = false, prefetchStop = false;
@@ -2173,6 +2198,21 @@
   });
   window.__seedRadio = { get st() { return st; }, get mode() { return mode; }, get lists() { return lists; }, get queue() { return queue; }, get current() { return current; }, skip: skip };
   pruneOldStations();
+  try {
+    var cl = document.getElementById('carLink'); if (cl) cl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname + '?resume=1');
+    var cc = document.getElementById('btnCarCopy'); if (cc) cc.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(cl.value) : Promise.reject()).then(function () { toast('Car link copied.'); }, function () { cl.select(); toast('Select and copy the link shown.'); }); });
+    const npUrl = function () { const t = localStorage.getItem('sr.npToken'); return t ? SR_SYNC.url + '/functions/v1/nowplaying?t=' + t : ''; };
+    const showSiri = function () { const u = npUrl(); $('#siriOff').hidden = !!u; $('#siriOn').hidden = !u; $('#siriLink').value = u; };
+    showSiri();
+    $('#btnSiriOn').addEventListener('click', function () {
+      if (!(window.SRSync && SRSync.user && SRSync.user())) { toast('Sign in first (Settings > Account & sync).'); return; }
+      const a = new Uint8Array(18); crypto.getRandomValues(a); localStorage.setItem('sr.npToken', Array.from(a, function (x) { return x.toString(16).padStart(2, '0'); }).join(''));
+      showSiri(); const r = getResume(); if (SRSync.nowPush) SRSync.nowPush(r || {}, true);
+      $('#siriMsg').textContent = 'Turned on. One more step: run supabase-setup-5.sql and add the nowplaying function in Supabase (see the README), then tap Test it.';
+    });
+    $('#btnSiriCopy').addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(npUrl()) : Promise.reject()).then(function () { toast('Siri link copied.'); }, function () { $('#siriLink').select(); toast('Select and copy the link shown.'); }); });
+    $('#btnSiriTest').addEventListener('click', async function () { $('#siriMsg').textContent = 'Asking…'; try { const r = await fetch(npUrl()); $('#siriMsg').textContent = r.ok ? 'Siri would say: ' + (await r.text()) : 'The Siri function is not set up yet (error ' + r.status + ').'; } catch (e) { $('#siriMsg').textContent = 'Could not reach the Siri function. Is it deployed in Supabase?'; } });
+  } catch (e) { /* ignore */ }
   try {
     var bl = document.getElementById('braveLink'); if (bl) bl.value = 'brave://open-url?url=' + encodeURIComponent(location.origin + location.pathname);
     var bc = document.getElementById('btnBraveCopy'); if (bc) bc.addEventListener('click', function () { var v = bl.value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Link copied.'); }, function () { bl.select(); toast('Select and copy the link shown.'); }); });

@@ -203,3 +203,6 @@ The free key allows roughly **100 song look-ups per day**. A song you have heard
 `index.html`, `style.css`, `app.js`, `radio-core.js` (station logic), `playlist-io.js` (playlist import/export), `sw.js` and `manifest.webmanifest` (install support), `icons/`, `start-windows.bat` + `serve.ps1`, `start-mac.command`, and `extension/` (the Brave helper).
 
 Artist lookup: MusicBrainz. Similar artists: ListenBrainz. Song lists: iTunes Search. Video: YouTube. Playlist and station data: your own logged-in Pandora page.
+
+## Siri "what is playing" (optional)
+Run `supabase-setup-5.sql` in the Supabase SQL Editor, then add `supabase-nowplaying.ts` as an Edge Function named `nowplaying` (Verify JWT off). In the app: Settings > Advanced > Ask Siri what is playing.
