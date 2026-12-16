@@ -798,7 +798,6 @@
     epoch++; filling = null; advancing = false; st = null; mode = newMode; queue = []; current = null; historyList = []; consecutiveErrors = 0; altIdx = 0;
     if (player && playerReady) { try { player.stopVideo(); } catch (e) { /* ignore */ } }
     $('#btnUp').hidden = $('#btnDown').hidden = newMode.kind !== 'station';
-    $('#btnRadio').hidden = newMode.kind === 'station';
     $('#bridgeBar').hidden = newMode.kind !== 'bridge'; $('#miniBar').classList.remove('on');
     $('#addForm').hidden = newMode.kind !== 'station';
     const ab = $('#addChoices'); if (ab) ab.hidden = true;
@@ -916,7 +915,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=86').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=87').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -956,11 +955,6 @@
     s = adopt(s);
     await openStation(s);
   }
-  async function radioFromCurrentArtist() {
-    if (!current) return;
-    try { const m = await artistToMb(current.artist); if (!m) { toast('I could not find “' + current.artist + '” in the artist directory.'); return; } toast('Starting ' + m.name + ' Radio…'); await startNewStation(m); }
-    catch (e) { toast('Could not reach the artist directory. Try again in a minute.'); }
-  }
 
   // ---- importing
   async function importFromText(text, name, source, fallbackName) {
@@ -969,7 +963,7 @@
       try {
         const j = JSON.parse(text); let n = 0;
         (j.lists || []).forEach(function (l) { if (upsertList({ name: l.name, source: l.source || 'Pandora', tracks: l.tracks }, true)) n++; });
-        toast('Added ' + n + ' playlists.', 6000); return null;
+        toast('Added ' + n + ' playlists.', 6000); return n ? j : null;
       } catch (e) { /* not a bulk file: fall through */ }
     }
     const r = PIO.parseText(text);
@@ -2181,18 +2175,20 @@
     else if ((l = get('data-share'))) openExport(l);
     else if ((l = get('data-dellist'))) { if (confirm('Delete the playlist “' + l.name + '”?')) { lists = lists.filter(function (x) { return x !== l; }); saveLists(); } }
   });
-  $('#impForm').addEventListener('submit', function (e) {
-    e.preventDefault(); const txt = $('#impText').value; if (!txt.trim()) { toast('Paste your songs into the box first.'); return; }
-    importFromText(txt, $('#impName').value.trim(), 'Pasted').then(function (l) { if (l) { $('#impText').value = ''; $('#impName').value = ''; } });
+  // import lives in Settings; once a playlist is added, close Settings so the result is visible
+  const importDone = function (l) { if (l) $('#settings').close(); return l; };
+  $('#impSave').addEventListener('click', function () {
+    const txt = $('#impText').value; if (!txt.trim()) { toast('Paste your songs into the box first.'); return; }
+    importFromText(txt, $('#impName').value.trim(), 'Pasted').then(function (l) { if (l) { $('#impText').value = ''; $('#impName').value = ''; } return importDone(l); });
   });
+  $('#impPick').addEventListener('click', function () { $('#impFile').click(); });
   $('#impFile').addEventListener('change', function (e) {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    f.text().then(function (t) { return importFromText(t, '', 'File', f.name.replace(/\.[^.]+$/, '')); }).catch(function () { toast('Could not read that file.'); });
+    f.text().then(function (t) { return importFromText(t, '', 'File', f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
     e.target.value = '';
   });
   $('#btnBridge').addEventListener('click', startBridge);
   $('#bridgeFollow').addEventListener('change', function (e) { settings.follow = e.target.checked; LS.set('settings', settings); if (mode && mode.kind === 'bridge') mode.follow = settings.follow; });
-  $('#btnRadio').addEventListener('click', radioFromCurrentArtist);
   $('#expLink').addEventListener('click', exportLink);
   $('#expJson').addEventListener('click', function () { download(exportList.name, PIO.toJSON(exportList), 'application/json'); });
   $('#expTxt').addEventListener('click', function () { download(exportList.name, PIO.toText(exportList), 'text/plain'); });

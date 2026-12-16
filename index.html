@@ -52,29 +52,6 @@
 
       <div id="discover"></div>
 
-      <details class="card" id="importBox">
-        <summary>Add a playlist (paste, file, or from Pandora)</summary>
-        <form id="impForm" autocomplete="off">
-          <p class="hint">Paste one song per line, like <code>Radiohead - Creep</code>. Or choose a file (.txt, .csv or .json). Playlists you grab with the Pandora extension appear here by themselves.</p>
-          <details class="hint">
-            <summary><b>Bring in playlists from Spotify, Apple Music, YouTube and others (works on iPhone)</b></summary>
-            <ol>
-              <li>On your iPhone, open <b>tunemymusic.com</b> or <b>soundiiz.com</b> in Safari or Brave.</li>
-              <li>Pick the service your playlist is on and sign in there. Choose the playlist.</li>
-              <li>For the destination choose <b>Export to file</b> (CSV). Save it to your iPhone (it goes to the Files app).</li>
-              <li>Come back here, open <b>Add a playlist</b>, tap <b>Choose a file</b>, then <b>Choose Files</b> and pick the file you saved.</li>
-              <li>The playlist appears under <b>Your playlists</b>.</li>
-            </ol>
-            <p>Can&rsquo;t get a file? Copy the song list as text instead, paste it in the box above, and press <b>Save playlist</b>.</p>
-            <p>Pandora&rsquo;s genres are already built in: open <b>Browse genres</b> and use the <b>Show</b> switch (Both, Seed Radio, Pandora). On a Pandora playlist, tap <b>Keep a copy</b> to save one you can edit.</p>
-          </details>
-          <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
-          <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
-          <div class="btnrow"><button type="submit" class="primary">Save playlist</button>
-          <label class="filebtn">Choose a file<input id="impFile" type="file" hidden></label></div>
-        </form>
-      </details>
-
       <div id="bridgeCard" class="card" hidden>
         <h3>Pandora, without the ads <small>(computer only)</small></h3>
         <p id="bridgeInfo" class="hint"></p>
@@ -142,7 +119,6 @@
         </button>
       </div>
 
-      <button id="btnRadio" class="link radiobtn" hidden>Start a radio from this artist</button>
       <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
       <div id="bridgeBar" class="bridgebar" hidden>
         <p id="bridgeInfo2" class="hint"></p>
@@ -192,6 +168,28 @@
         <label class="lbl" for="setSkin">Layout</label>
         <select id="setSkin"><option value="classic">Classic</option><option value="radio">Radio style (tabs &amp; tiles)</option></select>
         <p class="hint">Theme and layout change right away and are remembered on this device.</p>
+      </div>
+    </details>
+
+    <details class="sec" id="secImport">
+      <summary><b>Add a playlist</b><small>From Spotify, Apple Music, YouTube, a file, or pasted songs</small></summary>
+      <div class="secbody" id="impForm">
+        <button type="button" id="impPick" class="primary">Add a playlist from a file</button>
+        <input id="impFile" type="file" hidden>
+        <p class="hint">Pick a .csv, .txt or .json file. On an iPhone, tap <b>Choose Files</b> and pick it from the Files app.</p>
+        <p class="hint"><b>Getting a file from another service (works on iPhone):</b></p>
+        <ol class="hint">
+          <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> or <a href="https://soundiiz.com/" target="_blank" rel="noopener">soundiiz.com</a> in Safari or Brave.</li>
+          <li>Pick the service your playlist is on, sign in there, and choose the playlist.</li>
+          <li>For the destination choose <b>Export to file</b> (CSV). Save it to your iPhone (it goes to the Files app).</li>
+          <li>Come back here, tap <b>Add a playlist from a file</b>, and pick the file you saved.</li>
+          <li>The playlist appears under <b>Your playlists</b>.</li>
+        </ol>
+        <p class="hint"><b>Or paste songs</b>, one per line, like <code>Radiohead - Creep</code>:</p>
+        <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
+        <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
+        <button type="button" id="impSave">Save pasted songs as a playlist</button>
+        <p class="hint">Pandora&rsquo;s genres and moods are already built in: open <b>Browse genres</b> or <b>Moods &amp; activities</b> and use the <b>Show</b> switch. On a Pandora playlist, tap <b>Keep a copy</b> to save one you can edit.</p>
       </div>
     </details>
 
