@@ -517,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 102, silentEl = null;
+  var APP_VER = 103, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1026,7 +1026,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=102').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=103').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2320,7 +2320,9 @@
   }
   let savedTimer = 0;
   function saveSettings(quiet) {
+    const oy = settings.ytKey, ol = settings.lfKey, oa = settings.lbAlg;
     settings.ytKey = $('#setYt').value.trim(); settings.lfKey = $('#setLf').value.trim(); settings.lbAlg = $('#setAlg').value.trim();
+    if (oy !== settings.ytKey || ol !== settings.lfKey || oa !== settings.lbAlg) { settings.keysU = Date.now(); if (window.SRSync && SRSync.touch) SRSync.touch(); }
     settings.prefetch = $('#setPre').checked; settings.theme = $('#setTheme').value; settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
     LS.set('settings', settings);
     const u = usage(); if (u.out && settings.ytKey) { u.out = false; LS.set('ytUsage', u); }
@@ -2469,7 +2471,8 @@
       el.dataset.rs = '1';
       const w = document.createElement('div'), l = document.createElement('button'), r = document.createElement('button');
       w.className = 'rswrap'; l.className = 'rsbtn l'; r.className = 'rsbtn r'; l.type = r.type = 'button';
-      l.textContent = '‹'; r.textContent = '›'; l.setAttribute('aria-label', 'Scroll left'); r.setAttribute('aria-label', 'Scroll right');
+      const ch = function (d) { return '<svg viewBox="0 0 16 40" width="14" height="34" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+      l.innerHTML = ch('M12 4 L4 20 L12 36'); r.innerHTML = ch('M4 4 L12 20 L4 36'); l.setAttribute('aria-label', 'Scroll left'); r.setAttribute('aria-label', 'Scroll right');
       el.replaceWith(w); w.append(el, l, r);
       const upd = function () { const max = el.scrollWidth - el.clientWidth; l.hidden = el.scrollLeft < 8; r.hidden = max < 8 || el.scrollLeft > max - 8; };
       l.addEventListener('click', function () { el.scrollBy({ left: -el.clientWidth * 0.8, behavior: 'smooth' }); });
@@ -2518,6 +2521,13 @@
     applyHist: function (h) { hist = h; LS.set('hist', hist); },
     cacheMerge: function (rows) { let n = 0; rows.forEach(function (r) { if (!ytCache[r.key] && !badIds[r.video_id]) { ytCache[r.key] = { id: r.video_id, alts: r.alts || [], t: Date.now() }; n++; } }); if (n) saveYtCache(); },
     get: function () { return { lists: lists, stations: stations, favs: favs }; },
+    getKeys: function () { return { yt: settings.ytKey || '', lf: settings.lfKey || '', alg: settings.lbAlg || '', u: settings.keysU || 0 }; },
+    applyKeys: function (k) {
+      if (settings.ytKey === (k.yt || '') && settings.lfKey === (k.lf || '') && settings.lbAlg === (k.alg || '') && settings.keysU === k.u) return;
+      settings.ytKey = k.yt || ''; settings.lfKey = k.lf || ''; settings.lbAlg = k.alg || ''; settings.keysU = k.u || 0; LS.set('settings', settings);
+      if ($('#setYt')) { $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg; }
+      renderSetup(); renderStations();
+    },
     apply: function (d) {
       LS.quiet = true; lists = d.lists; stations = d.stations; if (d.favs) { favs = d.favs; LS.set('favs', favs); } LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
       if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }

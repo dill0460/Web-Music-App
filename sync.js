@@ -81,6 +81,11 @@
         var remote = (got.data && got.data.data) || {}, stamp = got.data && got.data.updated_at;
         var cur = hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], gone: goneGet() };
         var merged = merge(local, remote, snapGet(), Date.now());
+        // API keys travel with the account: newest save wins; a key typed on one device fills in the others
+        var lk = hooks.getKeys && hooks.getKeys(), rk = remote.keys;
+        if (rk && lk && (rk.u || 0) > (lk.u || 0)) merged.keys = rk;
+        else if (lk && (lk.yt || lk.lf || lk.alg)) merged.keys = (rk && rk.yt === lk.yt && rk.lf === lk.lf && rk.alg === lk.alg) ? rk : { yt: lk.yt, lf: lk.lf, alg: lk.alg, u: lk.u || Date.now() };
+        else if (rk) merged.keys = rk;
         var same = JSON.stringify(merged) === JSON.stringify(remote);
         var ok = true;
         if (!same) {
@@ -92,6 +97,7 @@
         }
         if (ok) {
           hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
+          if (merged.keys && hooks.applyKeys) hooks.applyKeys(merged.keys);
           var snap = {}; KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = h32(strip(it)); }); });
           safeSet('sr.syncSnap', JSON.stringify(snap)); safeSet('sr.syncGone', JSON.stringify(merged.gone)); quotaTried = false;
           if (!quiet) say('Synced ' + new Date().toLocaleTimeString() + '. ' + merged.lists.length + ' playlists, ' + merged.stations.length + ' stations.');
