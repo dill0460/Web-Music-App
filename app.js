@@ -517,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 105, silentEl = null;
+  var APP_VER = 106, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1026,7 +1026,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=105').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=106').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1173,6 +1173,7 @@
     if (m.waiting) { m.waiting = false; advance(); } else fillQueue(2);
   }
   function renderBridgeCard() {
+    if (!$('#bridgeCard')) return;                      // the Pandora card was removed from the page; the genre rows replaced it
     const card = $('#bridgeCard'), btn = $('#btnBridge'), info = $('#bridgeInfo'), bar = $('#bridgeInfo2');
     const s = ext.state; let line;
     if (!ext.ready) line = 'Pandora bridge not detected. It needs the Brave extension on your computer (see the setup guide). On a phone, use playlists instead.';
@@ -1370,7 +1371,7 @@
       return tileBtn('data-act="mystation" data-id="' + esc(s.id) + '"', s.name, 'Station', '', { artFor: seed, thumb: thumbForArtist(seed) });
     }).join('')); lazyArt($('#dcMine'));
     renderFavs(); renderNewRow(gen);
-    const recent = Object.keys(hist).map(function (k) { return { k: k, h: hist[k] }; }).sort(function (a, b) { return (b.h.l || 0) - (a.h.l || 0); }).slice(0, 12);
+    const recent = Object.keys(hist).map(function (k) { return { k: k, h: hist[k] }; }).sort(function (a, b) { return (b.h.l || 0) - (a.h.l || 0); }).slice(0, 40);
     $('#dcRecent').innerHTML = rowHtml('Recently played', recent.map(function (r) { return tileBtn('data-act="song" data-artist="' + esc(r.h.a) + '" data-title="' + esc(r.h.t) + '"', r.h.t, r.h.a, '', { thumb: ytThumb((ytCache[r.k] || {}).id), artFor: r.h.a }); }).join('')); lazyArt($('#dcRecent'));
     const cats = [['genres', 'Genres', 200], ['moods', 'Moods & Activities', 320], ['charts', 'Top Charts', 30]];
     $('#dcCats').innerHTML = '<h2>Browse by category</h2><div class="rowscroll">' + cats.map(function (c) { return '<button class="cat" data-act="cat" data-c="' + c[0] + '" style="--h:' + c[2] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
@@ -1387,7 +1388,8 @@
     } catch (e) { console.warn('suggestions', e); }
     buildMixes(groups, false);
     try {
-      const top = await loadChart(0, 20); if (gen !== discoverGen) return;
+      let top = await loadChart(0, 50); if (gen !== discoverGen) return;
+      const rot = (Math.floor(Date.now() / (6 * 36e5)) * 7) % Math.max(top.length, 1); top = top.slice(rot).concat(top.slice(0, rot)).slice(0, 30);   // a different slice every 6 hours, so it does not look frozen
       $('#dcTrend').innerHTML = rowHtml('Trending now', top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join(''));
     } catch (e) { console.warn('trending', e); }
   }
@@ -2459,7 +2461,7 @@
     f.text().then(function (t) { return importFromText(t, '', detectSource(t, f.name), f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
     e.target.value = '';
   });
-  $('#btnBridge').addEventListener('click', startBridge);
+  if ($('#btnBridge')) $('#btnBridge').addEventListener('click', startBridge);
   $('#bridgeFollow').addEventListener('change', function (e) { settings.follow = e.target.checked; LS.set('settings', settings); if (mode && mode.kind === 'bridge') mode.follow = settings.follow; });
   $('#expLink').addEventListener('click', exportLink);
   $('#expJson').addEventListener('click', function () { download(exportList.name, PIO.toJSON(exportList), 'application/json'); });
