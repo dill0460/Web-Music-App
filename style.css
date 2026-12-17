@@ -62,7 +62,7 @@ svg[hidden]{display:none}
 details{margin:10px 0}summary{cursor:pointer;color:var(--muted)}
 .history{padding-left:1.3em;color:var(--muted);font-size:.9rem}.history a{color:var(--text);text-decoration:none}
 .history a:hover{text-decoration:underline}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;
+#toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;
   background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:min(92vw,520px);transition:.25s;z-index:50;text-align:center;font-size:.92rem}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:0;width:min(94vw,560px);max-height:90vh;max-height:90dvh;overflow:hidden}
@@ -107,7 +107,7 @@ body.skin-radio #chips{display:flex;gap:8px;margin:18px 0 0}
 #chips button{border-radius:999px;padding:6px 16px;background:var(--panel2)}
 #chips button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices,body.skin-radio[data-tab=collection] #bridgeCard{display:none}
-body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading,body.skin-radio[data-tab=home] #importBox{display:none}
+body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading{display:none}
 body.skin-radio[data-tab=collection][data-filter=stations] #builtinList,body.skin-radio[data-tab=collection][data-filter=stations] #builtinHeading,body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
 body.skin-radio .stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
 @media (min-width:600px){body.skin-radio .stations{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
@@ -175,7 +175,7 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .cat{flex:0 0 190px;height:92px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:1.1rem;text-align:left;padding:14px;background:linear-gradient(135deg,hsl(var(--h) 55% 38%),hsl(calc(var(--h) + 35) 60% 28%));position:relative;overflow:hidden}
 .cat::before{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.18) 0 2px,transparent 2px 9px)}
 body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
-body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #importBox,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
+body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
 body.skin-radio[data-tab=search] #discover>div:not(#dcCats){display:none}
 .rowscroll::-webkit-scrollbar,.stations::-webkit-scrollbar{display:none}
 /* ---------- My Collection as a list (radio style) ---------- */
@@ -229,21 +229,7 @@ html[data-theme=light] .back.link{box-shadow:0 2px 8px #0002}
 html[data-theme=light] dialog::backdrop{background:#0006}
 html[data-theme=light] .nudge{background:#d977060f}
 /* settings: tidy sections */
-.sec{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--panel)}
-.sec>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;gap:2px;color:var(--text)}
-.sec>summary::-webkit-details-marker{display:none}
-.sec>summary b{font-size:1.05rem}
-.sec>summary small{color:var(--muted);font-size:.8rem}
-.sec>summary::after{content:"\203A";position:absolute;right:16px;top:14px;font-size:1.4rem;color:var(--muted);transition:transform .15s}
-.sec{position:relative}
-.sec[open]>summary::after{transform:rotate(90deg)}
-.sec[open]>summary{border-bottom:1px solid var(--line)}
-.secbody{padding:4px 16px 14px}
-.secbody .lbl{margin-top:14px}
-.secbody input,.secbody select{margin-top:8px}
-.dlg-foot{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);margin-top:12px}
-.dlg-foot button{flex:1;padding:13px 16px}
-.dlg-foot .plain{background:var(--panel2)}
+
 .srow .num{flex:none;width:26px;text-align:center;color:var(--muted);font-weight:600;font-size:.85rem;margin:0}
 .slist .more{width:100%;padding:14px;margin-top:10px;background:var(--panel2)}
 [hidden]{display:none!important}
@@ -301,3 +287,57 @@ body.skin-radio[data-tab=collection][data-filter=stations] #favBar,body.skin-rad
 .songinfo summary::after{content:"\25BE";color:var(--muted);transition:transform .2s}
 .songinfo details[open] summary::after{transform:rotate(180deg)}
 .songinfo details>div,.songinfo details>pre,.songinfo details>p{margin-bottom:12px}
+
+/* ---------------- settings sheet (iOS-style grouped list with pages) ---------------- */
+dialog#settings{background:var(--bg);width:min(100vw,560px);height:min(94dvh,860px);max-height:94dvh;padding:0;border-radius:18px;overflow:hidden}
+dialog#settings[open]{display:flex;flex-direction:column}
+@media (max-width:600px){dialog#settings{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0;margin:0}}
+.sheetnav{flex:none;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line);min-height:48px}
+.sheetnav h2{flex:1;margin:0;text-align:center;font-size:1.05rem;text-transform:none;letter-spacing:0;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navbtn{background:none;border:0;color:var(--accent);font-size:1rem;padding:8px 6px;min-width:64px;text-align:left}
+.navbtn.done{text-align:right;font-weight:700}
+.savedtag{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);font-size:.72rem;color:var(--muted);opacity:0;transition:opacity .4s}
+.savedtag.on{opacity:1}
+.sheetscroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
+.spage[hidden]{display:none}
+.sglabel{margin:22px 4px 8px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sgroup{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.sgroup.pad{padding:14px 16px}
+.sgroup.pad input,.sgroup.pad select,.sgroup.pad textarea{margin-top:8px}
+.sgroup.pad>*:first-child{margin-top:0}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 14px;color:var(--text);font-size:1rem}
+.setrow:last-child{border-bottom:0}
+.setrow:active{background:var(--panel2)}
+.setrow .lab{flex:1;min-width:0}
+.setrow .lab small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.setrow .lab.center{text-align:center}
+.setrow .detail{color:var(--muted);font-size:.9rem;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setrow[data-go]::after{content:"\203A";color:var(--muted);font-size:1.4rem;line-height:1;margin-left:2px}
+.setrow.danger{color:var(--danger);font-weight:600}
+.seticon{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--c,#666);font-size:1rem;line-height:1}
+.setfoot{margin:14px 6px 0;text-align:center;color:var(--muted);font-size:.8rem;line-height:1.45}
+.steps{padding-left:20px;margin:0}.steps li{margin:6px 0}
+.acct{padding:16px}
+.acctHead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.acctHead b{display:block;font-size:1.1rem}
+.acctHead small{display:block;color:var(--muted);font-size:.85rem;margin-top:2px;overflow-wrap:anywhere}
+.avatar{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.5rem;color:#fff;background:linear-gradient(135deg,hsl(var(--h,220) 70% 52%),hsl(calc(var(--h,220) + 40) 70% 36%))}
+.avatar.guest{background:var(--panel2);color:var(--muted)}
+.acct input{margin-top:8px}
+.setup{padding:14px 14px 6px}
+.setuphead{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}
+.setuphead b{font-size:1.05rem}.setuphead small{color:var(--muted)}
+.setupbar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:0 2px 8px}
+.setupbar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.setup .setrow{padding:10px 4px}
+.check{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;font-size:.8rem;font-weight:700}
+.check.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.setup .setrow.done .lab b{color:var(--muted);font-weight:500}
+.danger{color:var(--danger)}
+/* scroll arrows on rows that scroll sideways (mouse users; phones just swipe) */
+.rswrap{position:relative}
+.rsbtn{position:absolute;top:50%;transform:translateY(-60%);z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.5rem;line-height:1;padding:0;display:grid;place-items:center;box-shadow:0 2px 10px #0008;cursor:pointer}
+.rsbtn[hidden]{display:none}
+.rsbtn.l{left:-8px}.rsbtn.r{right:-8px}
+.rsbtn:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (hover:none){.rsbtn{display:none}}

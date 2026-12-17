@@ -14,9 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=100">
+<link rel="stylesheet" href="style.css?v=101">
 </head>
-<body>
+<body class="skin-radio">
 <div id="app">
   <header class="top">
     <h1><a href="./" id="homeLink" title="Go to Home"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="wg" x1="40" y1="0" x2="472" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#ff6b81"/></linearGradient></defs><path d="M64 256C104 380 152 380 192 256S280 132 320 256S408 380 448 256" fill="none" stroke="url(#wg)" stroke-width="40" stroke-linecap="round"/><circle cx="256" cy="163" r="46" fill="#ffb454" opacity=".28"/><circle cx="256" cy="163" r="27" fill="#fff"/></svg><span class="wmwrap"><span class="wm">Wavelength</span><small class="tag">Find yours</small></span></a></h1>
@@ -164,131 +164,185 @@
   <button data-tab="now"><b>&#9654;</b>Now Playing</button>
 </nav>
 
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
 
-<dialog id="settings">
-  <form method="dialog" class="dlg">
-    <div class="dlg-head"><h2>Settings <small id="appVer" style="font-weight:400;font-size:.6em;opacity:.7"></small></h2><button class="icon-btn" value="close" aria-label="Close">&times;</button></div>
+<dialog id="settings" class="sheet" aria-label="Settings">
+  <div class="sheetnav">
+    <button type="button" id="setBack" class="navbtn" hidden>&#8249; Settings</button>
+    <h2 id="setTitle">Settings</h2>
+    <span id="setSaved" class="savedtag" aria-live="polite"></span>
+    <button type="button" id="setClose" class="navbtn done">Done</button>
+  </div>
+  <div id="setScroll" class="sheetscroll">
 
-    <details class="sec">
-      <summary><b>Appearance</b><small>Light or dark, and the layout</small></summary>
-      <div class="secbody">
-        <label class="lbl" for="setTheme">Theme</label>
-        <select id="setTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Match my phone (System)</option></select>
-        <label class="lbl" for="setSkin">Layout</label>
-        <select id="setSkin"><option value="classic">Classic</option><option value="radio">Radio style (tabs &amp; tiles)</option></select>
-        <p class="hint">Theme and layout change right away and are remembered on this device.</p>
-      </div>
-    </details>
+    <!-- MAIN -->
+    <div class="spage" data-page="main">
 
-    <details class="sec" id="secImport">
-      <summary><b>Add a playlist</b><small>From Spotify, Apple Music, YouTube, a file, or pasted songs</small></summary>
-      <div class="secbody" id="impForm">
-        <button type="button" id="impPick" class="primary">Add a playlist from a file</button>
-        <input id="impFile" type="file" hidden>
-        <p class="hint">Pick a .csv, .txt or .json file. On an iPhone, tap <b>Choose Files</b> and pick it from the Files app.</p>
-        <p class="hint"><b>Getting a file from another service (works on iPhone):</b></p>
-        <ol class="hint">
-          <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> in Safari or Brave.</li>
-          <li>Pick the service your playlist is on, sign in there, and choose the playlist.</li>
-          <li>For the destination choose <b>Export to file</b> (CSV) and download it. Unless you pick somewhere else, the file is usually saved in Brave&rsquo;s own folder first and then in your <b>Downloads</b> folder. On an iPhone, look in the <b>Files</b> app under Downloads (or Brave).</li>
-          <li>Come back here, tap <b>Add a playlist from a file</b>, and pick the file you saved.</li>
-          <li>The playlist appears under <b>Your playlists</b>.</li>
-        </ol>
-        <p class="hint"><b>Or paste songs</b>, one per line, like <code>Radiohead - Creep</code>:</p>
-        <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
-        <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
-        <button type="button" id="impSave">Save pasted songs as a playlist</button>
-        <p class="hint">Pandora&rsquo;s genres and moods are already built in: open <b>Browse genres</b> or <b>Moods &amp; activities</b> and use the <b>Show</b> switch. On a Pandora playlist, tap <b>Keep a copy</b> to save one you can edit.</p>
-      </div>
-    </details>
-
-    <details class="sec" id="secExport">
-      <summary><b>Export my playlists</b><small>Save them as a CSV file other music services can read</small></summary>
-      <div class="secbody">
-        <label class="lbl" for="expPick">What to export</label>
-        <select id="expPick"></select>
-        <button type="button" id="expCsv" class="primary">Download CSV</button>
-        <p class="hint">The file uses the same columns as TuneMyMusic exports, so you can import it into Spotify, Apple Music, YouTube Music and others from those sites. Unless you choose somewhere else, it goes to your Downloads folder (on an iPhone, the Files app).</p>
-      </div>
-    </details>
-
-    <details class="sec">
-      <summary><b>Account &amp; sync</b><small>Keeps your playlists, stations and songs on all your devices</small></summary>
-      <div class="secbody">
+      <section class="sgroup acct" id="acctCard">
         <div id="syncBox">
-          <p id="syncMsg" class="hint" role="status"></p>
           <div id="syncForm">
-            <input id="syncEmail" type="email" placeholder="Your email" autocomplete="username" autocapitalize="off" spellcheck="false">
+            <div class="acctHead"><span class="avatar guest" aria-hidden="true">&#9834;</span><div><b>Sign in to Wavelength</b><small>Keep your playlists, stations and favorite artists on every device.</small></div></div>
+            <input id="syncEmail" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" spellcheck="false">
             <input id="syncPw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
             <div class="btnrow"><button type="button" id="btnSyncIn" class="primary">Sign in</button><button type="button" id="btnSyncUp">Create account</button></div>
           </div>
           <div id="syncIn" hidden>
-            <p class="hint">Signed in as <b id="syncWho"></b></p>
-            <div class="btnrow"><button type="button" id="btnSyncNow">Sync now</button><button type="button" id="btnSyncOut">Sign out</button></div>
+            <div class="acctHead"><span class="avatar" id="avatar" aria-hidden="true">?</span><div><b id="acctName"></b><small id="acctMail">Signed in as <span id="syncWho"></span></small></div></div>
+            <div class="btnrow"><button type="button" id="btnSyncNow">Sync now</button></div>
           </div>
+          <p id="syncMsg" class="hint" role="status"></p>
         </div>
+      </section>
+
+      <section class="sgroup setup" id="setupCard" hidden></section>
+
+      <h3 class="sglabel">Your music</h3>
+      <div class="sgroup">
+        <button type="button" class="setrow" data-go="import"><span class="seticon" style="--c:#2f7dff">&#x1F3B5;</span><span class="lab">Add a playlist</span><span class="detail" data-detail="import"></span></button>
+        <button type="button" class="setrow" data-go="export"><span class="seticon" style="--c:#12a37f">&#x2B07;&#xFE0F;</span><span class="lab">Export my playlists</span></button>
+      </div>
+
+      <h3 class="sglabel">Listening</h3>
+      <div class="sgroup">
+        <button type="button" class="setrow" data-go="youtube"><span class="seticon" style="--c:#e5483d">&#x1F511;</span><span class="lab">Song look-ups (YouTube key)</span><span class="detail" data-detail="youtube"></span></button>
+        <button type="button" class="setrow" data-go="playback"><span class="seticon" style="--c:#8a5cf6">&#x1F39A;&#xFE0F;</span><span class="lab">Music &amp; playback</span><span class="detail" data-detail="playback"></span></button>
+        <button type="button" class="setrow" data-go="appearance"><span class="seticon" style="--c:#6b7280">&#x1F317;</span><span class="lab">Appearance</span><span class="detail" data-detail="appearance"></span></button>
+      </div>
+
+      <h3 class="sglabel">Sharing &amp; devices</h3>
+      <div class="sgroup">
+        <button type="button" class="setrow" data-go="partner"><span class="seticon" style="--c:#ec4899">&#x1F49E;</span><span class="lab">Partner</span><span class="detail" data-detail="partner"></span></button>
+        <button type="button" class="setrow" data-go="shortcuts"><span class="seticon" style="--c:#f59e0b">&#x1F4F1;</span><span class="lab">Shortcuts (iPhone)</span></button>
+      </div>
+
+      <div class="sgroup">
+        <button type="button" class="setrow" data-go="advanced"><span class="seticon" style="--c:#4b5563">&#x2699;&#xFE0F;</span><span class="lab">Advanced</span></button>
+      </div>
+
+      <div class="sgroup" id="signOutRow" hidden>
+        <button type="button" id="btnSyncOut" class="setrow danger"><span class="lab center">Sign out</span></button>
+      </div>
+
+      <p class="setfoot">Wavelength <span id="appVer"></span><br>Find yours. Your keys are stored only on this device, in this browser.</p>
+    </div>
+
+    <!-- ADD A PLAYLIST -->
+    <div class="spage" data-page="import" hidden>
+      <div class="sgroup pad" id="impForm">
+        <button type="button" id="impPick" class="primary">Add a playlist from a file</button>
+        <input id="impFile" type="file" hidden>
+        <p class="hint">Pick a .csv, .txt or .json file. On an iPhone, tap <b>Choose Files</b> and pick it from the Files app.</p>
+      </div>
+      <h3 class="sglabel">Getting a file from another service</h3>
+      <div class="sgroup pad">
+        <ol class="hint steps">
+          <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">tunemymusic.com</a> in Safari or Brave.</li>
+          <li>Pick the service your playlist is on, sign in there, and choose the playlist.</li>
+          <li>For the destination choose <b>Export to file</b> (CSV) and download it. Unless you pick somewhere else, the file is usually saved in Brave&rsquo;s own folder first and then in your <b>Downloads</b> folder. On an iPhone, look in the <b>Files</b> app under Downloads (or Brave).</li>
+          <li>Come back here, tap <b>Add a playlist from a file</b>, and pick the file you saved.</li>
+          <li>The playlist appears under <b>My Collection &rsaquo; Playlists</b>.</li>
+        </ol>
+      </div>
+      <h3 class="sglabel">Or paste songs</h3>
+      <div class="sgroup pad">
+        <p class="hint">One per line, like <code>Radiohead - Creep</code></p>
+        <input id="impName" type="text" placeholder="Playlist name (optional)" spellcheck="false">
+        <textarea id="impText" rows="5" placeholder="Artist - Song&#10;Artist - Song" spellcheck="false"></textarea>
+        <button type="button" id="impSave">Save pasted songs as a playlist</button>
+      </div>
+      <p class="setfoot">Pandora&rsquo;s genres and moods are already built in: open <b>Browse genres</b> or <b>Moods &amp; activities</b> and use the <b>Show</b> switch. On a Pandora playlist, tap <b>Keep a copy</b> to save one you can edit.</p>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="spage" data-page="export" hidden>
+      <div class="sgroup pad">
+        <label class="lbl" for="expPick">What to export</label>
+        <select id="expPick"></select>
+        <button type="button" id="expCsv" class="primary">Download CSV</button>
+      </div>
+      <p class="setfoot">The file uses the same columns as TuneMyMusic exports, so you can import it into Spotify, Apple Music, YouTube Music and others from that site. Unless you choose somewhere else, it goes to your Downloads folder (on an iPhone, the Files app).</p>
+    </div>
+
+    <!-- SONG LOOK-UPS -->
+    <div class="spage" data-page="youtube" hidden>
+      <div class="sgroup pad">
+        <p class="hint">A free Google key lets Wavelength look songs up on YouTube. Google allows about <b>100 new song look-ups per day</b> on a free key; songs you have heard before are remembered and cost nothing. The setup guide (README) shows how to get a key.</p>
+        <input id="setYt" type="password" placeholder="Paste your YouTube key here" autocomplete="off" spellcheck="false">
+        <div id="usage" class="hint"></div>
+        <div class="btnrow"><button type="button" id="btnTest">Test connections</button></div>
+        <ul id="diag" class="diag"></ul>
+      </div>
+      <div class="sgroup pad">
+        <label class="chk"><input type="checkbox" id="setPre"><span>Use leftover look-ups at night<span class="hint">After 9 pm Pacific, while the app is open, it uses what is left of today's look-ups to find songs from your playlists and favorite artists that you have not played yet. Songs found are remembered and shared with your other devices.</span></span></label>
+        <div class="btnrow"><button type="button" id="btnPrefetch">Pre-load songs now</button><button type="button" id="btnPrefetchStop">Stop</button></div>
+        <p id="prefetchMsg" class="hint" role="status"></p>
+      </div>
+      <div class="sgroup pad">
+        <b>Use another device</b>
+        <p class="hint">This link carries your YouTube key, so only send it to yourself. Open it in Brave on the other device.</p>
         <div class="btnrow"><button type="button" id="btnCopyLink">Copy phone setup link</button></div>
-        <p class="hint">The phone setup link contains your YouTube key, so only send it to yourself.</p>
       </div>
-    </details>
-
-    <details class="sec">
-      <summary><b>Partner</b><small>Send songs and get a daily Blend</small></summary>
-      <div class="secbody" id="partnerBox">
-        <p id="partnerStatus" class="hint"></p>
-        <input id="myName" type="text" placeholder="Your name (shown to your partner)" autocomplete="off" spellcheck="false">
-        <input id="partnerEmail" type="email" placeholder="Your partner's email (the one they signed up with)" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="btnrow"><button type="button" id="btnLinkPartner" class="primary">Save / Link</button><button type="button" id="btnUnlink" hidden>Unlink</button></div>
-        <p id="partnerMsg" class="hint" role="status"></p>
-        <p class="hint">Linking lets that one person see what you have played (not your key or your playlists) so the Blend can mix both tastes, and lets you send songs to each other. You can unlink any time. Both of you need to link each other.</p>
+      <div class="sgroup pad">
+        <button type="button" id="btnClear" class="danger">Clear remembered songs</button>
       </div>
-    </details>
+    </div>
 
-    <details class="sec">
-      <summary><b>Music &amp; playback</b><small>How adventurous the radio is, and the screen</small></summary>
-      <div class="secbody">
-        <label class="lbl" for="setVariety">Variety</label>
+    <!-- MUSIC & PLAYBACK -->
+    <div class="spage" data-page="playback" hidden>
+      <div class="sgroup pad">
+        <label class="lbl" for="setVariety">How adventurous should the radio be?</label>
         <select id="setVariety">
           <option value="familiar">Familiar: the artist you typed, often</option>
           <option value="balanced">Balanced (like Pandora)</option>
           <option value="adventurous">Adventurous: wander further</option>
         </select>
+      </div>
+      <div class="sgroup pad">
         <label class="chk"><input type="checkbox" id="setWake"><span>Keep the screen on while playing<span class="hint">Helps on phones that pause the music when the screen locks.</span></span></label>
       </div>
-    </details>
+    </div>
 
-    <details class="sec" id="secYt">
-      <summary><b>YouTube key &amp; song look-ups</b><small>Needed to find songs</small></summary>
-      <div class="secbody">
-        <p class="hint">A free Google key lets this app look songs up on YouTube. Google allows about <b>100 song look-ups per day</b> on a free key; songs you have heard before are remembered and cost nothing. The setup guide (README) shows how to get one.</p>
-        <input id="setYt" type="password" placeholder="Paste your YouTube key here" autocomplete="off" spellcheck="false">
-        <div id="usage" class="hint"></div>
-        <div class="btnrow"><button type="button" id="btnTest">Test connections</button><button type="button" id="btnClear" class="danger">Clear remembered songs</button></div>
-        <ul id="diag" class="diag"></ul>
-        <label class="chk"><input type="checkbox" id="setPre"><span>Use leftover look-ups at night<span class="hint">After 9 pm Pacific, while the app is open, it uses what is left of today's look-ups to find songs from your playlists and favorite artists that you have not played yet. Songs found are remembered and shared with your other devices.</span></span></label>
-        <div class="btnrow"><button type="button" id="btnPrefetch">Pre-load songs now</button><button type="button" id="btnPrefetchStop">Stop</button></div>
-        <p id="prefetchMsg" class="hint" role="status"></p>
+    <!-- APPEARANCE -->
+    <div class="spage" data-page="appearance" hidden>
+      <div class="sgroup pad">
+        <label class="lbl" for="setTheme">Theme</label>
+        <select id="setTheme"><option value="system">Match my system</option><option value="dark">Dark</option><option value="light">Light</option></select>
       </div>
-    </details>
+      <p class="setfoot">Changes apply right away and are remembered on this device.</p>
+    </div>
 
-    <details class="sec">
-      <summary><b>Shortcuts (iPhone)</b><small>Home Screen icon, start in the car, ask Siri</small></summary>
-      <div class="secbody">
+    <!-- PARTNER -->
+    <div class="spage" data-page="partner" hidden>
+      <div class="sgroup pad" id="partnerBox">
+        <p id="partnerStatus" class="hint"></p>
+        <input id="myName" type="text" placeholder="Your name (shown to your partner)" autocomplete="off" spellcheck="false">
+        <input id="partnerEmail" type="email" placeholder="Your partner's email (the one they signed up with)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="btnrow"><button type="button" id="btnLinkPartner" class="primary">Save / Link</button><button type="button" id="btnUnlink" hidden>Unlink</button></div>
+        <p id="partnerMsg" class="hint" role="status"></p>
+      </div>
+      <p class="setfoot">Linking lets that one person see what you have played (not your key or your playlists) so the Blend can mix both tastes, and lets you send songs to each other. You can unlink any time. Both of you need to link each other.</p>
+    </div>
+
+    <!-- SHORTCUTS -->
+    <div class="spage" data-page="shortcuts" hidden>
+      <div class="sgroup pad">
         <p class="hint">Shortcuts is the iPhone app that can open Wavelength for you. The newest Shortcuts lets you <b>describe</b> what you want in a sentence. For each one below: tap <b>Copy prompt</b>, tap <b>Open Shortcuts app</b>, tap <b>+</b>, and paste the sentence into the box.</p>
         <div class="btnrow"><a class="plain" id="btnShortcutsApp" href="shortcuts://" style="padding:8px 12px">Open Shortcuts app</a></div>
-
-        <h4 style="margin:14px 0 4px">1. Home Screen icon (opens in Brave)</h4>
+      </div>
+      <h3 class="sglabel">1. Home Screen icon (opens in Brave)</h3>
+      <div class="sgroup pad">
         <textarea id="pr1" rows="3" readonly aria-label="Prompt 1"></textarea>
         <div class="btnrow"><button type="button" data-copy="pr1">Copy prompt</button></div>
-
-        <h4 style="margin:14px 0 4px">2. Start music when you get in the car</h4>
+      </div>
+      <h3 class="sglabel">2. Start music when you get in the car</h3>
+      <div class="sgroup pad">
         <textarea id="pr2" rows="4" readonly aria-label="Prompt 2"></textarea>
         <div class="btnrow"><button type="button" data-copy="pr2">Copy prompt</button></div>
-
-        <h4 style="margin:14px 0 4px">3. Ask Siri what is playing</h4>
+      </div>
+      <h3 class="sglabel">3. Ask Siri what is playing</h3>
+      <div class="sgroup pad">
         <div id="siriOff">
-          <p class="hint">First tap <b>Turn on</b>. You must be signed in (Account &amp; sync). The prompt appears after that.</p>
+          <p class="hint">First tap <b>Turn on</b>. You must be signed in. The prompt appears after that.</p>
           <div class="btnrow"><button type="button" id="btnSiriOn">Turn on</button></div>
         </div>
         <div id="siriOn" hidden>
@@ -298,23 +352,23 @@
           <p id="siriMsg" class="hint" role="status"></p>
         </div>
       </div>
-    </details>
+    </div>
 
-    <details class="sec">
-      <summary><b>Advanced</b><small>Only if something stops working</small></summary>
-      <div class="secbody">
+    <!-- ADVANCED -->
+    <div class="spage" data-page="advanced" hidden>
+      <div class="sgroup pad">
         <label class="lbl" for="setLf">Last.fm key (optional, needs Last.fm Pro now)</label>
         <input id="setLf" type="password" placeholder="Optional" autocomplete="off" spellcheck="false">
         <label class="lbl" for="setAlg">ListenBrainz recipe name (optional, only if "similar artists" stops working)</label>
         <input id="setAlg" type="text" placeholder="Leave empty" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="sgroup pad">
         <p id="storageInfo" class="hint"></p>
         <div class="btnrow"><button type="button" id="btnFree">Free up space</button></div>
       </div>
-    </details>
+    </div>
 
-    <p class="hint">Your keys are stored only on this device, in this browser.</p>
-    <div class="dlg-foot"><button type="button" id="btnSave" class="primary">Save</button><button class="plain" value="close">Close</button></div>
-  </form>
+  </div>
 </dialog>
 
 <button type="button" id="btnFsExit" class="plain" hidden>&times; Exit full screen</button>
@@ -340,11 +394,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=100"></script>
-<script src="playlist-io.js?v=100"></script>
-<script src="sync-config.js?v=100"></script>
-<script src="sync.js?v=100"></script>
-<script src="partner.js?v=100"></script>
-<script src="app.js?v=100"></script>
+<script src="radio-core.js?v=101"></script>
+<script src="playlist-io.js?v=101"></script>
+<script src="sync-config.js?v=101"></script>
+<script src="sync.js?v=101"></script>
+<script src="partner.js?v=101"></script>
+<script src="app.js?v=101"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@
       localStorage.setItem('sr.slim1', '1');
     } catch (e) { /* try again next time */ }
   })();
-  const DEFAULTS = { theme: 'dark', skin: 'classic', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
+  const DEFAULTS = { theme: 'dark', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
   // Back works like a real app: every screen you open adds a browser-history step, so the phone's back button and our Back button agree
@@ -66,11 +66,10 @@
   function applyTheme() {
     const t = settings.theme || 'dark', r = t === 'system' ? (sysDark && sysDark.matches ? 'dark' : 'light') : t;
     document.documentElement.dataset.theme = r;
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', (settings.skin === 'radio' ? (r === 'light' ? '#ffffff' : '#0a0a0f') : (r === 'light' ? '#fbf7f2' : '#14110f')));
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', r === 'light' ? '#ffffff' : '#0a0a0f');
   }
   if (sysDark && sysDark.addEventListener) sysDark.addEventListener('change', function () { if ((settings.theme || 'dark') === 'system') applyTheme(); });
-  function applySkin() { document.body.classList.toggle('skin-radio', settings.skin === 'radio'); applyTheme(); }
-  applySkin(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
+  applyTheme(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
   const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
   const tile = function (name, thumb) { return thumb ? '<span class="tile hasimg"><img class="timg" src="' + esc(thumb) + '" alt="" loading="lazy"></span>' : '<span class="tile" style="--h:' + hue(name) + '"><b class="ico">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</b></span>'; };
 
@@ -91,8 +90,10 @@
   // ------------------------------------------------------------------ UI helpers
   let toastTimer = null;
   function toast(msg, ms) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 4500);
+    const t = $('#toast'); t.textContent = msg;
+    try { if (t.showPopover && !t.matches(':popover-open')) t.showPopover(); } catch (e) { /* older browser: it still shows, just under dialogs */ }
+    requestAnimationFrame(function () { t.classList.add('show'); });
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); setTimeout(function () { try { if (!t.classList.contains('show') && t.hidePopover) t.hidePopover(); } catch (e) { /* ignore */ } }, 350); }, ms || 4500);
   }
   function idleStatus(msg) { if (typeof playerState === 'undefined' || playerState !== 1) setStatus(msg); }
   function setStatus(msg, isErr) { const s = $('#status'); s.textContent = msg || ''; s.classList.toggle('err', !!isErr); }
@@ -516,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 100, silentEl = null;
+  var APP_VER = 101, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1025,7 +1026,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=100').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=101').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1420,7 +1421,7 @@
     const day = ptDate(); if (buildingMix || (!force && LS.get('mixDay', '') === day)) return;
     buildingMix = true;
     try {
-      const rnd = seededRand(hashStr(day + (settings.skin || '') + (Object.keys(hist).length > 0 ? 'h' : 'n')));
+      const rnd = seededRand(hashStr(day + (Object.keys(hist).length > 0 ? 'h' : 'n')));
       const aff = affinity(), affKeys = {}; Object.keys(aff).forEach(function (k) { affKeys[k] = 1; });
       // familiar songs: what you play, recent plays counting more; before there is any history, songs from your playlists
       const now = Date.now();
@@ -2276,23 +2277,75 @@
     let big = ''; try { big = Object.keys(localStorage).filter(function (k) { return k.indexOf('sr.') === 0; }).map(function (k) { return { k: k.slice(3), n: (localStorage.getItem(k) || '').length * 2 }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (o) { return o.k + ' ' + (o.n / 1048576).toFixed(2) + ' MB'; }).join(', '); } catch (e) { /* ignore */ }
     el.textContent = (big ? 'Biggest: ' + big + '. ' : '') + 'Storage on this device: about ' + (bytes / 1048576).toFixed(1) + ' MB of roughly 5 MB. ' + (r ? 'Saved place: “' + r.song.title + '” at ' + fmtT(r.t) + ' (' + Math.max(0, Math.round((Date.now() - r.saved) / 60000)) + ' min ago).' : 'No saved place yet. Play a song for a few seconds.');
   }
-  function openSettings() {
+  const SET_TITLES = { import: 'Add a playlist', export: 'Export', youtube: 'Song look-ups', playback: 'Music & playback', appearance: 'Appearance', partner: 'Partner', shortcuts: 'Shortcuts (iPhone)', advanced: 'Advanced' };
+  const THEME_NAMES = { system: 'Match my system', dark: 'Dark', light: 'Light' }, VARIETY_NAMES = { familiar: 'Familiar', balanced: 'Balanced', adventurous: 'Adventurous' };
+  function setPage(name) {
+    document.querySelectorAll('#settings .spage').forEach(function (p) { p.hidden = p.dataset.page !== (name || 'main'); });
+    $('#setTitle').textContent = name ? SET_TITLES[name] : 'Settings'; $('#setBack').hidden = !name; $('#setScroll').scrollTop = 0;
+    if (name === 'youtube') renderUsage();
+    if (name === 'import' || name === 'export') fillExportPick();
+    if (name === 'shortcuts' && !settings.phoneSeen) { settings.phoneSeen = true; LS.set('settings', settings); renderSetup(); }
+    if (!name) renderSetup();
+  }
+  // "Get set up": the few things a new person needs, most important first; each opens the right page
+  function renderSetup() {
+    const card = $('#setupCard'); if (!card) return;
+    const mine = lists.filter(function (l) { return l.source !== 'Made for you'; }), ios = /iPhone|iPad/.test(navigator.userAgent);
+    const steps = [
+      { k: 'youtube', t: 'Add your YouTube key', s: 'Needed to find and play songs', done: !!settings.ytKey },
+      { k: 'import', t: 'Bring in your music', s: 'Playlists from Spotify, Pandora and more', done: mine.length > 0 || favs.length > 0 || stations.length > 0 },
+      { k: 'playback', t: 'Choose your radio style', s: 'Familiar, balanced or adventurous', done: !!settings.styleSet }
+    ];
+    if (ios) steps.push({ k: 'shortcuts', t: 'Add Wavelength to your Home Screen', s: 'Shortcuts and Siri', done: !!navigator.standalone || !!settings.phoneSeen });
+    const n = steps.filter(function (x) { return x.done; }).length;
+    card.hidden = n === steps.length;
+    card.innerHTML = '<div class="setuphead"><b>Get set up</b><small>' + n + ' of ' + steps.length + ' done</small></div><div class="setupbar"><i style="width:' + Math.round(100 * n / steps.length) + '%"></i></div>' +
+      steps.map(function (x) { return '<button type="button" class="setrow' + (x.done ? ' done' : '') + '" data-go="' + x.k + '"><span class="check' + (x.done ? ' on' : '') + '">✓</span><span class="lab"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></span></button>'; }).join('');
+    const set = function (k, v) { const el = document.querySelector('[data-detail="' + k + '"]'); if (el) el.textContent = v; };
+    set('import', mine.length ? mine.length + (mine.length === 1 ? ' playlist' : ' playlists') : '');
+    set('youtube', settings.ytKey ? 'Key saved' : 'Needed');
+    set('playback', VARIETY_NAMES[settings.variety] || '');
+    set('appearance', THEME_NAMES[settings.theme || 'dark'] || '');
+    set('partner', window.SRPartner && SRPartner.linked && SRPartner.linked() ? 'Linked' : 'Not linked');
+  }
+  document.addEventListener('sr-account', function () { renderSetup(); });
+  function openSettings(page) {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
-    $('#setTheme').value = settings.theme || 'dark'; $('#secYt').open = !settings.ytKey;
-    $('#setPre').checked = settings.prefetch !== false; $('#setSkin').value = settings.skin; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
+    $('#setTheme').value = settings.theme || 'dark';
+    $('#setPre').checked = settings.prefetch !== false; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
     $('#diag').innerHTML = ''; renderUsage(); renderStorageInfo(); fillExportPick();
+    setPage(typeof page === 'string' ? page : null);
     $('#settings').showModal();
   }
-  function saveSettings() {
+  let savedTimer = 0;
+  function saveSettings(quiet) {
     settings.ytKey = $('#setYt').value.trim(); settings.lfKey = $('#setLf').value.trim(); settings.lbAlg = $('#setAlg').value.trim();
-    settings.prefetch = $('#setPre').checked; settings.theme = $('#setTheme').value; settings.skin = $('#setSkin').value; applySkin(); settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
+    settings.prefetch = $('#setPre').checked; settings.theme = $('#setTheme').value; settings.variety = $('#setVariety').value; settings.wakeLock = $('#setWake').checked;
     LS.set('settings', settings);
     const u = usage(); if (u.out && settings.ytKey) { u.out = false; LS.set('ytUsage', u); }
-    toast('Saved.'); renderStations(); renderUsage();
+    if (!quiet) toast('Saved.');
+    const tag = $('#setSaved'); if (tag) { tag.textContent = 'Saved'; tag.classList.add('on'); clearTimeout(savedTimer); savedTimer = setTimeout(function () { tag.classList.remove('on'); }, 1400); }
+    renderStations(); renderUsage(); renderSetup();
   }
+  // polished-app behavior: changes save themselves
+  (function wireSettingsSheet() {
+    const dlg = $('#settings'); let t = 0;
+    dlg.addEventListener('click', function (e) {
+      const g = e.target.closest('[data-go]'); if (g) { setPage(g.dataset.go); return; }
+      if (e.target.closest('#setBack')) setPage(null);
+      else if (e.target.closest('#setClose')) dlg.close();
+    });
+    dlg.addEventListener('input', function (e) { if (e.target.matches('#setYt,#setLf,#setAlg')) { clearTimeout(t); t = setTimeout(function () { saveSettings(true); }, 600); } });
+    dlg.addEventListener('change', function (e) {
+      if (!e.target.matches('#setYt,#setLf,#setAlg,#setTheme,#setVariety,#setWake,#setPre')) return;
+      if (e.target.id === 'setVariety') settings.styleSet = true;
+      saveSettings(true);
+    });
+    dlg.addEventListener('close', function () { clearTimeout(t); saveSettings(true); });
+  })();
 
   async function runDiagnostics() {
-    saveSettings();
+    saveSettings(true);
     const ul = $('#diag'); ul.innerHTML = '';
     const line = function (ok, text) { const li = document.createElement('li'); li.className = ok ? 'ok' : 'bad'; li.textContent = (ok ? '✓ ' : '✗ ') + text; ul.appendChild(li); };
     const radiohead = 'a74b1b7f-71a5-4011-9441-d0b5e4122711';
@@ -2409,12 +2462,30 @@
   $('#expTxt').addEventListener('click', function () { download(exportList.name, PIO.toText(exportList), 'text/plain'); });
   $('#expCopy').addEventListener('click', function () { copyText(PIO.toText(exportList), 'List copied.', 'Copy this list:'); });
   $('#expClose').addEventListener('click', function () { $('#exportDlg').close(); });
-  $('#btnSettings').addEventListener('click', openSettings);
-  $('#nudgeOpen').addEventListener('click', openSettings);
+  // left/right arrows on rows that scroll sideways (for mouse users; phones just swipe)
+  (function rowArrows() {
+    function wrap(el) {
+      el.dataset.rs = '1';
+      const w = document.createElement('div'), l = document.createElement('button'), r = document.createElement('button');
+      w.className = 'rswrap'; l.className = 'rsbtn l'; r.className = 'rsbtn r'; l.type = r.type = 'button';
+      l.textContent = '‹'; r.textContent = '›'; l.setAttribute('aria-label', 'Scroll left'); r.setAttribute('aria-label', 'Scroll right');
+      el.replaceWith(w); w.append(el, l, r);
+      const upd = function () { const max = el.scrollWidth - el.clientWidth; l.hidden = el.scrollLeft < 8; r.hidden = max < 8 || el.scrollLeft > max - 8; };
+      l.addEventListener('click', function () { el.scrollBy({ left: -el.clientWidth * 0.8, behavior: 'smooth' }); });
+      r.addEventListener('click', function () { el.scrollBy({ left: el.clientWidth * 0.8, behavior: 'smooth' }); });
+      el.addEventListener('scroll', upd, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(upd).observe(el);
+      upd(); setTimeout(upd, 600);
+    }
+    let pending = false;
+    function scan() { pending = false; document.querySelectorAll('.rowscroll:not([data-rs]), .chiprow:not([data-rs])').forEach(wrap); }
+    new MutationObserver(function () { if (!pending) { pending = true; requestAnimationFrame(scan); } }).observe(document.body, { childList: true, subtree: true });
+    scan();
+  })();
+  $('#btnSettings').addEventListener('click', function () { openSettings(); });
+  $('#nudgeOpen').addEventListener('click', function () { openSettings('youtube'); });
   // theme and layout apply the moment you change them
   $('#setTheme').addEventListener('change', function (e) { settings.theme = e.target.value; LS.set('settings', settings); applyTheme(); });
-  $('#setSkin').addEventListener('change', function (e) { settings.skin = e.target.value; LS.set('settings', settings); applySkin(); });
-  $('#btnSave').addEventListener('click', function () { saveSettings(); $('#settings').close(); });
   $('#btnTest').addEventListener('click', runDiagnostics);
   $('#btnCopyLink').addEventListener('click', copySetupLink);
   $('#btnFree').addEventListener('click', function () { Object.keys(localStorage).filter(function (k) { return /^sr\.(dc_|artc$|tracks$|gscore$)/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); toast('Freed up space. Suggestions will rebuild.'); renderStorageInfo(); });

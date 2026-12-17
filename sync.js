@@ -110,13 +110,23 @@
 
   function touch() { if (!configured() || !session) return; clearTimeout(timer); timer = setTimeout(function () { syncNow(true); }, 8000); }
 
+  var cap = function (t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
+  var hueOf = function (t) { var h = 0; String(t).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
+  function accountChanged() { try { document.dispatchEvent(new Event('sr-account')); } catch (e) { /* ignore */ } }
   async function renderAccount() {
     var box = $('#syncBox'); if (!box) return;
-    if (!configured()) { box.querySelector('#syncForm').hidden = true; box.querySelector('#syncIn').hidden = true; say('Sync is not set up yet.'); return; }
+    var so = $('#signOutRow');
+    if (!configured()) { box.querySelector('#syncForm').hidden = true; box.querySelector('#syncIn').hidden = true; if (so) so.hidden = true; say('Sync is not set up yet.'); accountChanged(); return; }
     var u = null; try { u = (await (await client()).auth.getUser()).data.user; } catch (e) { /* offline */ }
     session = u;
-    box.querySelector('#syncForm').hidden = !!u; box.querySelector('#syncIn').hidden = !u;
-    if (u) $('#syncWho').textContent = u.email;
+    box.querySelector('#syncForm').hidden = !!u; box.querySelector('#syncIn').hidden = !u; if (so) so.hidden = !u;
+    if (u) {
+      var nm = (localStorage.getItem('sr.myName') || '').trim() || cap(String(u.email || '').split('@')[0]) || 'Me';
+      $('#syncWho').textContent = u.email;
+      var av = $('#avatar'); if (av) { av.textContent = (nm.charAt(0) || '?').toUpperCase(); av.style.setProperty('--h', hueOf(u.email || nm)); }
+      var an = $('#acctName'); if (an) an.textContent = nm;
+    }
+    accountChanged();
   }
 
   async function auth(kind) {
