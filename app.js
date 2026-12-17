@@ -517,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 104, silentEl = null;
+  var APP_VER = 105, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1026,7 +1026,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=104').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=105').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2222,6 +2222,7 @@
   setTimeout(autoResumeFromLink, 1500);
 
   // ------------------------------------------------------------------ night top-up: spend leftover look-ups on songs you will likely play
+  const ptMin = function () { const p = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hour12: false }).split(':'); return (Number(p[0]) % 24) * 60 + Number(p[1]); };
   const hourPT = function () { return Number(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false })) % 24; };
   let prefetching = false, prefetchStop = false;
   function prefetchSay(msg) { const el = $('#prefetchMsg'); if (el) el.textContent = msg; }
@@ -2240,7 +2241,7 @@
   }
   async function prefetchSongs(manual) {
     if (prefetching) return; if (!settings.ytKey) { prefetchSay('Add your YouTube key first.'); return; }
-    prefetching = true; prefetchStop = false; let done = 0;
+    prefetching = true; prefetchStop = false; let done = 0; const day0 = ptDate();
     const reserve = manual ? 2 : 10;
     try {
       prefetchSay('Looking for songs to pre-load…');
@@ -2248,7 +2249,7 @@
       if (!cands.length) { prefetchSay('Nothing new to pre-load: your playlists and favorite artists are already covered.'); return; }
       for (const c of cands) {
         const u = usage();
-        if (prefetchStop || u.out || u.n >= 100 - reserve) break;
+        if (prefetchStop || u.out || u.n >= 100 - reserve || ptDate() !== day0) break;   // stop at midnight: tomorrow's look-ups are not leftovers
         if (!manual && document.visibilityState !== 'visible') break;
         const before = usage().n;
         try { const v = await resolveVideo(c.artist, c.title); if (v) done++; } catch (e) { break; }
@@ -2261,12 +2262,12 @@
   }
   function maybeAutoPrefetch() {
     if (settings.prefetch === false || !settings.ytKey || prefetching || document.visibilityState !== 'visible') return;
-    if (hourPT() < 21) return;                         // only late in the day, when the leftovers would otherwise be wasted
+    if (ptMin() < 23 * 60 + 30) return;                // only in the last half hour before the midnight Pacific reset, when the leftovers would otherwise be wasted
     const u = usage(); if (u.out || u.n >= 90) return;
     prefetchSongs(false);
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(maybeAutoPrefetch, 20000); });
-  setTimeout(maybeAutoPrefetch, 30000); setInterval(maybeAutoPrefetch, 20 * 60000);
+  setTimeout(maybeAutoPrefetch, 30000); setInterval(maybeAutoPrefetch, 5 * 60000);
   $('#btnPrefetch').addEventListener('click', function () { prefetchSongs(true); });
   $('#btnPrefetchStop').addEventListener('click', function () { prefetchStop = true; });
 
