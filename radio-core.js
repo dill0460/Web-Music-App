@@ -1,4 +1,4 @@
-/* Seed Radio – station brain (pure logic, no network, no page access).
+/* Wavelength – station brain (pure logic, no network, no page access).
    It decides WHICH artist and WHICH song come next. app.js does the fetching and playing. */
 (function (root) {
   'use strict';

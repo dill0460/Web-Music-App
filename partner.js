@@ -1,4 +1,4 @@
-/* Seed Radio – partner features: link two accounts, a daily Blend of both tastes, and "send to partner".
+/* Wavelength – partner features: link two accounts, a daily Blend of both tastes, and "send to partner".
    Needs supabase-setup-3.sql; until that has been run everything here quietly stays hidden. */
 (function (root) {
   'use strict';
@@ -43,7 +43,7 @@
     try {
       var c = await sb(), f = await c.from('seed_radio_profiles').select('user_id,email').eq('email', email).maybeSingle();
       if (f.error) { say(missing(f.error) ? 'The extra setup (supabase-setup-3.sql) has not been run yet.' : f.error.message, true); return; }
-      if (!f.data) { say('No Seed Radio account uses that email yet. Ask them to create their account and open the app once, then try again.', true); return; }
+      if (!f.data) { say('No Wavelength account uses that email yet. Ask them to create their account and open the app once, then try again.', true); return; }
       if (f.data.user_id === me.id) { say('That is your own email.', true); return; }
       var r = await c.from('seed_radio_partners').upsert({ user_id: me.id, partner_id: f.data.user_id }, { onConflict: 'user_id' });
       if (r.error) { say(r.error.message, true); return; }

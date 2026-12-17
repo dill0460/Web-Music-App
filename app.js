@@ -1,4 +1,4 @@
-/* Seed Radio – the app: talks to the music-data services, finds songs on YouTube, plays them endlessly. */
+/* Wavelength – the app: talks to the music-data services, finds songs on YouTube, plays them endlessly. */
 (function () {
   'use strict';
   const C = window.RadioCore;
@@ -516,7 +516,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 99, silentEl = null;
+  var APP_VER = 100, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -616,7 +616,6 @@
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
-    $('#btnUp').classList.remove('on');
   }
   function modeName() { return !mode ? '' : mode.kind === 'station' ? (st ? st.name : '') : mode.kind === 'list' ? mode.list.name : 'Live from Pandora'; }
   function renderNextUp() {
@@ -657,7 +656,7 @@
   function setMediaSession(t) {
     if (!('mediaSession' in navigator)) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: modeName() || 'Seed Radio', artwork: t.art ? [{ src: t.art, sizes: '300x300', type: 'image/jpeg' }] : [] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: modeName() || 'Wavelength', artwork: t.art ? [{ src: t.art, sizes: '300x300', type: 'image/jpeg' }] : [] });
       navigator.mediaSession.setActionHandler('play', remotePlay);   // car, headphones, Siri "play"
       navigator.mediaSession.setActionHandler('stop', function () { userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
@@ -741,12 +740,12 @@
     let st = playerState; try { st = player.getPlayerState(); } catch (e) { /* use the last known state */ }
     if (st === YT_STATE.PLAYING || (st === 3 && !userPaused)) { userPaused = true; player.pauseVideo(); setPlayIcon(false); } else { userPaused = false; player.playVideo(); setPlayIcon(true); }
   }
-  function thumbs(kind) {
+  function thumbs(kind, quiet) {
     if (!mode || mode.kind !== 'station' || !st || !current) return;
     C.feedback(st, current.artistKey, kind, current.key); saveStations();
     if (mode && mode.plan) { mode.plan = []; planAhead(); }   // your thumbs change what comes next, so re-plan
     if (kind === 'down') { toast('Got it, I will not play that one again.'); skip(); }
-    else { $('#btnUp').classList.add('on'); toast('Nice. More like ' + current.artist + ' coming up.'); const a = st.artists[current.artistKey]; if (a && !a.expanded) expand(a); }
+    else { if (!quiet) toast('Nice. More like ' + current.artist + ' coming up.'); const a = st.artists[current.artistKey]; if (a && !a.expanded) expand(a); }
   }
 
   // ------------------------------------------------------------------ views
@@ -783,7 +782,7 @@
     const seenL = {};
     $('#listList').innerHTML = sorted.filter(function (l) { const k = l.name.trim().toLowerCase() + '|' + l.tracks.length; return seenL[k] ? false : (seenL[k] = 1); }).map(function (l) {
       const first = (l.tracks[0] || {}).artist || l.name;
-      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source === 'File' ? 'Imported' : l.source) + '</small></button>' +
+      return '<li><button class="go" data-pl="' + esc(l.id) + '" data-art-for="' + esc(first) + '">' + tile(l.name, artHooks.thumb && artHooks.thumb(first)) + '<b>' + esc(l.name) + '</b><small>Playlist · ' + l.tracks.length + ' songs · ' + esc(l.source === 'File' ? 'Imported' : l.source === 'Seed' + ' Radio' ? 'Wavelength' : l.source) + '</small></button>' +
         '<button class="mini" data-shuf="' + esc(l.id) + '" title="Shuffle play">Shuffle</button>' +
         '<button class="mini" data-rad="' + esc(l.id) + '" title="Start a radio station from the artists in this playlist">Radio</button>' +
         (window.SRPartner && SRPartner.linked() ? '<button class="mini" data-sendlist="' + esc(l.id) + '">Send</button>' : '') +
@@ -796,9 +795,10 @@
   function resetPlayback(newMode) {
     epoch++; filling = null; advancing = false; st = null; mode = newMode; queue = []; current = null; historyList = []; consecutiveErrors = 0; altIdx = 0;
     if (player && playerReady) { try { player.stopVideo(); } catch (e) { /* ignore */ } }
-    $('#btnUp').hidden = $('#btnDown').hidden = newMode.kind !== 'station';
+    $('#btnDown').hidden = newMode.kind !== 'station';
+    $('#btnAddArtist').hidden = newMode.kind !== 'station';
     $('#bridgeBar').hidden = newMode.kind !== 'bridge'; $('#miniBar').classList.remove('on');
-    $('#addForm').hidden = newMode.kind !== 'station';
+    $('#addForm').hidden = true;   // opens from the "+ Add artist" button, stations only
     const ab = $('#addChoices'); if (ab) ab.hidden = true;
     ext.send({ type: 'bridge', active: newMode.kind === 'bridge' });
   }
@@ -898,7 +898,7 @@
   const likeKey = function (t) { return C.norm(t.artist) + '|' + C.norm(t.title); };
   function likedList(create) {
     let l = lists.find(function (x) { return x.id === LIKED_ID; });
-    if (!l && create) { l = { id: LIKED_ID, name: 'Liked songs', source: 'Seed Radio', tracks: [], added: Date.now(), liked: true }; lists.unshift(l); }
+    if (!l && create) { l = { id: LIKED_ID, name: 'Liked songs', source: 'Wavelength', tracks: [], added: Date.now(), liked: true }; lists.unshift(l); }
     return l;
   }
   const isLiked = function (t) { const l = likedList(false), k = t ? likeKey(t) : ''; return !!(l && k && l.tracks.some(function (x) { return likeKey(x) === k; })); };
@@ -911,7 +911,10 @@
     if (!t) return;
     const l = likedList(true), k = likeKey(t), i = l.tracks.findIndex(function (x) { return likeKey(x) === k; });
     if (i >= 0) { l.tracks.splice(i, 1); toast('Removed from Liked songs.'); }
-    else { l.tracks.unshift({ artist: t.artist, title: t.title }); toast('Added to Liked songs.'); }
+    else {
+      l.tracks.unshift({ artist: t.artist, title: t.title });
+      if (mode && mode.kind === 'station' && st && current) { thumbs('up', true); toast('Liked. More like ' + t.artist + ' coming up.'); } else toast('Added to Liked songs.');
+    }
     l.added = Date.now(); saveLists(); updateLikeBtn(t);
   }
   function updateLikeBtn(t) {
@@ -993,13 +996,13 @@
   }
 
   // ---- built-in Pandora genre playlists: shipped with the app (pandora-genres.json), same for every user, never saved or synced.
-  // They appear inside Genres / Moods & Activities; a switch picks Seed Radio, Pandora or both.
+  // They appear inside Genres / Moods & Activities; a switch picks Wavelength, Pandora or both.
   let builtin = [];
   const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏', 'Happy': '☀️', 'Workout': '💪', 'Cleaning': '🧼', 'Focus': '🎯', 'Lazy Day': '🛋️', 'Driving': '🚗', 'BBQ': '🍔', 'Chill': '🌊', 'Gaming': '🎮', 'Fall Chill': '🍂', 'Brunch': '🥞', 'Family Time': '👨‍👩‍👧', 'Love Songs': '❤️' };
   let srcPref = LS.get('srcpref', 'both');
   const panName = function (l) { return l.name.replace(/^Pandora: /, ''); };
   const srcSwitch = function () {
-    return '<div class="seg" role="group" aria-label="Where from"><span>Show</span>' + [['both', 'Both'], ['seed', 'Seed Radio'], ['pandora', 'Pandora']].map(function (x) {
+    return '<div class="seg" role="group" aria-label="Where from"><span>Show</span>' + [['both', 'Both'], ['seed', 'Wavelength'], ['pandora', 'Pandora']].map(function (x) {
       return '<button type="button" data-act="src" data-src="' + x[0] + '"' + (srcPref === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
   };
@@ -1022,7 +1025,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=99').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=100').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -1121,7 +1124,7 @@
   }
   async function exportLink() {
     let base = $('#expBaseRow').hidden ? baseUrl() : $('#expBase').value.trim();
-    if (!/^https?:\/\//i.test(base)) { $('#expMsg').textContent = 'Type the web address of Seed Radio as your phone sees it (your GitHub address), then try again.'; return; }
+    if (!/^https?:\/\//i.test(base)) { $('#expMsg').textContent = 'Type the web address of Wavelength as your phone sees it (your GitHub address), then try again.'; return; }
     if (!$('#expBaseRow').hidden) { settings.publicUrl = base; LS.set('settings', settings); }
     const link = await PIO.makeLink(base, exportList);
     if (link.length > 60000) { $('#expMsg').textContent = 'This playlist is too big for a link (' + link.length + ' characters). Use “Save as file” instead.'; return; }
@@ -1779,17 +1782,19 @@
     if (!j || !(j.plainLyrics || j.instrumental)) { try { const rows = await getJson('https://lrclib.net/api/search?q=' + enc(first + ' ' + title), { timeout: 10000 }); j = (rows || []).find(function (x) { return x.plainLyrics || x.instrumental; }) || null; } catch (e) { j = null; } }
     return (lyricMemo[k] = j ? (j.instrumental ? 'Instrumental (no lyrics).' : j.plainLyrics) : null);
   }
+  const npOpen = function (k, dflt) { const o = LS.get('npOpen', {}); return k in o ? !!o[k] : dflt; };
+  $('#songInfo').addEventListener('toggle', function (e) { const d = e.target; if (d.dataset && d.dataset.k) { const o = LS.get('npOpen', {}); o[d.dataset.k] = d.open; LS.set('npOpen', o); } }, true);
   async function loadSongInfo(t) {
     const box = $('#songInfo'); infoFor = t;
-    box.innerHTML = '<h3>Song info</h3><p class="hint">Loading…</p>';
+    box.innerHTML = '<details class="infosec" data-k="info"' + (npOpen('info', true) ? ' open' : '') + '><summary>Song info</summary><p class="hint">Loading…</p></details>';
     await sleep(1200); if (infoFor !== t) return;           // skipping quickly should not hammer Apple's search
     const got = await Promise.all([findApple(t).catch(function () { return null; }), findLyrics(t).catch(function () { return null; })]);
     if (infoFor !== t) return;
     const a = got[0], ly = got[1], line = function (k, v) { return v ? '<div><b>' + k + '</b> ' + esc(v) + '</div>' : ''; };
-    box.innerHTML = '<h3>Song info</h3>' + (a
+    box.innerHTML = '<details class="infosec" data-k="info"' + (npOpen('info', true) ? ' open' : '') + '><summary>Song info</summary>' + (a
       ? line('Artist', t.artist) + line('Album', a.collectionName) + line('Released', (a.releaseDate || '').slice(0, 4)) + line('Genre', a.primaryGenreName) + line('Track', a.trackNumber ? a.trackNumber + ' of ' + a.trackCount : '') + line('Length', a.trackTimeMillis ? fmtDur(a.trackTimeMillis) : '') + (a.trackExplicitness === 'explicit' ? line('Rating', 'Explicit') : '')
-      : line('Artist', t.artist) + '<p class="hint">No album details found for this one.</p>')
-      + '<h3>Lyrics</h3>' + (ly ? '<pre class="lyrics">' + esc(ly) + '</pre>' : '<p class="hint">No lyrics found for this song.</p>');
+      : line('Artist', t.artist) + '<p class="hint">No album details found for this one.</p>') + '</details>'
+      + '<details class="infosec" data-k="lyrics"' + (npOpen('lyrics', false) ? ' open' : '') + '><summary>Lyrics</summary>' + (ly ? '<pre class="lyrics">' + esc(ly) + '</pre>' : '<p class="hint">No lyrics found for this song.</p>') + '</details>';
   }
 
   // Now Playing > "Go to album": find this song's album on Apple, then open the album starting at this song
@@ -2315,10 +2320,15 @@
     e.preventDefault(); clearTimeout(searchTimer); const q = $('#seedInput').value.trim(); if (!q) return;
     addRecent(q); searchFor(q);
   });
+  const addArtistBtn = $('#btnAddArtist');
+  if (addArtistBtn) addArtistBtn.addEventListener('click', function () {
+    const f = $('#addForm'); f.hidden = !f.hidden;
+    if (!f.hidden && st) { $('#addLabel').textContent = 'Add an artist to “' + st.name + '”'; $('#addInput').focus(); }
+  });
   $('#addForm').addEventListener('submit', function (e) {
     e.preventDefault(); const q = $('#addInput').value.trim(); if (!q) return; $('#addInput').value = '';
     let box = $('#addChoices'); if (!box) { box = document.createElement('div'); box.id = 'addChoices'; box.className = 'choices'; $('#addForm').after(box); }
-    chooseArtist(q, box, addArtistToStation);
+    chooseArtist(q, box, function (a) { $('#addForm').hidden = true; addArtistToStation(a); });
   });
   $('#stationList').addEventListener('click', function (e) {
     const del = e.target.closest('[data-del]'); const go = e.target.closest('[data-id]');
@@ -2382,7 +2392,7 @@
     const which = $('#expPick').value, one = lists.find(function (l) { return l.id === which; });
     if (!lists.length && !stations.length) { toast('Nothing to export yet.'); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([libraryCsv(which)], { type: 'text/csv;charset=utf-8' }));
-    a.download = (one ? one.name.replace(/[^\w\- ]+/g, '').trim() || 'playlist' : 'Seed Radio Library') + '.csv';
+    a.download = (one ? one.name.replace(/[^\w\- ]+/g, '').trim() || 'playlist' : 'Wavelength Library') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast('Saved ' + a.download + '. Look in your Downloads folder (on an iPhone, the Files app).', 7000);
   });
@@ -2421,7 +2431,6 @@
   $('#miniPlay').addEventListener('click', function () { if (!mode && getResume()) doResume(); else playPause(); }); $('#miniNext').addEventListener('click', skip);
   $('#btnPrev').addEventListener('click', prev);
   $('#btnPlay').addEventListener('click', playPause);
-  $('#btnUp').addEventListener('click', function () { thumbs('up'); });
   $('#btnDown').addEventListener('click', function () { thumbs('down'); });
 
   renderStations(); renderLists(); renderBridgeCard(); renderUsage();
@@ -2456,9 +2465,9 @@
     const here = location.origin + location.pathname;
     const fillPrompts = function () {
       const siri = npUrl();
-      $('#pr1').value = 'Make a shortcut named Seed Radio that opens this link: brave://open-url?url=' + encodeURIComponent(here) + '  Then add it to my Home Screen.';
+      $('#pr1').value = 'Make a shortcut named Wavelength that opens this link: brave://open-url?url=' + encodeURIComponent(here) + '  Then add it to my Home Screen.';
       $('#pr2').value = 'Make a personal automation that runs immediately, with no asking, when my car\'s Bluetooth connects. It should open this link: brave://open-url?url=' + encodeURIComponent(here + '?resume=1');
-      $('#pr3').value = siri ? 'Make a shortcut named Seed Radio that gets the contents of this URL: ' + siri + '  and then speaks the text it returns out loud.' : '';
+      $('#pr3').value = siri ? 'Make a shortcut named Wavelength that gets the contents of this URL: ' + siri + '  and then speaks the text it returns out loud.' : '';
       $('#siriOff').hidden = !!siri; $('#siriOn').hidden = !siri;
     };
     fillPrompts();

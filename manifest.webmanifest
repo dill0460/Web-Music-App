@@ -1,7 +1,7 @@
 {
-  "name": "Seed Radio",
-  "short_name": "Seed Radio",
-  "description": "Type a band, get an endless radio station of similar music.",
+  "name": "Wavelength",
+  "short_name": "Wavelength",
+  "description": "Wavelength: find yours. Endless ad-free radio built from the artists you love.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

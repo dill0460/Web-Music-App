@@ -1,4 +1,4 @@
-/* Seed Radio – optional account + sync (Supabase). Keeps each person's playlists and stations in their own
+/* Wavelength – optional account + sync (Supabase). Keeps each person's playlists and stations in their own
    private row, so they follow you between computer and phone. Does nothing until sync-config.js is filled in. */
 (function (root) {
   'use strict';

@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
 <meta name="seed-radio" content="1">
-<title>Seed Radio</title>
+<title>Wavelength</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Seed Radio">
+<meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=99">
+<link rel="stylesheet" href="style.css?v=100">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <h1><a href="./" id="homeLink" title="Go to Home">Seed&nbsp;Radio</a></h1>
+    <h1><a href="./" id="homeLink" title="Go to Home"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="wg" x1="40" y1="0" x2="472" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#ff6b81"/></linearGradient></defs><path d="M64 256C104 380 152 380 192 256S280 132 320 256S408 380 448 256" fill="none" stroke="url(#wg)" stroke-width="40" stroke-linecap="round"/><circle cx="256" cy="163" r="46" fill="#ffb454" opacity=".28"/><circle cx="256" cy="163" r="27" fill="#fff"/></svg><span class="wmwrap"><span class="wm">Wavelength</span><small class="tag">Find yours</small></span></a></h1>
     <button id="btnSettings" class="icon-btn" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -98,9 +98,23 @@
           <div id="npTitle" class="title">&nbsp;</div>
           <div id="npArtist" class="artist">&nbsp;</div>
           <div id="npStation" class="station"></div>
-          <div class="npbtns"><button type="button" id="btnAddPl" class="plain">Add to playlist</button><button type="button" id="btnFull" class="plain">Full screen</button><button type="button" id="btnAlbum" class="plain">Go to album</button><button type="button" id="btnLike" class="plain" aria-pressed="false">&#9825; Like</button><button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button><button type="button" id="btnBand" class="plain">Go to artist</button></div>
+          <button type="button" id="btnAddArtist" class="plain addartist" hidden>+ Add artist to this station</button>
         </div>
       </div>
+
+      <div class="npbtns">
+        <button type="button" id="btnBand" class="plain">Go to artist</button>
+        <button type="button" id="btnAlbum" class="plain">Go to album</button>
+        <button type="button" id="btnFull" class="plain">Full screen</button>
+        <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
+        <button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button>
+        <button type="button" id="btnLike" class="plain" aria-pressed="false">&#9825; Like</button>
+      </div>
+      <form id="addForm" class="addpanel" autocomplete="off" hidden>
+        <label for="addInput" id="addLabel">Add an artist to this station</label>
+        <div class="addrow"><input id="addInput" type="text" placeholder="Artist or band name" spellcheck="false"><button type="submit" class="primary">Add</button></div>
+        <small class="hint">This adds to the station that is playing. It does not start a new one.</small>
+      </form>
 
       <div class="bar"><div id="barFill"></div></div>
 
@@ -118,9 +132,6 @@
         <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
         </button>
-        <button id="btnUp" class="ctl" aria-label="Thumbs up: play more like this" title="More like this">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
-        </button>
       </div>
 
       <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
@@ -130,11 +141,6 @@
       </div>
       <p id="status" class="status" role="status"></p>
       <div class="upnext"><b>Up next</b><ol id="nextUp" class="nextup"></ol></div>
-
-      <form id="addForm" class="addrow" autocomplete="off">
-        <input id="addInput" type="text" placeholder="Add another artist to this station" spellcheck="false">
-        <button type="submit">Add</button>
-      </form>
 
       <details id="historyBox">
         <summary>Recently played</summary>
@@ -269,7 +275,7 @@
     <details class="sec">
       <summary><b>Shortcuts (iPhone)</b><small>Home Screen icon, start in the car, ask Siri</small></summary>
       <div class="secbody">
-        <p class="hint">Shortcuts is the iPhone app that can open Seed Radio for you. The newest Shortcuts lets you <b>describe</b> what you want in a sentence. For each one below: tap <b>Copy prompt</b>, tap <b>Open Shortcuts app</b>, tap <b>+</b>, and paste the sentence into the box.</p>
+        <p class="hint">Shortcuts is the iPhone app that can open Wavelength for you. The newest Shortcuts lets you <b>describe</b> what you want in a sentence. For each one below: tap <b>Copy prompt</b>, tap <b>Open Shortcuts app</b>, tap <b>+</b>, and paste the sentence into the box.</p>
         <div class="btnrow"><a class="plain" id="btnShortcutsApp" href="shortcuts://" style="padding:8px 12px">Open Shortcuts app</a></div>
 
         <h4 style="margin:14px 0 4px">1. Home Screen icon (opens in Brave)</h4>
@@ -288,7 +294,7 @@
         <div id="siriOn" hidden>
           <textarea id="pr3" rows="4" readonly aria-label="Prompt 3"></textarea>
           <div class="btnrow"><button type="button" data-copy="pr3">Copy prompt</button><button type="button" id="btnSiriTest">Test it</button></div>
-          <p class="hint">Tap <b>Test it</b> first. It should say &ldquo;Siri would say: &hellip;&rdquo;. Then make the shortcut with the prompt and say &ldquo;Hey Siri, Seed Radio&rdquo;.</p>
+          <p class="hint">Tap <b>Test it</b> first. It should say &ldquo;Siri would say: &hellip;&rdquo;. Then make the shortcut with the prompt and say &ldquo;Hey Siri, Wavelength&rdquo;.</p>
           <p id="siriMsg" class="hint" role="status"></p>
         </div>
       </div>
@@ -325,7 +331,7 @@
     <div class="dlg-head"><h2>Share playlist</h2><button type="button" id="expClose" class="icon-btn" aria-label="Close">&times;</button></div>
     <p id="expTitle" class="hint"></p>
     <div id="expBaseRow" hidden>
-      <label class="lbl" for="expBase">Your phone's Seed Radio address (the web address you use on the phone, e.g. your GitHub address)</label>
+      <label class="lbl" for="expBase">Your phone's Wavelength address (the web address you use on the phone, e.g. your GitHub address)</label>
       <input id="expBase" type="text" placeholder="https://yourname.github.io/seed-radio/" spellcheck="false" autocapitalize="off">
     </div>
     <div class="btnrow"><button type="button" id="expLink" class="primary">Copy phone link</button><button type="button" id="expJson">Save as file (.json)</button><button type="button" id="expTxt">Save as text (.txt)</button><button type="button" id="expCopy">Copy list</button></div>
@@ -334,11 +340,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=99"></script>
-<script src="playlist-io.js?v=99"></script>
-<script src="sync-config.js?v=99"></script>
-<script src="sync.js?v=99"></script>
-<script src="partner.js?v=99"></script>
-<script src="app.js?v=99"></script>
+<script src="radio-core.js?v=100"></script>
+<script src="playlist-io.js?v=100"></script>
+<script src="sync-config.js?v=100"></script>
+<script src="sync.js?v=100"></script>
+<script src="partner.js?v=100"></script>
+<script src="app.js?v=100"></script>
 </body>
 </html>

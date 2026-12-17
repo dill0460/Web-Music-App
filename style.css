@@ -40,7 +40,7 @@ label{display:block;margin-bottom:8px;color:var(--muted)}
 .playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r);overflow:hidden}
 .playerWrap iframe,.playerWrap #ytPlayer{position:absolute;inset:0;width:100%;height:100%;border:0}
 .now{display:flex;gap:14px;align-items:center;margin:16px 0 10px}
-.now img{width:72px;height:72px;border-radius:10px;background:var(--panel2);object-fit:cover;flex:none}
+.now img{width:88px;height:88px;border-radius:10px;background:var(--panel2);object-fit:cover;flex:none}
 .now img[src=""],.now img:not([src]){visibility:hidden}
 .meta{min-width:0}.title{font-size:1.15rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .artist{color:var(--text);opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -261,7 +261,7 @@ html[data-theme=light] .nudge{background:#d977060f}
 .rqhead{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.rqrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.rq{flex:1;text-align:left;background:none;border:0;padding:12px 4px;color:inherit;font:inherit}
 .albinfo{margin:18px 4px 90px}.albinfo h3{margin:0 0 6px;font-size:1rem}.albinfo div{padding:2px 0;font-size:.9rem}.albinfo b{display:inline-block;min-width:5.5em;color:var(--muted);font-weight:600}
 
-.npbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.npbtns .plain{padding:6px 12px}
+.npbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}.npbtns .plain{padding:9px 4px;min-height:42px;font-size:.88rem;line-height:1.15}
 .playerWrap.fs{position:fixed;inset:0;z-index:9998;width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
 #btnFsExit{position:fixed;top:10px;right:10px;z-index:9999;background:rgba(0,0,0,.7);color:#fff;border:1px solid #666}
 .rqrow .srow{flex:1;border-bottom:0}.plsearch{margin:8px 0}.plsearch input{width:100%;box-sizing:border-box}
@@ -281,3 +281,23 @@ body.skin-radio[data-tab=collection][data-filter=stations] #favList,body.skin-ra
 .arow .hrt2{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:1.3rem;padding:0}
 body.skin-radio[data-tab=collection][data-filter=stations] #favBar,body.skin-radio[data-tab=collection][data-filter=lists] #favBar,body.skin-radio[data-tab=collection][data-filter=artists] #btnShuffleSt{display:none}
 #btnLike.on{color:#ff6b81;font-weight:700}
+
+/* header: logo mark + name + tagline */
+.top h1::before{display:none}
+.top h1 a{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;flex:none}
+.wmwrap{display:flex;flex-direction:column;line-height:1.05}
+.wm{font-weight:800;letter-spacing:.01em}
+.tag{font-size:.7rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:3px}
+/* add-artist panel (stations only) */
+.addartist{margin-top:8px;padding:6px 12px;font-size:.85rem}
+.addpanel{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:var(--r,12px);background:var(--panel)}
+.addpanel label{display:block;font-weight:700;margin-bottom:8px}
+.addpanel .addrow{margin:0 0 6px}
+/* collapsible song info / lyrics */
+.songinfo details{border-bottom:1px solid var(--line);padding:2px 0}
+.songinfo summary{cursor:pointer;font-weight:700;font-size:1rem;padding:12px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.songinfo summary::-webkit-details-marker{display:none}
+.songinfo summary::after{content:"\25BE";color:var(--muted);transition:transform .2s}
+.songinfo details[open] summary::after{transform:rotate(180deg)}
+.songinfo details>div,.songinfo details>pre,.songinfo details>p{margin-bottom:12px}

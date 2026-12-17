@@ -1,4 +1,4 @@
-# Seed Radio
+# Wavelength
 
 Type a band, or bring in your Pandora playlists and stations. Songs play from YouTube inside the app, so in **Brave** there are no Pandora ads.
 
@@ -18,12 +18,12 @@ Open that folder. You must see all of these **directly inside it** (not inside a
 
 If you only see one folder called `seed-radio` inside it, open that one: that is the real folder. Move its contents up one level.
 
-## 1. Run Seed Radio on your computer
+## 1. Run Wavelength on your computer
 
 Two ways. **Pick one.**
 
 ### Way A (no install, recommended): use your GitHub address
-If you already put Seed Radio on GitHub Pages, your app is at an address like `https://yourname.github.io/seed-radio/`. Open it in Brave. Done. (Not set up yet? See "Put the app on GitHub" further down.)
+If you already put Wavelength on GitHub Pages, your app is at an address like `https://yourname.github.io/seed-radio/`. Open it in Brave. Done. (Not set up yet? See "Put the app on GitHub" further down.)
 
 > This update changed the app files. Upload the new files to GitHub again (same steps as before; GitHub asks to replace). Then refresh your address twice. The `extension` folder does **not** go on GitHub; it goes into Brave (step 3).
 
@@ -43,7 +43,7 @@ If you already put Seed Radio on GitHub Pages, your app is at an address like `h
 > The key you saved on the GitHub address is **not** shared with the `localhost` address (browsers keep them separate). The first time on `localhost`, open Settings and paste your YouTube key again.
 
 ## 2. Test it (2 minutes)
-1. In Brave, click the **gear** (top right of Seed Radio). Paste your YouTube key. Click **Save**, then **Test connections**.
+1. In Brave, click the **gear** (top right of Wavelength). Paste your YouTube key. Click **Save**, then **Test connections**.
    The first four lines should be green ✓. The "Piped" line may be red; that is fine.
 2. Type a band (for example `Radiohead`), click **Start**. Music should begin within a few seconds.
 
@@ -55,10 +55,10 @@ This reads your Pandora playlists and stations while you are logged in to Pandor
 2. Turn on **Developer mode** (switch at the top right).
 3. Click **Load unpacked**.
 4. Choose the **`extension`** folder inside your `seed-radio` folder (click it once, then **Select Folder**). It is the folder that contains `manifest.json`.
-5. You should see **"Seed Radio – Pandora Bridge"** in the list, switched on. You do not need to click it; it works on its own.
-6. Open **pandora.com** in Brave and log in as usual. At the bottom left you will see an amber button **● Seed Radio**.
+5. You should see **"Wavelength – Pandora Bridge"** in the list, switched on. You do not need to click it; it works on its own.
+6. Open **pandora.com** in Brave and log in as usual. At the bottom left you will see an amber button **● Wavelength**.
 
-> Seed Radio must be open in another Brave tab for the two to talk (your GitHub address or `http://localhost:8765/`). The extension only works with `localhost`, `127.0.0.1`, and `something.github.io` addresses.
+> Wavelength must be open in another Brave tab for the two to talk (your GitHub address or `http://localhost:8765/`). The extension only works with `localhost`, `127.0.0.1`, and `something.github.io` addresses.
 
 If Pandora behaves oddly (songs will not start): on pandora.com click the Brave **lion icon** in the address bar and lower Shields for that site. Pandora's page contains settings that suggest it checks for ad blockers; I could not confirm how it reacts to Brave.
 
@@ -67,22 +67,22 @@ If Pandora behaves oddly (songs will not start): on pandora.com click the Brave 
 # Mode A: Grab a Pandora playlist (saved or built-in)
 
 1. In Brave, open any Pandora playlist page (one of your saved ones, a Pandora mood / genre / activity playlist, or a "This Is …" playlist). Wait until songs are listed.
-2. Click the amber **● Seed Radio** button (bottom left).
+2. Click the amber **● Wavelength** button (bottom left).
 3. Click **Grab all songs on this page**. The page scrolls by itself while the helper reads it. Long lists load in pieces, so up to a minute for 900 songs. **Stop** is there if you need it.
 4. When it says *Done. Found N songs*, check the list. Click **×** by anything you do not want. You can rename the playlist.
-5. Click **Save to Seed Radio**. Switch to your Seed Radio tab: it is under **Your playlists**.
-   (If Seed Radio is not open, the playlist waits safely and appears next time you open it.)
+5. Click **Save to Wavelength**. Switch to your Wavelength tab: it is under **Your playlists**.
+   (If Wavelength is not open, the playlist waits safely and appears next time you open it.)
 6. Tap the playlist name to play in order, or **Shuffle**. **Radio** starts an endless station from the five artists that appear most in that playlist.
 
 If it finds fewer songs than Pandora says: scroll the list to the very bottom yourself, then press **Grab** again (it keeps what it found). It may also offer "Add N extra songs Pandora sent". Those can include a few songs that are not in the list, so review them.
 
-**Other ways in** (Seed Radio home → *Add a playlist*): paste lines like `Radiohead - Creep`, or choose a `.txt`, `.csv` or `.json` file.
+**Other ways in** (Wavelength home → *Add a playlist*): paste lines like `Radiohead - Creep`, or choose a `.txt`, `.csv` or `.json` file.
 
 ## Get a playlist onto your iPhone
 
 Brave on iPhone has no extensions, so grab on the computer and send the finished playlist.
 
-1. In Seed Radio on the computer click **Share** on the playlist (or **Copy phone link** in the helper panel).
+1. In Wavelength on the computer click **Share** on the playlist (or **Copy phone link** in the helper panel).
 2. First time only: type the web address you use on the phone (your GitHub address). Click **Copy phone link**.
 3. Send the link to yourself (email, notes, message).
 4. On the iPhone: **copy the link**, open **Brave**, **paste it in the address bar**, go. The playlist is added and the link wipes itself from the address bar.
@@ -96,14 +96,14 @@ Brave on iPhone has no extensions, so grab on the computer and send the finished
 # Mode B: Play your live Pandora station without the ads
 
 1. In Brave open **pandora.com**, pick a station (a multi-artist "band" station works too), press play.
-2. Open Seed Radio in another tab. The home screen card **"Pandora, without the ads"** should say *Pandora tab found: playing …*.
+2. Open Wavelength in another tab. The home screen card **"Pandora, without the ads"** should say *Pandora tab found: playing …*.
 3. Click **Play my Pandora station here**.
 
 What happens:
-- The helper **mutes the Pandora tab** (only while Seed Radio runs the bridge; leaving the bridge or closing Seed Radio unmutes it).
+- The helper **mutes the Pandora tab** (only while Wavelength runs the bridge; leaving the bridge or closing Wavelength unmutes it).
 - It notes every song Pandora plays plus the few songs Pandora has lined up next, **ignores ad breaks**, and plays each song from YouTube.
-- Seed Radio keeps its own queue, so Pandora's ad gaps do not make gaps in your music.
-- **"Keep in step with Pandora"**: if you skip ahead in the Pandora tab, Seed Radio jumps to match.
+- Wavelength keeps its own queue, so Pandora's ad gaps do not make gaps in your music.
+- **"Keep in step with Pandora"**: if you skip ahead in the Pandora tab, Wavelength jumps to match.
 - Under the song: **"Start a radio from this artist"**.
 - If Pandora asks "Are you still listening?", the helper tries to click yes. (I could not verify the exact wording; best effort.)
 
@@ -120,7 +120,7 @@ Limits:
 
 Pandora can change its page at any time, and I could only test against pages that mimic Pandora's public structure, **not your logged-in account**. If the helper finds no songs or no "now playing":
 
-1. On the Pandora page click **● Seed Radio** → open **"Trouble? Copy page report"** → **Copy page report**.
+1. On the Pandora page click **● Wavelength** → open **"Trouble? Copy page report"** → **Copy page report**.
 2. Paste it into your chat with Claude. It contains page structure only: **no password, cookie, token or account details**.
 
 ---
@@ -158,7 +158,7 @@ The free key allows roughly **100 song look-ups per day**. A song you have heard
 
 # Phone (iPhone with Brave) and Android
 
-**Copy your key to the phone:** in Seed Radio on the computer open Settings → **Copy phone setup link**. Send it to yourself and open it **in Brave on the phone** (paste into the address bar; do not tap it in Messages). The link contains your key, so only send it to yourself.
+**Copy your key to the phone:** in Wavelength on the computer open Settings → **Copy phone setup link**. Send it to yourself and open it **in Brave on the phone** (paste into the address bar; do not tap it in Messages). The link contains your key, so only send it to yourself.
 
 ### iPhone (Brave)
 1. Open your GitHub address **in a Brave tab** and bookmark it. Open it from the bookmark each time.
@@ -196,7 +196,7 @@ The free key allows roughly **100 song look-ups per day**. A song you have heard
 | Red ✗ next to **Similar artists** | The app falls back to a rougher method automatically. |
 | Nothing plays, or "Tap ▶" | Your browser blocks auto-start. Tap ▶ once. |
 | "Could not load the YouTube player" | A blocker is stopping youtube.com on this page. Click the Brave lion icon and lower Shields for this site. |
-| Card says "Pandora bridge not detected" | The extension is not loaded, or Seed Radio is at an address it does not know (only `localhost`, `127.0.0.1`, `*.github.io`). Check `brave://extensions`, then reload Seed Radio. |
+| Card says "Pandora bridge not detected" | The extension is not loaded, or Wavelength is at an address it does not know (only `localhost`, `127.0.0.1`, `*.github.io`). Check `brave://extensions`, then reload Wavelength. |
 | Grab finds 0 songs | Use "Copy page report" (see above). |
 
 ## What is inside
