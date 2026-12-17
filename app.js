@@ -517,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 107, silentEl = null;
+  var APP_VER = 108, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1026,7 +1026,7 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=107').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=108').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
@@ -2264,12 +2264,12 @@
   }
   function maybeAutoPrefetch() {
     if (settings.prefetch === false || !settings.ytKey || prefetching || document.visibilityState !== 'visible') return;
-    if (ptMin() < 23 * 60 + 30) return;                // only in the last half hour before the midnight Pacific reset, when the leftovers would otherwise be wasted
+    if (ptMin() < 23 * 60 + 55) return;                // only in the last five minutes before the midnight Pacific reset, when the leftovers would otherwise be wasted
     const u = usage(); if (u.out || u.n >= 100) return;
     prefetchSongs(false);
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(maybeAutoPrefetch, 20000); });
-  setTimeout(maybeAutoPrefetch, 30000); setInterval(maybeAutoPrefetch, 5 * 60000);
+  setTimeout(maybeAutoPrefetch, 30000); setInterval(maybeAutoPrefetch, 60000);
   $('#btnPrefetch').addEventListener('click', function () { prefetchSongs(true); });
   $('#btnPrefetchStop').addEventListener('click', function () { prefetchStop = true; });
 
