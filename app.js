@@ -517,7 +517,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 108, silentEl = null;
+  var APP_VER = 109, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1000,6 +1000,9 @@
   // They appear inside Genres / Moods & Activities; a switch picks Wavelength, Pandora or both.
   let builtin = [];
   const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏', 'Happy': '☀️', 'Workout': '💪', 'Cleaning': '🧼', 'Focus': '🎯', 'Lazy Day': '🛋️', 'Driving': '🚗', 'BBQ': '🍔', 'Chill': '🌊', 'Gaming': '🎮', 'Fall Chill': '🍂', 'Brunch': '🥞', 'Family Time': '👨‍👩‍👧', 'Love Songs': '❤️' };
+  // the stations inside each Pandora genre or mood (pandora-stations.json): {cats:[{k,n,s:[ids]}], st:{id:{n,t:[[artist,title]]}}}
+  let panStn = null;
+  const panCat = function (l) { return panStn && panStn.cats.find(function (c) { return c.k === l.kind && c.n === panName(l); }); };
   let srcPref = LS.get('srcpref', 'both');
   const panName = function (l) { return l.name.replace(/^Pandora: /, ''); };
   const srcSwitch = function () {
@@ -1013,7 +1016,8 @@
     if (srcPref !== 'pandora') out.push(g ? GENRES.map(function (x) { return tileBtn('data-act="genre" data-gid="' + x[1] + '" data-name="' + esc(x[0]) + '"', x[0], 'Top songs', '', { icon: GENRE_ICON[x[0]] }); }).join('')
       : MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio', '', { icon: MOOD_ICON[m.n] }); }).join(''));
     if (srcPref !== 'seed') out.push(builtin.filter(function (l) { return (l.kind === 'mood') !== g; }).map(function (l) {
-      return tileBtn('data-act="pgenre" data-id="' + esc(l.id) + '"', panName(l), 'Pandora · ' + l.tracks.length + ' songs', '', { icon: PAN_ICON[panName(l)] || '📻' });
+      const pc = panCat(l);
+      return tileBtn('data-act="pgenre" data-id="' + esc(l.id) + '"', panName(l), 'Pandora · ' + (pc ? pc.s.length + ' stations' : l.tracks.length + ' songs'), '', { icon: PAN_ICON[panName(l)] || '📻' });
     }).join(''));
     return out.join('');
   }
@@ -1026,11 +1030,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=108').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=109').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
+
+  fetch('pandora-stations.json?v=109').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1622,6 +1628,13 @@
       browseStart = function () { if (artists.length) startSeeded('Top Charts', artists.slice(0, 6)); };
     } catch (e) { if (browseKey === key) $('#brSub').textContent = 'Could not load that chart right now. Try another one above.'; }
   }
+  // a Pandora genre or mood opens as a page of its stations; a station then opens as a song list
+  function openPandoraCat(l, c) {
+    pushView('browse', 'pc' + l.id, function () { openPandoraCat(l, c); });
+    browseKey = 'pc' + l.id; showBrowse(panName(l), c.s.length + ' Pandora stations. Tap one to see its songs, or play everything here.', '▶ Play all'); browseTracks = null;
+    browseStart = function () { openList(l, false); }; browseMakeFn = function () { openList(l, true); }; $('#brMake').textContent = 'Shuffle';
+    $('#brGrid').innerHTML = c.s.map(function (id) { const s = panStn.st[id]; return s ? tileBtn('data-act="pstation" data-id="' + esc(id) + '"', s.n, s.t.length + ' songs', '', { icon: PAN_ICON[panName(l)] || '📻' }) : ''; }).join('');
+  }
   // A playlist opens as a page listing every song; tap one to start the playlist from there
   function openPlaylistPage(l, all) {
     pushView('browse', 'pl' + l.id, function () { openPlaylistPage(l); });
@@ -1666,7 +1679,8 @@
     else if (act === 'favtoggle') toggleFav(b.dataset.name);
     else if (act === 'newrel') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist, fallback: true });
     else if (act === 'src') setSource(b.dataset.src);
-    else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) openPlaylistPage(l); }
+    else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) { const pc = panCat(l); if (pc) openPandoraCat(l, pc); else openPlaylistPage(l); } }
+    else if (act === 'pstation') { const s = panStn && panStn.st[b.dataset.id]; if (s) openPlaylistPage({ id: 'pst_' + b.dataset.id, name: s.n, source: 'Pandora station', tracks: PIO.clean(s.t.map(function (x) { return { artist: x[0], title: x[1] }; })), builtin: true }); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
     else if (act === 'mood') openMood(Number(b.dataset.i));
     else if (act === 'radio') startArtist(b.dataset.name, '');
