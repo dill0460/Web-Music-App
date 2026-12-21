@@ -19,3 +19,6 @@ drop policy if exists "usage update own" on public.seed_radio_usage;
 create policy "usage read" on public.seed_radio_usage for select to authenticated using (true);
 create policy "usage insert own" on public.seed_radio_usage for insert to authenticated with check (auth.uid() = user_id);
 create policy "usage update own" on public.seed_radio_usage for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Needed on projects where new tables are not opened to signed-in users automatically:
+grant select, insert, update on public.seed_radio_usage to authenticated;

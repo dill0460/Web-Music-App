@@ -354,3 +354,4 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .eprow .pl{flex:none;width:36px;height:36px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.8rem;color:var(--muted);margin-left:auto;align-self:center}
 .eprow:hover .pl{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @media (max-width:520px){.eprow img,.eprow .dtile{width:112px}.eprow .pl{display:none}}
+.podfind{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:.95rem}

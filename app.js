@@ -387,9 +387,9 @@
       }
       const t = m.list.tracks[m.order[m.pos++]];
       idleStatus('Finding “' + t.title + '” on YouTube…');
-      const v = await resolveVideo(t.artist, t.title);
+      const v = t.vid ? { id: t.vid, alts: [] } : await resolveVideo(t.artist, t.title);
       if (!v) { misses++; continue; }
-      return { key: C.trackKey(t.artist, t.title), artistKey: '', artist: t.artist, title: t.title, art: '', videoId: v.id, alts: v.alts || [], q: t.artist + ' ' + t.title, idx: m.pos };
+      return { key: C.trackKey(t.artist, t.title), artistKey: '', artist: t.artist, title: t.title, art: t.vid ? (t.art || '') : '', videoId: v.id, alts: v.alts || [], q: t.artist + ' ' + t.title, idx: m.pos };
     }
     const e = new Error('resolve'); e.noVideo = true; throw e;
   }
@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 112, silentEl = null;
+  var APP_VER = 113, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1089,13 +1089,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=112').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=113').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=112').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=113').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1774,41 +1774,59 @@
     $('#brGrid').innerHTML = list.map(podTile).join('');
   }
   const isoSecs = function (d) { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0); };
-  async function podEpisodes(show) {
-    const ck = 'pod_' + show.id, hit = LS.get(ck, null); if (hit && Date.now() - hit.t < 3 * 36e5) return hit.eps;
+  // Up to 200 full episodes per show. Each page of 50 costs 2 quota units (the uploads list + the lengths); remembered on this device for 3 hours.
+  async function podEpisodes(show, onPage) {
+    const ck = 'pod_' + show.id, hit = await idb.get(ck); if (hit && Date.now() - hit.t < 3 * 36e5) return hit.eps;
     if (!settings.ytKey) { const e = new Error('nokey'); throw e; }
-    bumpUsage('pod');
-    const pl = await getJson(YT_API + 'playlistItems?part=snippet&maxResults=30&playlistId=UU' + show.id.slice(2) + '&key=' + enc(settings.ytKey), { timeout: 10000 });
-    const items = (pl.items || []).filter(function (i) { return i.snippet && i.snippet.resourceId && i.snippet.title !== 'Private video' && i.snippet.title !== 'Deleted video'; });
-    if (!items.length) return [];
-    bumpUsage('pod');
-    const vj = await getJson(YT_API + 'videos?part=contentDetails&id=' + items.map(function (i) { return i.snippet.resourceId.videoId; }).join(',') + '&key=' + enc(settings.ytKey), { timeout: 10000 });
-    const dur = {}; (vj.items || []).forEach(function (v) { dur[v.id] = isoSecs(v.contentDetails && v.contentDetails.duration); });
-    let eps = items.map(function (i) {
-      const id = i.snippet.resourceId.videoId;
-      return { id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 320), date: i.snippet.publishedAt || '', sec: dur[id] || 0, thumb: ((i.snippet.thumbnails || {}).medium || {}).url || '' };
-    });
-    const long = eps.filter(function (e) { return e.sec >= 900; });   // skip clips and shorts
-    eps = (long.length >= 3 ? long : eps).slice(0, 15);
-    LS.set(ck, { t: Date.now(), eps: eps }); return eps;
+    let eps = [], token = '', pages = 0;
+    while (eps.length < 200 && pages < 8) {
+      bumpUsage('pod');
+      const pl = await getJson(YT_API + 'playlistItems?part=snippet&maxResults=50&playlistId=UU' + show.id.slice(2) + (token ? '&pageToken=' + enc(token) : '') + '&key=' + enc(settings.ytKey), { timeout: 12000 });
+      const items = (pl.items || []).filter(function (i) { return i.snippet && i.snippet.resourceId && i.snippet.title !== 'Private video' && i.snippet.title !== 'Deleted video'; });
+      if (items.length) {
+        bumpUsage('pod');
+        const vj = await getJson(YT_API + 'videos?part=contentDetails&id=' + items.map(function (i) { return i.snippet.resourceId.videoId; }).join(',') + '&key=' + enc(settings.ytKey), { timeout: 12000 });
+        const dur = {}; (vj.items || []).forEach(function (v) { dur[v.id] = isoSecs(v.contentDetails && v.contentDetails.duration); });
+        items.forEach(function (i) {
+          const id = i.snippet.resourceId.videoId, sec = dur[id] || 0;
+          if (sec && sec < 600) return;   // skip clips and shorts
+          eps.push({ id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 240), date: i.snippet.publishedAt || '', sec: sec });
+        });
+      }
+      pages++; token = pl.nextPageToken || '';
+      if (onPage) onPage(eps.slice(0, 200));
+      if (!token) break;
+    }
+    eps = eps.slice(0, 200);
+    idb.set(ck, { t: Date.now(), eps: eps }); return eps;
   }
   const podDur = function (s) { return s >= 3600 ? Math.floor(s / 3600) + ' hr ' + (Math.round(s % 3600 / 60)) + ' min' : Math.max(1, Math.round(s / 60)) + ' min'; };
+  let podShown = 25, podQ = '';
   function renderPodEps() {
     const p = podPage; if (!p) return;
-    $('#brGrid').innerHTML = p.eps.map(function (e, i) {
-      const d = e.date ? new Date(e.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-      return '<button class="eprow" data-act="podep" data-i="' + i + '">' + (e.thumb ? '<img src="' + esc(e.thumb) + '" alt="" loading="lazy">' : dface(e.title, '🎙️')) + '<span><b>' + esc(e.title) + '</b><small>' + esc([d, e.sec ? podDur(e.sec) : ''].filter(Boolean).join(' · ')) + '</small>' + (e.desc ? '<em>' + esc(e.desc) + '</em>' : '') + '</span><i class="pl">&#9654;</i></button>';
+    const q = podQ.trim().toLowerCase();
+    const all = p.eps.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return !q || (x.e.title + ' ' + x.e.desc).toLowerCase().indexOf(q) >= 0; });
+    const rows = all.slice(0, podShown).map(function (x) {
+      const e = x.e, d = e.date ? new Date(e.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '', th = 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg';
+      return '<button class="eprow" data-act="podep" data-i="' + x.i + '"><img src="' + th + '" alt="" loading="lazy"><span><b>' + esc(e.title) + '</b><small>' + esc([d, e.sec ? podDur(e.sec) : ''].filter(Boolean).join(' · ')) + '</small>' + (e.desc ? '<em>' + esc(e.desc) + '</em>' : '') + '</span><i class="pl">&#9654;</i></button>';
     }).join('');
+    $('#brSub').textContent = (p.show.d ? p.show.d + ' · ' : '') + p.eps.length + ' episodes' + (p.loading ? ' so far…' : '') + (q ? ' · ' + all.length + ' match' : '');
+    if (!$('#podFind')) $('#brGrid').innerHTML = '<input id="podFind" class="podfind" type="search" placeholder="Search this show’s episodes" autocomplete="off"><div id="podRows"></div>';
+    $('#podRows').innerHTML = (rows || '<p class="hint">No episodes match.</p>') + (all.length > podShown ? '<button class="more" data-act="podmore">Show ' + Math.min(25, all.length - podShown) + ' more (' + (all.length - podShown) + ' left)</button>' : '');
   }
   async function openPodcast(id) {
     const show = pods && pods.shows.find(function (x) { return x.id === id; }); if (!show) return;
     pushView('browse', 'pod' + id, function () { openPodcast(id); });
     podTouch(show, 1); renderPodRows();
     browseKey = 'pod' + id; showBrowse(show.n, show.d || 'Latest episodes', ''); browseTracks = null; browseStart = null;
-    $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'eplist'; podPage = null;
+    $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'eplist'; podPage = null; podShown = 25; podQ = '';
     $('#brGrid').innerHTML = '<p class="hint">Loading the latest episodes…</p>';
     try {
-      const eps = await podEpisodes(show); if (browseKey !== 'pod' + id) return;
+      const eps = await podEpisodes(show, function (partial) {
+        if (browseKey !== 'pod' + id) return;
+        podPage = { show: show, eps: partial, loading: true }; if (partial.length) renderPodEps();
+      });
+      if (browseKey !== 'pod' + id) return;
       podPage = { show: show, eps: eps };
       if (!eps.length) $('#brGrid').innerHTML = '<p class="hint">No episodes found right now.</p>'; else renderPodEps();
     } catch (e) {
@@ -1821,10 +1839,10 @@
   function playEpisode(i) {
     const p = podPage; if (!p || !p.eps[i]) return;
     podTouch(p.show, 3);
-    p.eps.forEach(function (e) { ytCache[C.trackKey(p.show.n, e.title)] = { id: e.id, alts: [], t: Date.now() }; });   // we already know each video, so playing costs no look-up
-    openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: e.thumb }; }) }, false, i);
+    openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
-  fetch('podcasts.json?v=112').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
+  fetch('podcasts.json?v=113').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1837,6 +1855,7 @@
     else if (act === 'pod') openPodcast(b.dataset.id);
     else if (act === 'podgenre') openPodGenre(b.dataset.id);
     else if (act === 'podep') playEpisode(Number(b.dataset.i));
+    else if (act === 'podmore') { podShown += 25; renderPodEps(); }
     else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) { const pc = panCat(l); if (pc) openPandoraCat(l, pc); else openPlaylistPage(l); } }
     else if (act === 'pstation') { const s = panStn && panStn.st[b.dataset.id]; if (s) openPlaylistPage({ id: 'pst_' + b.dataset.id, name: s.n, source: 'Pandora station', tracks: PIO.clean(s.t.map(function (x) { return { artist: x[0], title: x[1] }; })), builtin: true, artists: s.a || [] }); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
