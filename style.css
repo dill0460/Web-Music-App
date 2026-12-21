@@ -355,3 +355,9 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .eprow:hover .pl{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @media (max-width:520px){.eprow img,.eprow .dtile{width:112px}.eprow .pl{display:none}}
 .podfind{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:.95rem}
+/* YouTube Charts pages */
+.ycbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.ycsel{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:.9rem;max-width:100%}
+.ycrow .num{width:2.2em;text-align:center;flex:none;font-size:1.05rem}
+.ycrow .yctr{flex:none;width:3em;text-align:center;font-style:normal;font-size:.72rem;color:var(--muted)}
+.ycrow .yctr.up{color:#4cc38a}.ycrow .yctr.down{color:#f0716b}.ycrow .yctr.new{color:var(--accent);font-weight:700}
