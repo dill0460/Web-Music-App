@@ -488,6 +488,7 @@
 
   // ------------------------------------------------------------------ player (YouTube IFrame API)
   let player = null, playerReady = false, playerState = -1, pendingVideo = null, userPaused = false, watchdog = null, altIdx = 0;
+  var intr = { on: false, resume: false, t: 0 }, lastPlayingAt = 0, lastUserPauseAt = 0, silentOwnAt = 0;
   const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
 
   function loadYouTubeApi() {
@@ -522,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 111, silentEl = null;
+  var APP_VER = 112, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -531,6 +532,10 @@
       for (var i = 44; i < b.length; i++) b[i] = 128;
       var bin = ''; for (var j = 0; j < b.length; j += 8192) bin += String.fromCharCode.apply(null, b.subarray(j, j + 8192));
       silentEl = new Audio('data:audio/wav;base64,' + btoa(bin)); silentEl.loop = true;
+      var op = silentEl.pause.bind(silentEl), opl = silentEl.play.bind(silentEl);
+      silentEl.pause = function () { silentOwnAt = Date.now(); return op(); }; silentEl.play = function () { silentOwnAt = Date.now(); return opl(); };
+      silentEl.addEventListener('pause', function () { if (Date.now() - silentOwnAt > 1000 && (playerState === YT_STATE.PLAYING || playerState === 3)) interruptStart(); });   // the phone paused our sound: a call or another app took over
+      silentEl.addEventListener('play', function () { if (Date.now() - silentOwnAt > 1000 && intr.on) interruptEnd(); });                                       // the phone started it again: the interruption is over
     } catch (e) { silentEl = { play: function () { return Promise.resolve(); }, pause: function () {} }; }
     return silentEl;
   }
@@ -557,8 +562,8 @@
     if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
     try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED || e.data === YT_STATE.ENDED) { if (e.data === YT_STATE.ENDED) setTimeout(function () { if (playerState === YT_STATE.ENDED) silentAudio().pause(); }, 4000); else silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
     if (e.data === YT_STATE.PLAYING) {
-      consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake();
-    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); userPaused = true; }   // a pause from the phone's lock screen or another app must always win
+      consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake(); lastPlayingAt = Date.now(); dropBigResume(); intr.on = false;
+    } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (!intr.on) userPaused = true; }   // a pause from the phone's lock screen or another app must always win (an interruption we are handling is not a pause by you)
     else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
   }
 
@@ -651,7 +656,7 @@
 
   // the car / headphones / Siri "play" button: start again, and try once more if the first try did not take
   function remotePlay() {
-    userPaused = false;
+    intr.on = false; intr.resume = false; userPaused = false;
     try { const sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) { /* ignore */ }
     if (player && playerReady && current) {
       player.playVideo();
@@ -664,8 +669,8 @@
     try {
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: modeName() || 'Wavelength', artwork: t.art ? [{ src: t.art, sizes: '300x300', type: 'image/jpeg' }] : [] });
       navigator.mediaSession.setActionHandler('play', remotePlay);   // car, headphones, Siri "play"
-      navigator.mediaSession.setActionHandler('stop', function () { userPaused = true; player && player.pauseVideo(); });
-      navigator.mediaSession.setActionHandler('pause', function () { userPaused = true; player && player.pauseVideo(); });
+      navigator.mediaSession.setActionHandler('stop', function () { userPauseNote(); userPaused = true; player && player.pauseVideo(); });
+      navigator.mediaSession.setActionHandler('pause', function () { userPauseNote(); userPaused = true; player && player.pauseVideo(); });
       navigator.mediaSession.setActionHandler('nexttrack', skip);
       navigator.mediaSession.setActionHandler('previoustrack', prev);
       navigator.mediaSession.setActionHandler('seekto', function (d) { try { if (player && d && d.seekTime >= 0) { player.seekTo(d.seekTime, true); updatePosition(); } } catch (e) { /* ignore */ } });
@@ -673,6 +678,55 @@
       navigator.mediaSession.setActionHandler('seekforward', null);
     } catch (e) { /* not supported */ }
   }
+
+  // ---- other audio on the phone (a call, Siri, another app) and speaker / headphone changes
+  // Web pages cannot see phone calls directly. The platform pauses audio by itself when it can, and tells the page through
+  // navigator.audioSession (iPhone Safari-based browsers, "interrupted" / back to "active") and through our own silent sound being paused.
+  // These listeners make sure the YouTube player really pauses too, and carries on by itself when the interruption is over.
+  function userPauseNote() { lastUserPauseAt = Date.now(); intr.resume = false; }
+  function playingNow() { return playerState === YT_STATE.PLAYING || (playerState === 3 && !userPaused); }
+  function interruptStart() {
+    if (intr.on || !current || !player || !playerReady) return;
+    const now = Date.now();
+    intr.on = true; intr.t = now;
+    intr.resume = (playingNow() || now - lastPlayingAt < 3500) && now - lastUserPauseAt > 3500;   // you had not paused it yourself
+    if (intr.resume) { userPaused = false; try { player.pauseVideo(); } catch (e) { /* ignore */ } setPlayIcon(false); setStatus('Paused while your phone is busy. It will pick up again when that is over.'); }
+  }
+  function interruptEnd() {
+    if (!intr.on) return;
+    intr.on = false; const go = intr.resume; intr.resume = false;
+    if (!go || userPaused || !player || !playerReady || !current) { if (go) setStatus(''); return; }
+    const kick = function (n) {
+      if (playerState === YT_STATE.PLAYING || userPaused || intr.on) return;
+      try { silentAudio().play().catch(function () {}); } catch (e) { /* ignore */ }
+      try { player.playVideo(); } catch (e) { /* ignore */ }
+      if (n < 3) setTimeout(function () { kick(n + 1); }, 1500 * (n + 1)); else setStatus('Tap the ▶ button to continue.');
+    };
+    setTimeout(function () { kick(0); }, 600);
+  }
+  try {
+    if (navigator.audioSession) {
+      navigator.audioSession.type = 'playback';   // music: ends other apps' audio and is interrupted properly by calls, even with the silent switch on
+      navigator.audioSession.addEventListener('statechange', function () { if (navigator.audioSession.state === 'interrupted') interruptStart(); else interruptEnd(); });
+    }
+  } catch (e) { /* older browsers: the silent-sound sensor below covers it */ }
+  document.addEventListener('visibilitychange', function () {   // back in the app after the call: carry on, but only if the phone says the interruption is over
+    if (document.visibilityState !== 'visible' || !intr.on || !navigator.audioSession) return;
+    setTimeout(function () { if (navigator.audioSession.state !== 'interrupted') interruptEnd(); }, 800);
+  });
+  setInterval(function () { if (intr.on && navigator.audioSession && navigator.audioSession.state !== 'interrupted' && Date.now() - intr.t > 1500) interruptEnd(); }, 2000);
+  // speakers or headphones taken away (unplugged, Bluetooth off) while playing: pause, and wait for you to press play
+  (function watchOutputs() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !navigator.mediaDevices.addEventListener) return;
+    const count = function () { return navigator.mediaDevices.enumerateDevices().then(function (d) { return d.filter(function (x) { return x.kind === 'audiooutput'; }).length; }).catch(function () { return -1; }); };
+    let outs = -1; count().then(function (n) { outs = n; });
+    navigator.mediaDevices.addEventListener('devicechange', async function () {
+      const n = await count();
+      if (outs >= 0 && n >= 0 && n < outs && playingNow() && player) { userPauseNote(); userPaused = true; try { player.pauseVideo(); } catch (e) { /* ignore */ } setPlayIcon(false); setStatus('Paused because your speakers or headphones changed. Press play when you are ready.'); }
+      outs = n;
+    });
+  })();
+  function dropBigResume() { const b = document.getElementById('bigResume'); if (b) b.remove(); }
 
   // keep the screen on (some phones stop the music when the screen locks)
   let wake = null;
@@ -692,7 +746,7 @@
   // keep the play/pause button honest: it always shows what the player is really doing right now
   setInterval(function () {
     if (!player || !playerReady) return;
-    try { const st = player.getPlayerState(); playerState = st; setPlayIcon(st === YT_STATE.PLAYING || (st === 3 && !userPaused)); } catch (e) { /* player not ready yet */ }
+    try { const st = player.getPlayerState(); playerState = st; setPlayIcon(st === YT_STATE.PLAYING || (st === 3 && !userPaused)); if (st === YT_STATE.PLAYING) { lastPlayingAt = Date.now(); dropBigResume(); } } catch (e) { /* player not ready yet */ }
   }, 400);
   setInterval(function () {
     if (!player || !playerReady || !current) return;
@@ -744,7 +798,7 @@
   function playPause() {
     if (!player || !playerReady) return;
     let st = playerState; try { st = player.getPlayerState(); } catch (e) { /* use the last known state */ }
-    if (st === YT_STATE.PLAYING || (st === 3 && !userPaused)) { userPaused = true; player.pauseVideo(); setPlayIcon(false); } else { userPaused = false; player.playVideo(); setPlayIcon(true); }
+    if (st === YT_STATE.PLAYING || (st === 3 && !userPaused)) { userPauseNote(); userPaused = true; player.pauseVideo(); setPlayIcon(false); } else { intr.on = false; intr.resume = false; userPaused = false; player.playVideo(); setPlayIcon(true); }
   }
   function thumbs(kind, quiet) {
     if (!mode || mode.kind !== 'station' || !st || !current) return;
@@ -1035,13 +1089,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=111').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=112').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=111').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=112').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1770,7 +1824,7 @@
     p.eps.forEach(function (e) { ytCache[C.trackKey(p.show.n, e.title)] = { id: e.id, alts: [], t: Date.now() }; });   // we already know each video, so playing costs no look-up
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: e.thumb }; }) }, false, i);
   }
-  fetch('podcasts.json?v=111').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=112').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2331,7 +2385,7 @@
     if ($('#bigResume')) return; const r = getResume(); if (!r) return;
     const b = document.createElement('button'); b.id = 'bigResume'; b.type = 'button'; b.className = 'primary';
     b.style.cssText = 'position:fixed;inset:20% 8% auto 8%;z-index:9997;padding:28px 12px;font-size:1.3rem;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
-    b.textContent = '▶ Tap to resume: ' + r.song.title; b.addEventListener('click', function () { b.remove(); doResume(); }); document.body.appendChild(b);
+    b.textContent = '▶ Tap to resume: ' + r.song.title; b.addEventListener('click', function () { b.remove(); if (playerState !== YT_STATE.PLAYING) doResume(); }); document.body.appendChild(b);
   }
   function autoResumeFromLink() {
     if (!/[?&]resume=1\b/.test(location.search)) return;
