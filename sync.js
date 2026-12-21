@@ -224,6 +224,14 @@
     if (!session || nowOff || !hooks.onRemoteNow) return;
     try { var g = await (await client()).from('seed_radio_now').select('data').eq('user_id', session.id).maybeSingle(); if (g.error) { if (missing(g.error)) nowOff = true; return; } var d = g.data && g.data.data; if (d && d.dev && d.dev.id !== devId) hooks.onRemoteNow(d); } catch (e) { /* offline */ }
   };
+  // daily YouTube look-up log: one row per person, day and device (table seed_radio_usage; see supabase-setup-6.sql)
+  var usageOff = false, usageTimer = 0;
+  api.usagePush = function (day, by) {
+    if (!session || usageOff) return; clearTimeout(usageTimer);
+    usageTimer = setTimeout(async function () {
+      try { var r = await (await client()).from('seed_radio_usage').upsert({ user_id: session.id, day: day, dev: devId, who: session.email || '', pick: by.pick | 0, station: by.station | 0, night: by.night | 0, pod: by.pod | 0, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day,dev' }); if (r.error && missing(r.error)) usageOff = true; } catch (e) { /* the next look-up tries again */ }
+    }, 15000);
+  };
   api.client = client; api.user = function () { return session; };
   api.afterLogin = function () { cachePull().then(seedCache); historySync(); api.nowPull(); if (root.SRPartner) setTimeout(root.SRPartner.refresh, 800); };
   setInterval(function () { if (histDirty && document.visibilityState === 'visible') historySync(); }, 180000);

@@ -341,3 +341,16 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .rsbtn.l{left:-8px}.rsbtn.r{right:-8px}
 .rsbtn:hover{background:rgba(18,18,18,.78)}
 @media (hover:none){.rsbtn{display:none}}
+
+/* podcasts: round show art, and episode rows with a few lines of description */
+.tb[data-act="pod"] .dimg,.tb[data-act="pod"] .dtile{border-radius:50%}
+.eplist{display:grid;grid-template-columns:minmax(0,1fr)}
+.eprow{width:100%;text-align:left;display:flex;align-items:flex-start;gap:14px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 4px;color:var(--text);cursor:pointer}
+.eprow img,.eprow .dtile{flex:none;width:136px;height:auto;aspect-ratio:16/9;border-radius:10px;object-fit:cover}
+.eprow span{min-width:0;display:flex;flex-direction:column;gap:4px}
+.eprow b{font-size:1rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eprow small{color:var(--muted);font-size:.8rem}
+.eprow em{font-style:normal;color:var(--muted);font-size:.86rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.eprow .pl{flex:none;width:36px;height:36px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.8rem;color:var(--muted);margin-left:auto;align-self:center}
+.eprow:hover .pl{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:520px){.eprow img,.eprow .dtile{width:112px}.eprow .pl{display:none}}
