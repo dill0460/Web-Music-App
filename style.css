@@ -361,3 +361,5 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .ycrow .num{width:2.2em;text-align:center;flex:none;font-size:1.05rem}
 .ycrow .yctr{flex:none;width:3em;text-align:center;font-style:normal;font-size:.72rem;color:var(--muted)}
 .ycrow .yctr.up{color:#4cc38a}.ycrow .yctr.down{color:#f0716b}.ycrow .yctr.new{color:var(--accent);font-weight:700}
+
+.hometabs{display:flex;gap:8px;margin:4px 0 14px}.hometabs button{border:0;border-radius:999px;padding:8px 18px;font-weight:700;font-size:.95rem;background:var(--panel2);color:var(--text);cursor:pointer}.hometabs button.on{background:var(--accent);color:var(--accent-ink)}
