@@ -474,3 +474,8 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .pillslider .pn{position:absolute;top:0;bottom:0;width:30px;z-index:2;border:0;background:none;color:var(--text);font-size:1.15rem;font-weight:700;padding:0;line-height:1}
 .pillslider .pn:first-of-type{left:0}.pillslider .pn:last-of-type{right:0}
 .mainrow .vcol.side{justify-content:center}
+
+/* v134: Full screen, captions and chapters live in the player card */
+.cardbtns{display:flex;gap:8px;margin-top:8px}
+.cardbtns .plain{flex:1;min-width:0;padding:9px 6px;min-height:40px;font-size:.86rem;background:var(--panel);line-height:1.15}
+.chlist{margin-top:8px}

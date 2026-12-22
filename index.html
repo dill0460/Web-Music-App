@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=133">
+<link rel="stylesheet" href="style.css?v=134">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -121,8 +121,12 @@
         </div>
       </div>
       <div id="vidTools" class="vidtools">
+        <div class="cardbtns">
+          <button type="button" id="btnFull" class="plain">Full screen</button>
+          <button type="button" id="ccBtn" class="plain" aria-pressed="false" aria-label="Captions">CC off</button>
+          <button type="button" id="chBtn" class="plain" aria-expanded="false" hidden>Chapters</button>
+        </div>
         <div id="podOnly" hidden>
-          <button type="button" id="chBtn" class="chbtn" aria-expanded="false">Chapters</button>
           <ol id="chList" class="chlist" hidden></ol>
         </div>
       </div>
@@ -144,9 +148,7 @@
       <div class="npbtns">
         <button type="button" id="btnBand" class="plain">Go to artist</button>
         <button type="button" id="btnAlbum" class="plain">Go to album</button>
-        <button type="button" id="btnFull" class="plain">Full screen</button>
         <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
-        <button type="button" id="ccBtn" class="plain" aria-pressed="false" aria-label="Captions">CC off</button>
         <button type="button" id="btnAddArtist" class="plain" hidden>+ Add artist to this station</button>
       </div>
       <form id="addForm" class="addpanel" autocomplete="off" hidden>
@@ -416,11 +418,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=133"></script>
-<script src="playlist-io.js?v=133"></script>
-<script src="sync-config.js?v=133"></script>
-<script src="sync.js?v=133"></script>
-<script src="partner.js?v=133"></script>
-<script src="app.js?v=133"></script>
+<script src="radio-core.js?v=134"></script>
+<script src="playlist-io.js?v=134"></script>
+<script src="sync-config.js?v=134"></script>
+<script src="sync.js?v=134"></script>
+<script src="partner.js?v=134"></script>
+<script src="app.js?v=134"></script>
 </body>
 </html>
