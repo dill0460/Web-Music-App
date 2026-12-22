@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 127, silentEl = null;
+  var APP_VER = 128, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -630,22 +630,31 @@
     return id ? pods.shows.find(function (x) { return x.id === id; }) || null : null;
   }
   // ------------------------------------------------------------------ player controls: volume (music and podcasts), podcast speed, captions and chapters
-  const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2], rateText = function (r) { return r + '×'; };
+  const rateText = function (r) { return (Math.round(r * 100) / 100) + '×'; };
   function applyPlayerPrefs() {      // YouTube resets these for every new video, so set them again whenever one starts playing
     if (!player || !playerReady) return;
     try {
       const v = LS.get('vol', 100); player.setVolume(v); if (v > 0 && player.isMuted && player.isMuted()) player.unMute();
       const pod = podListNow(), want = pod ? (LS.get('podRate', 1)) : 1;
       if (player.getPlaybackRate && player.getPlaybackRate() !== want) player.setPlaybackRate(want);
-      if (pod) { if (LS.get('podCC', false)) { player.loadModule('captions'); player.loadModule('cc'); } else { player.unloadModule('captions'); player.unloadModule('cc'); } }
+      if (LS.get('podCC', false)) { player.loadModule('captions'); player.loadModule('cc'); } else { player.unloadModule('captions'); player.unloadModule('cc'); }
     } catch (e) { /* a control the player refuses is not worth an error */ }
   }
   const volSlider = $('#volSlider'), spdSlider = $('#spdSlider'), ccBtn = $('#ccBtn'), chBtn = $('#chBtn'), chList = $('#chList');
   volSlider.value = LS.get('vol', 100); $('#volOut').textContent = volSlider.value;
   volSlider.addEventListener('input', function () { const v = Number(volSlider.value); LS.set('vol', v); $('#volOut').textContent = v; try { if (player && playerReady) { player.setVolume(v); if (v > 0) player.unMute(); } } catch (e) { /* ignore */ } });
-  spdSlider.value = Math.max(0, RATES.indexOf(LS.get('podRate', 1))); $('#spdOut').textContent = rateText(RATES[spdSlider.value]);
-  spdSlider.addEventListener('input', function () { const r = RATES[Number(spdSlider.value)] || 1; LS.set('podRate', r); $('#spdOut').textContent = rateText(r); try { if (player && playerReady) player.setPlaybackRate(r); } catch (e) { /* ignore */ } });
-  function ccLabel() { const on = LS.get('podCC', false); ccBtn.textContent = 'Captions: ' + (on ? 'on' : 'off'); ccBtn.classList.toggle('on', on); ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  var spdDrag = false;     // dragging with the mouse or a finger snaps to the quarter steps (1.00, 1.25 ...); the − and + buttons and the arrow keys move by 0.05
+  function setRate(r) {
+    r = Math.min(2, Math.max(0.5, Math.round(r * 20) / 20)); LS.set('podRate', r); spdSlider.value = r; $('#spdOut').textContent = rateText(r);
+    try { if (player && playerReady) player.setPlaybackRate(r); } catch (e) { /* ignore */ }
+  }
+  spdSlider.value = LS.get('podRate', 1); $('#spdOut').textContent = rateText(Number(spdSlider.value));
+  spdSlider.addEventListener('pointerdown', function () { spdDrag = true; });
+  window.addEventListener('pointerup', function () { spdDrag = false; });
+  spdSlider.addEventListener('input', function () { let v = Number(spdSlider.value); if (spdDrag) { const q = Math.round(v * 4) / 4; if (Math.abs(v - q) <= 0.0501) v = q; } setRate(v); });
+  $('#spdDn').addEventListener('click', function () { setRate(Number(spdSlider.value) - 0.05); });
+  $('#spdUp').addEventListener('click', function () { setRate(Number(spdSlider.value) + 0.05); });
+  function ccLabel() { const on = LS.get('podCC', false); ccBtn.textContent = on ? 'CC on' : 'CC off'; ccBtn.classList.toggle('on', on); ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   ccLabel(); ccBtn.addEventListener('click', function () { LS.set('podCC', !LS.get('podCC', false)); ccLabel(); applyPlayerPrefs(); });
   // Chapters: the creator's own timestamps in the episode description ("12:30 Topic"). Read once (1 quota unit), remembered.
   function parseChapters(text) {
@@ -691,8 +700,10 @@
     const sh = podShowNow(), pod = podListNow();
     $('#btnBand').textContent = pod ? 'Go to show' : 'Go to artist'; $('#btnAlbum').hidden = pod; $('#btnLike').hidden = pod; updateFavBtn();
     if (pod) { const al = $('#npAlbum'); if (al) al.textContent = 'Podcast'; }
+    document.querySelector('.npbtns').classList.toggle('pod', pod);
     podAbout(t, pod ? sh : null); podToolsUi(t, pod);
   }
+  $('#podAbout').addEventListener('click', function (e) { const b = e.target.closest('.abmore'); if (!b) return; const p = b.previousElementSibling; p.classList.toggle('open'); b.textContent = p.classList.contains('open') ? 'Less' : 'More'; });
   async function podAbout(t, sh) {   // near the top for episodes: when it came out, how long, what it is about, and the show
     const box = $('#podAbout'); if (!box) return;
     if (!sh || !t) { box.innerHTML = ''; box.hidden = true; return; }
@@ -700,7 +711,8 @@
     for (const k of ['pod_', 'podl_']) { const c = await idb.get(k + sh.id); ep = c && c.eps && c.eps.find(function (x) { return x.id === t.videoId; }); if (ep) break; }
     if (!current || current.videoId !== t.videoId) return;
     const d = ep && ep.date ? new Date(ep.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '', meta = [d, ep && ep.sec ? podDur(ep.sec) : ''].filter(Boolean).join(' · ');
-    box.innerHTML = '<details class="infosec" data-k="about"' + (npOpen('about', true) ? ' open' : '') + '><summary>About this episode</summary>' + (meta ? '<div><b>' + esc(meta) + '</b></div>' : '') + (ep && ep.desc ? '<p>' + esc(ep.desc) + (ep.desc.length >= 1200 ? '…' : '') + '</p>' : '') + (sh.d ? '<div><b>About the show</b> ' + esc(sh.d) + '</div>' : '') + '</details>';
+    const full = ep && ep.desc ? ep.desc + (ep.desc.length >= 1200 ? '…' : '') : '';
+    box.innerHTML = '<details class="infosec" data-k="about"' + (npOpen('about', true) ? ' open' : '') + '><summary>About this episode' + (meta ? ' <span class="abmeta">' + esc(meta) + '</span>' : '') + '</summary>' + (full ? '<p class="abdesc">' + esc(full) + '</p>' + (full.length > 260 ? '<button type="button" class="abmore">More</button>' : '') : '') + (sh.d ? '<div class="abshow"><b>About the show</b> ' + esc(sh.d) + '</div>' : '') + '</details>';
   }
   function renderNow(t) {
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn(); updateLikeBtn(t); { const al = $('#npAlbum'); if (al) al.textContent = t.album || ''; } podNowUi(t);
@@ -1187,13 +1199,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=127').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=128').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=127').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=128').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1784,7 +1796,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=127')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=128')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2049,7 +2061,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=127').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=128').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
