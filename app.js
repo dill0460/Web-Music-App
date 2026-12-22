@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 121, silentEl = null;
+  var APP_VER = 122, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -625,13 +625,23 @@
     const id = mode && mode.kind === 'list' && mode.list && String(mode.list.id || '').indexOf('tmp_pod_') === 0 ? mode.list.id.slice(8) : '';
     return id && pods ? pods.shows.find(function (x) { return x.id === id; }) || null : null;
   }
-  function podNowUi() {     // a podcast has a show, not an artist or an album
+  function podNowUi(t) {     // a podcast has a show, not an artist or an album
     const sh = podShowNow(), pod = !!(sh || (mode && mode.kind === 'list' && mode.list && String(mode.list.id || '').indexOf('tmp_pod_') === 0));
     $('#btnBand').textContent = pod ? 'Go to show' : 'Go to artist'; $('#btnAlbum').hidden = pod; $('#btnFavNp').hidden = pod;
     if (pod) { const al = $('#npAlbum'); if (al) al.textContent = 'Podcast'; }
+    podAbout(t, pod ? sh : null);
+  }
+  async function podAbout(t, sh) {   // near the top for episodes: when it came out, how long, what it is about, and the show
+    const box = $('#podAbout'); if (!box) return;
+    if (!sh || !t) { box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false; let ep = null;
+    for (const k of ['pod_', 'podl_']) { const c = await idb.get(k + sh.id); ep = c && c.eps && c.eps.find(function (x) { return x.id === t.videoId; }); if (ep) break; }
+    if (!current || current.videoId !== t.videoId) return;
+    const d = ep && ep.date ? new Date(ep.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '', meta = [d, ep && ep.sec ? podDur(ep.sec) : ''].filter(Boolean).join(' · ');
+    box.innerHTML = '<details class="infosec" data-k="about"' + (npOpen('about', true) ? ' open' : '') + '><summary>About this episode</summary>' + (meta ? '<div><b>' + esc(meta) + '</b></div>' : '') + (ep && ep.desc ? '<p>' + esc(ep.desc) + (ep.desc.length >= 1200 ? '…' : '') + '</p>' : '') + (sh.d ? '<div><b>About the show</b> ' + esc(sh.d) + '</div>' : '') + '</details>';
   }
   function renderNow(t) {
-    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn(); updateLikeBtn(t); { const al = $('#npAlbum'); if (al) al.textContent = t.album || ''; } podNowUi();
+    $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn(); updateLikeBtn(t); { const al = $('#npAlbum'); if (al) al.textContent = t.album || ''; } podNowUi(t);
     $('#miniTitle').textContent = t.title; $('#miniArtist').textContent = t.artist; $('#miniBar').classList.add('on'); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
     $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
     const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
@@ -1098,13 +1108,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=121').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=122').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=121').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=122').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1695,7 +1705,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=121')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=122')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -1847,7 +1857,7 @@
       const dur = {}; (vj.items || []).forEach(function (v) { dur[v.id] = isoSecs(v.contentDetails && v.contentDetails.duration); });
       items.forEach(function (i) {
         const id = i.snippet.resourceId.videoId, sec = dur[id] || 0; if (sec && sec < 600) return;   // skip clips and shorts
-        eps.push({ id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 240), date: i.snippet.publishedAt || '', sec: sec });
+        eps.push({ id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 1200), date: i.snippet.publishedAt || '', sec: sec });
       });
     }
     idb.set(ck, { t: Date.now(), eps: eps }); return eps;
@@ -1904,7 +1914,7 @@
         items.forEach(function (i) {
           const id = i.snippet.resourceId.videoId, sec = dur[id] || 0;
           if (sec && sec < 600) return;   // skip clips and shorts
-          eps.push({ id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 240), date: i.snippet.publishedAt || '', sec: sec });
+          eps.push({ id: id, title: decodeEntities(i.snippet.title), desc: String(i.snippet.description || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 1200), date: i.snippet.publishedAt || '', sec: sec });
         });
       }
       pages++; token = pl.nextPageToken || '';
@@ -1956,7 +1966,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=121').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=122').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2096,6 +2106,7 @@
     return (lyricMemo[k] = j ? (j.instrumental ? 'Instrumental (no lyrics).' : j.plainLyrics) : null);
   }
   const npOpen = function (k, dflt) { const o = LS.get('npOpen', {}); return k in o ? !!o[k] : dflt; };
+  $('#podAbout').addEventListener('toggle', function (e) { const d = e.target; if (d.dataset && d.dataset.k) { const o = LS.get('npOpen', {}); o[d.dataset.k] = d.open; LS.set('npOpen', o); } }, true);
   $('#songInfo').addEventListener('toggle', function (e) { const d = e.target; if (d.dataset && d.dataset.k) { const o = LS.get('npOpen', {}); o[d.dataset.k] = d.open; LS.set('npOpen', o); } }, true);
   async function loadSongInfo(t) {
     const box = $('#songInfo'); infoFor = t; if (podShowNow()) { box.innerHTML = ''; return; }   // episodes have no album or lyrics
