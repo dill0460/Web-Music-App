@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=131">
+<link rel="stylesheet" href="style.css?v=132">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -97,7 +97,7 @@
       </div>
 
       <div class="mainrow">
-        <div class="vcol side"><div class="vcap"><span aria-hidden="true">&#128266;</span><output id="volOut">100</output></div><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"></div>
+        <div class="vcol side"><div class="pillslider" id="volPill"><span class="pi" aria-hidden="true">&#128266;</span><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volOut">100</output></div></div>
         <div class="controls">
         <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
@@ -110,8 +110,7 @@
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
         </button>
         </div>
-        <div class="vcol side" id="spdCol" hidden><div class="vcap"><span>Speed</span><output id="spdOut">1&times;</output></div><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" list="spdTicks" aria-label="Playback speed"><div class="spdbtns"><button type="button" id="spdDn" class="nb" aria-label="Slower by 0.05">&minus;</button><button type="button" id="spdUp" class="nb" aria-label="Faster by 0.05">+</button></div>
-          <datalist id="spdTicks"><option value="0.5"></option><option value="0.75"></option><option value="1"></option><option value="1.25"></option><option value="1.5"></option><option value="1.75"></option><option value="2"></option></datalist></div>
+        <div class="vcol side" id="spdCol" hidden><div class="pillslider spd" id="spdPill"><button type="button" id="spdDn" class="pn" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Playback speed"><output id="spdOut">1&times;</output><button type="button" id="spdUp" class="pn" aria-label="Faster by 0.05">+</button></div></div>
         <div class="vcol side thumbcol" id="thumbCol">
         <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
@@ -417,11 +416,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=131"></script>
-<script src="playlist-io.js?v=131"></script>
-<script src="sync-config.js?v=131"></script>
-<script src="sync.js?v=131"></script>
-<script src="partner.js?v=131"></script>
-<script src="app.js?v=131"></script>
+<script src="radio-core.js?v=132"></script>
+<script src="playlist-io.js?v=132"></script>
+<script src="sync-config.js?v=132"></script>
+<script src="sync.js?v=132"></script>
+<script src="partner.js?v=132"></script>
+<script src="app.js?v=132"></script>
 </body>
 </html>

@@ -462,3 +462,15 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .spdbtns{display:flex;justify-content:space-between}.spdbtns .nb{width:24px;height:24px;font-size:.85rem}
 .thumbcol{flex-direction:row;justify-content:center;gap:8px}
 .chbtn{margin-top:8px}
+
+/* v132: slider pills with the number inside */
+.pillslider{position:relative;height:36px;border-radius:12px;background:var(--panel);overflow:hidden;--p:50%;box-shadow:inset 0 0 0 1px var(--line)}
+.pillslider::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,var(--panel)),var(--accent));border-radius:12px 0 0 12px;transition:width .08s}
+.pillslider.spd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(16.6667% - 1px),rgba(255,255,255,.35) calc(16.6667% - 1px),rgba(255,255,255,.35) 16.6667%)}
+.pillslider input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.pillslider:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.pillslider output{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums;color:var(--text);text-shadow:0 0 5px var(--panel),0 0 2px var(--panel);pointer-events:none;z-index:0}
+.pillslider .pi{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.95rem;pointer-events:none;z-index:2}
+.pillslider .pn{position:absolute;top:0;bottom:0;width:30px;z-index:2;border:0;background:none;color:var(--text);font-size:1.15rem;font-weight:700;padding:0;line-height:1}
+.pillslider .pn:first-of-type{left:0}.pillslider .pn:last-of-type{right:0}
+.mainrow .vcol.side{justify-content:center}
