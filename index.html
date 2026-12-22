@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=130">
+<link rel="stylesheet" href="style.css?v=131">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -96,31 +96,32 @@
         <button type="button" id="btnFwd30" class="skip" aria-label="Forward 30 seconds" title="Forward 30 seconds" hidden>+30s</button>
       </div>
 
-      <div class="controls">
-        <button id="btnDown" class="ctl" aria-label="Thumbs down: never play this song again" title="Never play this again">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
-        </button>
-        <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
-        </button>
-        <button id="btnPlay" class="ctl big" aria-label="Play or pause">
-          <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-        </button>
-        <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
-        </button>
-        <button id="btnLike" class="ctl" aria-label="Like this song" title="Like" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
-        </button>
-      </div>
-
-      <div id="vidTools" class="vidtools">
-        <div class="vsrow">
-          <div class="vcol"><div class="vcap"><span>Volume</span><output id="volOut">100</output></div><div class="vctl"><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"></div></div>
-          <div class="vcol" id="spdCol" hidden><div class="vcap"><span>Speed</span><output id="spdOut">1&times;</output></div><div class="vctl"><button type="button" id="spdDn" class="nb" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" list="spdTicks" aria-label="Playback speed"><button type="button" id="spdUp" class="nb" aria-label="Faster by 0.05">+</button></div><div class="tk3" aria-hidden="true"><i style="left:0">0.5</i><i style="left:33.3%">1</i><i style="left:100%">2</i></div>
-            <datalist id="spdTicks"><option value="0.5"></option><option value="0.75"></option><option value="1"></option><option value="1.25"></option><option value="1.5"></option><option value="1.75"></option><option value="2"></option></datalist></div>
+      <div class="mainrow">
+        <div class="vcol side"><div class="vcap"><span aria-hidden="true">&#128266;</span><output id="volOut">100</output></div><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"></div>
+        <div class="controls">
+        <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
+        </button>
+        <button id="btnPlay" class="ctl big" aria-label="Play or pause">
+          <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
+        </button>
         </div>
+        <div class="vcol side" id="spdCol" hidden><div class="vcap"><span>Speed</span><output id="spdOut">1&times;</output></div><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" list="spdTicks" aria-label="Playback speed"><div class="spdbtns"><button type="button" id="spdDn" class="nb" aria-label="Slower by 0.05">&minus;</button><button type="button" id="spdUp" class="nb" aria-label="Faster by 0.05">+</button></div>
+          <datalist id="spdTicks"><option value="0.5"></option><option value="0.75"></option><option value="1"></option><option value="1.25"></option><option value="1.5"></option><option value="1.75"></option><option value="2"></option></datalist></div>
+        <div class="vcol side thumbcol" id="thumbCol">
+        <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+        </button>
+        <button id="btnLike" class="ctl sm" aria-label="Like this song" title="Like" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        </button>
+        </div>
+      </div>
+      <div id="vidTools" class="vidtools">
         <div id="podOnly" hidden>
           <button type="button" id="chBtn" class="chbtn" aria-expanded="false">Chapters</button>
           <ol id="chList" class="chlist" hidden></ol>
@@ -416,11 +417,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=130"></script>
-<script src="playlist-io.js?v=130"></script>
-<script src="sync-config.js?v=130"></script>
-<script src="sync.js?v=130"></script>
-<script src="partner.js?v=130"></script>
-<script src="app.js?v=130"></script>
+<script src="radio-core.js?v=131"></script>
+<script src="playlist-io.js?v=131"></script>
+<script src="sync-config.js?v=131"></script>
+<script src="sync.js?v=131"></script>
+<script src="partner.js?v=131"></script>
+<script src="app.js?v=131"></script>
 </body>
 </html>
