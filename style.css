@@ -266,7 +266,7 @@ body.skin-radio[data-tab=collection][data-filter=stations] #favList,body.skin-ra
 .arow .srow{flex:1;min-width:0;border-bottom:0}
 .arow .hrt2{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:1.3rem;padding:0}
 body.skin-radio[data-tab=collection][data-filter=stations] #favBar,body.skin-radio[data-tab=collection][data-filter=lists] #favBar,body.skin-radio[data-tab=collection][data-filter=artists] #btnShuffleSt{display:none}
-#btnLike.on{color:#ff6b81;font-weight:700}
+#btnLike.on{color:#ff6b81;outline:0}
 
 /* header: logo mark + name + tagline */
 .top h1::before{display:none}

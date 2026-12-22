@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=115">
+<link rel="stylesheet" href="style.css?v=116">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -92,7 +92,7 @@
           <div id="npTitle" class="title">&nbsp;</div>
           <div id="npArtist" class="artist">&nbsp;</div>
           <div id="npStation" class="station"></div>
-          <button type="button" id="btnAddArtist" class="plain addartist" hidden>+ Add artist to this station</button>
+          <div id="npAlbum" class="station"></div>
         </div>
       </div>
 
@@ -102,7 +102,7 @@
         <button type="button" id="btnFull" class="plain">Full screen</button>
         <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
         <button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button>
-        <button type="button" id="btnLike" class="plain" aria-pressed="false">&#9825; Like</button>
+        <button type="button" id="btnAddArtist" class="plain" hidden>+ Add artist to this station</button>
       </div>
       <form id="addForm" class="addpanel" autocomplete="off" hidden>
         <label for="addInput" id="addLabel">Add an artist to this station</label>
@@ -125,6 +125,9 @@
         </button>
         <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
+        </button>
+        <button id="btnLike" class="ctl" aria-label="Like this song" title="Like" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
         </button>
       </div>
 
@@ -389,11 +392,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=115"></script>
-<script src="playlist-io.js?v=115"></script>
-<script src="sync-config.js?v=115"></script>
-<script src="sync.js?v=115"></script>
-<script src="partner.js?v=115"></script>
-<script src="app.js?v=115"></script>
+<script src="radio-core.js?v=116"></script>
+<script src="playlist-io.js?v=116"></script>
+<script src="sync-config.js?v=116"></script>
+<script src="sync.js?v=116"></script>
+<script src="partner.js?v=116"></script>
+<script src="app.js?v=116"></script>
 </body>
 </html>
