@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=128">
+<link rel="stylesheet" href="style.css?v=129">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -89,34 +89,11 @@
       <button id="btnBack" class="link back">Back</button>
       <div class="playerWrap"><div id="ytPlayer"></div></div>
 
-      <div class="now">
-        <img id="art" alt="" width="72" height="72">
-        <div class="meta">
-          <div id="npTitle" class="title">&nbsp;</div>
-          <div id="npArtist" class="artist">&nbsp;</div>
-          <div id="npStation" class="station"></div>
-          <div id="npAlbum" class="station"></div>
-        </div>
+      <div class="timeline">
+        <button type="button" id="btnBack15" class="skip" aria-label="Back 15 seconds" title="Back 15 seconds" hidden>&minus;15s</button>
+        <div class="tlmid"><div class="bar" id="seekBar"><div id="barFill"></div></div><div class="tlabels"><span id="tCur">0:00</span><span id="tDur">0:00</span></div></div>
+        <button type="button" id="btnFwd30" class="skip" aria-label="Forward 30 seconds" title="Forward 30 seconds" hidden>+30s</button>
       </div>
-
-      <div id="podAbout" class="songinfo" hidden></div>
-
-      <div class="npbtns">
-        <button type="button" id="btnBand" class="plain">Go to artist</button>
-        <button type="button" id="btnAlbum" class="plain">Go to album</button>
-        <button type="button" id="btnFull" class="plain">Full screen</button>
-        <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
-        <button type="button" id="btnFavNp" class="plain" aria-pressed="false">&#9825; Follow artist</button>
-        <button type="button" id="ccBtn" class="plain" aria-pressed="false" aria-label="Captions">CC off</button>
-        <button type="button" id="btnAddArtist" class="plain" hidden>+ Add artist to this station</button>
-      </div>
-      <form id="addForm" class="addpanel" autocomplete="off" hidden>
-        <label for="addInput" id="addLabel">Add an artist to this station</label>
-        <div class="addrow"><input id="addInput" type="text" placeholder="Artist or band name" spellcheck="false"><button type="submit" class="primary">Add</button></div>
-        <small class="hint">This adds to the station that is playing. It does not start a new one.</small>
-      </form>
-
-      <div class="bar"><div id="barFill"></div></div>
 
       <div class="controls">
         <button id="btnDown" class="ctl" aria-label="Thumbs down: never play this song again" title="Never play this again">
@@ -147,6 +124,33 @@
           <ol id="chList" class="chlist" hidden></ol>
         </div>
       </div>
+      <div class="now">
+        <img id="art" alt="" width="72" height="72">
+        <div class="meta">
+          <div id="npTitle" class="title">&nbsp;</div>
+          <div id="npArtist" class="artist">&nbsp;</div>
+          <div id="npStation" class="station"></div>
+          <div id="npAlbum" class="station"></div>
+        </div>
+        <button type="button" id="btnFavNp" class="heart" aria-pressed="false" aria-label="Follow artist" title="Follow artist">&#9825;</button>
+      </div>
+
+      <div id="podAbout" class="songinfo" hidden></div>
+
+      <div class="npbtns">
+        <button type="button" id="btnBand" class="plain">Go to artist</button>
+        <button type="button" id="btnAlbum" class="plain">Go to album</button>
+        <button type="button" id="btnFull" class="plain">Full screen</button>
+        <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
+        <button type="button" id="ccBtn" class="plain" aria-pressed="false" aria-label="Captions">CC off</button>
+        <button type="button" id="btnAddArtist" class="plain" hidden>+ Add artist to this station</button>
+      </div>
+      <form id="addForm" class="addpanel" autocomplete="off" hidden>
+        <label for="addInput" id="addLabel">Add an artist to this station</label>
+        <div class="addrow"><input id="addInput" type="text" placeholder="Artist or band name" spellcheck="false"><button type="submit" class="primary">Add</button></div>
+        <small class="hint">This adds to the station that is playing. It does not start a new one.</small>
+      </form>
+
       <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
       <div id="bridgeBar" class="bridgebar" hidden>
         <p id="bridgeInfo2" class="hint"></p>
@@ -408,11 +412,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=128"></script>
-<script src="playlist-io.js?v=128"></script>
-<script src="sync-config.js?v=128"></script>
-<script src="sync.js?v=128"></script>
-<script src="partner.js?v=128"></script>
-<script src="app.js?v=128"></script>
+<script src="radio-core.js?v=129"></script>
+<script src="playlist-io.js?v=129"></script>
+<script src="sync-config.js?v=129"></script>
+<script src="sync.js?v=129"></script>
+<script src="partner.js?v=129"></script>
+<script src="app.js?v=129"></script>
 </body>
 </html>
