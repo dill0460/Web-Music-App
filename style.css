@@ -373,3 +373,4 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .epcard small{opacity:.8;font-size:.78rem}.epcard em{font-style:normal;opacity:.75;font-size:.8rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .epcard .pl{align-self:center;font-style:normal;opacity:.9}
 .cat small{display:block;font-weight:500;font-size:.78rem;opacity:.85;margin-top:3px}.cat .catico{position:absolute;right:10px;bottom:6px;font-size:2rem;opacity:.9}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:12px}.catgrid .cat{flex:none;width:auto;height:96px}
