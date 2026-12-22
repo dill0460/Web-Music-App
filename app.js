@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 132, silentEl = null;
+  var APP_VER = 133, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -612,7 +612,7 @@
 
   async function playTrack(t) {
     current = t; altIdx = 0; userPaused = false;
-    { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; { const hk = Object.keys(hist); if (hk.length > 3000) hk.sort(function (a, b) { return (hist[a].l || 0) - (hist[b].l || 0); }).slice(0, hk.length - 3000).forEach(function (k) { delete hist[k]; }); } LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
+    if (podListNow()) podRecord(t); else { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; { const hk = Object.keys(hist); if (hk.length > 3000) hk.sort(function (a, b) { return (hist[a].l || 0) - (hist[b].l || 0); }).slice(0, hk.length - 3000).forEach(function (k) { delete hist[k]; }); } LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
     renderNow(t); renderHistory(); renderNextUp(); saveResume(); loadSongInfo(t);
     try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
@@ -1220,13 +1220,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=132').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=133').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=132').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=133').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1817,7 +1817,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=132')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=133')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -1944,16 +1944,6 @@
     const gh = LS.get('podGen', {}), n = pods.genres.length;
     return pods.genres.map(function (g, i) { return { g: g, s: (n - i) + 4 * (gh[g.id] || 0) }; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.g; });
   }
-  function podRecs() {        // shows in the genres of podcasts you follow or have actually played, that you have not followed or played yet
-    const fol = LS.get('podFollow', []), pl = LS.get('podPlayed', {}), gs = {}, seen = {};
-    fol.forEach(function (id) { seen[id] = 1; const s = pods.shows.find(function (x) { return x.id === id; }); if (s) (s.g || []).forEach(function (g) { gs[g] = (gs[g] || 0) + 3; }); });
-    Object.keys(pl).forEach(function (id) { seen[id] = 1; const s = pods.shows.find(function (x) { return x.id === id; }); if (s) (s.g || []).forEach(function (g) { gs[g] = (gs[g] || 0) + Math.min(pl[id], 5); }); });
-    if (!Object.keys(gs).length) return [];
-    return pods.shows.map(function (s, i) {
-      if (seen[s.id]) return null; let sc = 0; (s.g || []).forEach(function (g) { sc += gs[g] || 0; });
-      return sc ? { s: s, sc: sc + (pods.shows.length - i) / pods.shows.length } : null;
-    }).filter(Boolean).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 14).map(function (x) { return x.s; });
-  }
   function podTile(s) {
     const g = pods.genres.find(function (x) { return x.id === (s.g || [])[0]; });
     return tileBtn('data-act="pod" data-id="' + esc(s.id) + '"', s.n, g ? g.n : 'Podcast', s.img || '', { icon: '🎙️' });
@@ -1991,12 +1981,43 @@
     podNewHtml = cards.length ? '<h2>New episodes</h2><div class="epcards">' + cards.join('') + '</div>' : '';
     const again = $('#podNew'); if (again) again.innerHTML = podNewHtml;
   }
+  // Podcast history is kept apart from music: episodes you played (newest first), used by the Podcasts tab only.
+  function podRecord(t) {
+    const sh = podShowNow(), l = mode && mode.list, tr = l && l.tracks.find(function (x) { return x.vid === t.videoId; });
+    const sid = (sh && sh.id) || (tr && tr.sid) || (l && String(l.id || '').indexOf('tmp_pod_') === 0 ? l.id.slice(8) : ''); if (!sid || !t.videoId) return;
+    let r = LS.get('podRecent', []).filter(function (x) { return x.vid !== t.videoId; }); r.unshift({ vid: t.videoId, sid: sid, title: t.title, l: Date.now() }); LS.set('podRecent', r.slice(0, 40));
+    { const pl = LS.get('podPlayed', {}); pl[sid] = pl[sid] || 1; LS.set('podPlayed', pl); }
+  }
+  async function playRecentEp(vid, sid) {
+    const sh = pods && pods.shows.find(function (x) { return x.id === sid; }); if (!sh) return;
+    let eps = null; for (const k of ['pod_', 'podl_']) { const c = await idb.get(k + sid); if (c && c.eps && c.eps.some(function (e) { return e.id === vid; })) { eps = c.eps; break; } }
+    const rec = LS.get('podRecent', []).find(function (x) { return x.vid === vid; });
+    if (!eps) eps = [{ id: vid, title: (rec && rec.title) || sh.n, desc: '', date: '', sec: 0 }];
+    podPage = { show: sh, eps: eps }; playEpisode(eps.findIndex(function (e) { return e.id === vid; }));
+  }
+  function podBecause() {   // "Because you listened to X" rows: similar shows, based on what you played last (then what you follow)
+    const rec = LS.get('podRecent', []), fol = LS.get('podFollow', []), pl = LS.get('podPlayed', {}), seen = {}, bases = [];
+    Object.keys(pl).forEach(function (id) { seen[id] = 1; }); fol.forEach(function (id) { seen[id] = 1; });
+    rec.forEach(function (r) { if (!bases.some(function (b) { return b.id === r.sid; })) bases.push({ id: r.sid, how: 'listened to' }); });
+    fol.forEach(function (id) { if (!bases.some(function (b) { return b.id === id; })) bases.push({ id: id, how: 'follow' }); });
+    const out = [];
+    bases.forEach(function (b) {
+      if (out.length >= 2) return; const bs = pods.shows.find(function (x) { return x.id === b.id; }); if (!bs) return;
+      const list = pods.shows.map(function (s, i) { if (seen[s.id]) return null; let sc = 0; (s.g || []).forEach(function (g) { if ((bs.g || []).indexOf(g) >= 0) sc += 10; }); return sc ? { s: s, sc: sc + (pods.shows.length - i) / pods.shows.length } : null; }).filter(Boolean).sort(function (a, c) { return c.sc - a.sc; }).slice(0, 14).map(function (x) { return x.s; });
+      if (list.length) out.push({ title: 'Because you ' + b.how + ' ' + bs.n, shows: list });
+    });
+    return out;
+  }
+  function podRecentRow() {
+    const rec = LS.get('podRecent', []).slice(0, 20);
+    return rowHtml('Recently played', rec.map(function (r) { const sh = pods.shows.find(function (x) { return x.id === r.sid; }); return tileBtn('data-act="podrecent" data-vid="' + esc(r.vid) + '" data-sid="' + esc(r.sid) + '"', r.title, sh ? sh.n : 'Podcast', 'https://i.ytimg.com/vi/' + r.vid + '/mqdefault.jpg', { icon: '🎙️' }); }).join(''));
+  }
   function renderPodRows() {
     const box = $('#dcPod'); if (!box || !pods) return;
     const h = podHist(), fol = LS.get('podFollow', []), ids = fol.concat(Object.keys(h).filter(function (id) { return fol.indexOf(id) < 0; }).sort(function (a, b) { return h[b].l - h[a].l; })), mine = ids.map(function (id) { return pods.shows.find(function (s) { return s.id === id; }); }).filter(Boolean).slice(0, 14);
     const gl = podGenreList();
     const top = pods.shows.slice(0, 24);
-    box.innerHTML = '<div id="podNew">' + podNewHtml + '</div>' + rowHtml('Your shows', mine.map(podTile).join('')) + rowHtml('Recommended for you', podRecs().map(podTile).join('')) +
+    box.innerHTML = '<div id="podNew">' + podNewHtml + '</div>' + podRecentRow() + rowHtml('Your shows', mine.map(podTile).join('')) + rowHtml('Your podcast playlists', lists.filter(function (l) { return l.pod; }).map(function (l) { return tileBtn('data-act="podpl" data-id="' + esc(l.id) + '"', l.name, l.tracks.length + (l.tracks.length === 1 ? ' episode' : ' episodes'), (l.tracks[0] || {}).art || '', { icon: '🎧' }); }).join('')) + podBecause().map(function (b) { return rowHtml(b.title, b.shows.map(podTile).join('')); }).join('') +
       rowHtml('Top podcasts', top.map(podTile).join('')) +
       '<h2>Browse by genre</h2><div class="catgrid">' + gl.map(function (g) {
         const n = pods.shows.filter(function (s) { return (s.g || []).indexOf(g.id) >= 0; }).length;
@@ -2082,7 +2103,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=132').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=133').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2094,6 +2115,8 @@
     else if (act === 'src') setSource(b.dataset.src);
     else if (act === 'hometab') { LS.set('homeTab', b.dataset.t); const pod = b.dataset.t === 'pod'; $('#homeMusic').hidden = pod; $('#homePod').hidden = !pod; b.parentElement.querySelectorAll('button').forEach(function (x) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); }
     else if (act === 'pod') openPodcast(b.dataset.id);
+    else if (act === 'podrecent') playRecentEp(b.dataset.vid, b.dataset.sid);
+    else if (act === 'podpl') { const pl0 = lists.find(function (x) { return x.id === b.dataset.id; }); if (pl0) openPlaylistPage(pl0); }
     else if (act === 'podnew') { const sh = pods && pods.shows.find(function (x) { return x.id === b.dataset.id; }), eps = podNewEps[b.dataset.id]; if (sh && eps) { podPage = { show: sh, eps: eps }; playEpisode(0); } }
     else if (act === 'podgenre') openPodGenre(b.dataset.id);
     else if (act === 'podep') playEpisode(Number(b.dataset.i));

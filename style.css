@@ -343,7 +343,7 @@ dialog#settings[open]{display:flex;flex-direction:column}
 @media (hover:none){.rsbtn{display:none}}
 
 /* podcasts: round show art, and episode rows with a few lines of description */
-.tb[data-act="pod"] .dimg,.tb[data-act="pod"] .dtile{border-radius:12px}
+.tb[data-act="pod"] .dimg,.tb[data-act="pod"] .dtile,.tb[data-act="podrecent"] .dimg,.tb[data-act="podrecent"] .dtile,.tb[data-act="podpl"] .dimg,.tb[data-act="podpl"] .dtile{border-radius:12px}
 .eplist{display:grid;grid-template-columns:minmax(0,1fr)}
 .eprow{width:100%;text-align:left;display:flex;align-items:flex-start;gap:14px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 4px;color:var(--text);cursor:pointer}
 .eprow img,.eprow .dtile{flex:none;width:136px;height:auto;aspect-ratio:16/9;border-radius:10px;object-fit:cover}
