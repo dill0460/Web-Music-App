@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 129, silentEl = null;
+  var APP_VER = 130, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -674,8 +674,11 @@
   }
   var chNow = [], chShown = LS.get('chOpen', false);
   const chTime = function (t) { return Math.floor(t / 3600) ? Math.floor(t / 3600) + ':' + String(Math.floor(t % 3600 / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  var chState = '';
   function chView() {
-    chBtn.hidden = !chNow.length; chList.hidden = !chNow.length || !chShown;
+    const pod = !$('#podOnly').hidden; chBtn.hidden = !pod;
+    if (!chNow.length) { chBtn.textContent = chState || 'No chapters'; chBtn.disabled = true; chBtn.setAttribute('aria-expanded', 'false'); chList.hidden = true; chList.innerHTML = ''; return; }
+    chBtn.disabled = false; chList.hidden = !chShown;
     chBtn.textContent = (chShown ? 'Hide chapters ▴' : 'Chapters (' + chNow.length + ') ▾'); chBtn.setAttribute('aria-expanded', chShown ? 'true' : 'false');
     chList.innerHTML = chNow.map(function (c, i) { return '<li><button type="button" class="chrow" data-t="' + c.t + '"><b>' + chTime(c.t) + '</b><span>' + esc(c.title) + '</span></button></li>'; }).join('');
   }
@@ -690,9 +693,9 @@
   $('#btnFwd30').addEventListener('click', function () { seekBy(30); });
   $('#seekBar').addEventListener('click', function (e) { const r = e.currentTarget.getBoundingClientRect(); try { const d = player.getDuration(); if (d > 0 && r.width) player.seekTo(d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), true); } catch (er) { /* ignore */ } });
   function podToolsUi(t, pod) {
-    $('#podOnly').hidden = !pod; chNow = []; chView();
+    $('#podOnly').hidden = !pod; $('#spdCol').hidden = !pod; chNow = []; chState = settings.ytKey ? 'Looking for chapters…' : 'Chapters need your YouTube key'; chView();
     if (!pod || !t || !t.videoId) return;
-    const vid = t.videoId; podChapters(vid).then(function (ch) { if (current && current.videoId === vid) { chNow = ch; chView(); } }, function () { /* no chapters is fine */ });
+    const vid = t.videoId; podChapters(vid).then(function (ch) { if (current && current.videoId === vid) { chNow = ch; chState = ch.length ? '' : 'No chapters in this episode'; chView(); } }, function () { if (current && current.videoId === vid) { chState = 'Chapters unavailable right now'; chView(); } });
   }
   function podFollowed(id) { return LS.get('podFollow', []).indexOf(id) >= 0; }
   function togglePodFollow(sh) {
@@ -1210,13 +1213,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=129').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=130').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=129').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=130').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1807,7 +1810,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=129')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=130')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2072,7 +2075,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=129').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=130').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;

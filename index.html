@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=129">
+<link rel="stylesheet" href="style.css?v=130">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -89,6 +89,7 @@
       <button id="btnBack" class="link back">Back</button>
       <div class="playerWrap"><div id="ytPlayer"></div></div>
 
+      <div class="playcard">
       <div class="timeline">
         <button type="button" id="btnBack15" class="skip" aria-label="Back 15 seconds" title="Back 15 seconds" hidden>&minus;15s</button>
         <div class="tlmid"><div class="bar" id="seekBar"><div id="barFill"></div></div><div class="tlabels"><span id="tCur">0:00</span><span id="tDur">0:00</span></div></div>
@@ -115,15 +116,18 @@
       </div>
 
       <div id="vidTools" class="vidtools">
-        <label class="vt"><span class="vtl" aria-hidden="true">&#128266;</span><input id="volSlider" class="wide" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volOut">100</output></label>
+        <div class="vsrow">
+          <div class="vcol"><div class="vcap"><span>Volume</span><output id="volOut">100</output></div><div class="vctl"><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"></div></div>
+          <div class="vcol" id="spdCol" hidden><div class="vcap"><span>Speed</span><output id="spdOut">1&times;</output></div><div class="vctl"><button type="button" id="spdDn" class="nb" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" list="spdTicks" aria-label="Playback speed"><button type="button" id="spdUp" class="nb" aria-label="Faster by 0.05">+</button></div><div class="tk3" aria-hidden="true"><i style="left:0">0.5</i><i style="left:33.3%">1</i><i style="left:100%">2</i></div>
+            <datalist id="spdTicks"><option value="0.5"></option><option value="0.75"></option><option value="1"></option><option value="1.25"></option><option value="1.5"></option><option value="1.75"></option><option value="2"></option></datalist></div>
+        </div>
         <div id="podOnly" hidden>
-          <div class="vt"><span class="vtl">Speed</span><button type="button" id="spdDn" class="nb" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" list="spdTicks" aria-label="Playback speed"><button type="button" id="spdUp" class="nb" aria-label="Faster by 0.05">+</button><output id="spdOut">1&times;</output></div>
-          <datalist id="spdTicks"><option value="0.5"></option><option value="0.75"></option><option value="1"></option><option value="1.25"></option><option value="1.5"></option><option value="1.75"></option><option value="2"></option></datalist>
-          <div class="vt ticks" aria-hidden="true"><span></span><span></span><span class="tk"><i>0.5</i><i>0.75</i><i>1</i><i>1.25</i><i>1.5</i><i>1.75</i><i>2</i></span><span></span><span></span></div>
-          <button type="button" id="chBtn" class="chbtn" aria-expanded="false" hidden>Chapters &#9662;</button>
+          <button type="button" id="chBtn" class="chbtn" aria-expanded="false">Chapters</button>
           <ol id="chList" class="chlist" hidden></ol>
         </div>
       </div>
+      </div>
+
       <div class="now">
         <img id="art" alt="" width="72" height="72">
         <div class="meta">
@@ -412,11 +416,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=129"></script>
-<script src="playlist-io.js?v=129"></script>
-<script src="sync-config.js?v=129"></script>
-<script src="sync.js?v=129"></script>
-<script src="partner.js?v=129"></script>
-<script src="app.js?v=129"></script>
+<script src="radio-core.js?v=130"></script>
+<script src="playlist-io.js?v=130"></script>
+<script src="sync-config.js?v=130"></script>
+<script src="sync.js?v=130"></script>
+<script src="partner.js?v=130"></script>
+<script src="app.js?v=130"></script>
 </body>
 </html>
