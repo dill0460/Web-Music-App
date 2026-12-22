@@ -41,7 +41,7 @@
       localStorage.setItem('sr.slim1', '1');
     } catch (e) { /* try again next time */ }
   })();
-  const DEFAULTS = { theme: 'dark', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
+  const DEFAULTS = { theme: 'system', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
   // Back works like a real app: every screen you open adds a browser-history step, so the phone's back button and our Back button agree
@@ -64,11 +64,11 @@
   let hist = LS.get('hist', {});   // {songKey: {a: artist, t: title, n: plays, l: last played}} for this account        // radio-style layout: which tab the "back" button returns to
   const sysDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function applyTheme() {
-    const t = settings.theme || 'dark', r = t === 'system' ? (sysDark && sysDark.matches ? 'dark' : 'light') : t;
+    const t = settings.theme || 'system', r = t === 'system' ? (sysDark && sysDark.matches ? 'dark' : 'light') : t;
     document.documentElement.dataset.theme = r;
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', r === 'light' ? '#ffffff' : '#0a0a0f');
   }
-  if (sysDark && sysDark.addEventListener) sysDark.addEventListener('change', function () { if ((settings.theme || 'dark') === 'system') applyTheme(); });
+  if (sysDark && sysDark.addEventListener) sysDark.addEventListener('change', function () { if ((settings.theme || 'system') === 'system') applyTheme(); });
   applyTheme(); document.body.dataset.tab = 'home'; document.body.dataset.filter = 'all';
   const hue = function (s) { let h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
   const tile = function (name, thumb) { return thumb ? '<span class="tile hasimg"><img class="timg" src="' + esc(thumb) + '" alt="" loading="lazy"></span>' : '<span class="tile" style="--h:' + hue(name) + '"><b class="ico">' + esc((String(name).trim()[0] || '♪').toUpperCase()) + '</b></span>'; };
@@ -523,7 +523,7 @@
   function setPlayIcon(playing) { svgShow($('#icoPlay'), !playing); svgShow($('#icoPause'), playing); $('#btnPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('#miniIco').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;'; }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 134, silentEl = null;
+  var APP_VER = 135, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1221,13 +1221,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=134').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=135').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=134').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=135').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1818,7 +1818,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=134')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=135')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2104,7 +2104,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=134').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=135').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2770,13 +2770,13 @@
     set('import', mine.length ? mine.length + (mine.length === 1 ? ' playlist' : ' playlists') : '');
     set('youtube', settings.ytKey ? 'Key saved' : 'Needed');
     set('playback', VARIETY_NAMES[settings.variety] || '');
-    set('appearance', THEME_NAMES[settings.theme || 'dark'] || '');
+    set('appearance', THEME_NAMES[settings.theme || 'system'] || '');
     set('partner', window.SRPartner && SRPartner.linked && SRPartner.linked() ? 'Linked' : 'Not linked');
   }
   document.addEventListener('sr-account', function () { renderSetup(); });
   function openSettings(page) {
     $('#setYt').value = settings.ytKey; $('#setLf').value = settings.lfKey; $('#setAlg').value = settings.lbAlg;
-    $('#setTheme').value = settings.theme || 'dark';
+    $('#setTheme').value = settings.theme || 'system';
     $('#setPre').checked = settings.prefetch !== false; $('#setVariety').value = settings.variety; $('#setWake').checked = !!settings.wakeLock;
     $('#diag').innerHTML = ''; renderUsage(); renderStorageInfo(); fillExportPick();
     setPage(typeof page === 'string' ? page : null);
