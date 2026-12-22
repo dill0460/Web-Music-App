@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"dark";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=126">
+<link rel="stylesheet" href="style.css?v=127">
 </head>
 <body class="skin-radio">
 <div id="app">
@@ -136,6 +136,15 @@
         </button>
       </div>
 
+      <div id="vidTools" class="vidtools">
+        <label class="vt vol"><span class="vtl" aria-hidden="true">&#128266;</span><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volOut">100</output></label>
+        <div id="podOnly" hidden>
+          <label class="vt spd"><span class="vtl">Speed</span><input id="spdSlider" type="range" min="0" max="6" step="1" value="2" list="spdTicks" aria-label="Playback speed"><datalist id="spdTicks"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option><option value="6"></option></datalist><output id="spdOut">1&times;</output></label>
+          <div class="vt ticks" aria-hidden="true"><span></span><span class="tk"><i>0.5</i><i>0.75</i><i>1</i><i>1.25</i><i>1.5</i><i>1.75</i><i>2</i></span><span></span></div>
+          <div class="vtrow"><button type="button" id="ccBtn" class="plain" aria-pressed="false">Captions: off</button><button type="button" id="chBtn" class="plain" aria-expanded="false" hidden>Chapters &#9662;</button></div>
+          <ol id="chList" class="chlist" hidden></ol>
+        </div>
+      </div>
       <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
       <div id="bridgeBar" class="bridgebar" hidden>
         <p id="bridgeInfo2" class="hint"></p>
@@ -397,11 +406,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=126"></script>
-<script src="playlist-io.js?v=126"></script>
-<script src="sync-config.js?v=126"></script>
-<script src="sync.js?v=126"></script>
-<script src="partner.js?v=126"></script>
-<script src="app.js?v=126"></script>
+<script src="radio-core.js?v=127"></script>
+<script src="playlist-io.js?v=127"></script>
+<script src="sync-config.js?v=127"></script>
+<script src="sync.js?v=127"></script>
+<script src="partner.js?v=127"></script>
+<script src="app.js?v=127"></script>
 </body>
 </html>
