@@ -125,7 +125,8 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .dtile,.tile{position:relative;overflow:hidden}
 body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
 body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
-/* search shows only the category cards, whichever Home tab was last open */
+/* search shows only the category cards, whichever Home tab was last open; on Home the row titles lead to those pages instead */
+body:not([data-tab=search]) #dcCats{display:none}
 body[data-tab=search] .hometabs,body[data-tab=search] #homePod,body[data-tab=search] #homeMusic>div:not(#dcCats){display:none}body[data-tab=search] #homeMusic{display:block!important}
 /* these lists belong to My Collection only */
 body:not([data-tab=collection]) :is(#podListsHeading,#podListList,#favHeading,#favBar,#favList),body[data-tab=collection]:is([data-filter=stations],[data-filter=artists]) :is(#podListsHeading,#podListList){display:none!important}
@@ -317,6 +318,10 @@ html[data-theme=light] #auraImg{opacity:.22}html[data-theme=light] body[data-tab
 h1,h2,.title,.brtitle,.dtile,.tile,.cat,.dlg-head h2{font-family:var(--display)}
 h2{font-size:1.28rem;font-weight:700;letter-spacing:-.01em;margin:34px 0 12px;color:var(--text)}
 .brtitle{font-size:clamp(1.9rem,6vw,2.7rem);font-weight:800;letter-spacing:-.025em;line-height:1.05;margin:10px 0 6px}
+/* a row title that opens the full page */
+.rowgo{display:inline-flex;align-items:center;gap:4px;margin:-8px 0;padding:8px 0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left}
+.rowgo svg{flex:none;width:.95em;height:.95em;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,stroke .2s}
+@media (hover:hover){.rowgo:not(:disabled):hover{background:none;color:var(--accent)}.rowgo:hover svg{stroke:currentColor;transform:translateX(4px)}}
 .wm{font-size:1.4rem;letter-spacing:-.02em}
 .tag{color:var(--muted);letter-spacing:.02em;text-transform:none;font-weight:500;font-size:.78rem}
 
