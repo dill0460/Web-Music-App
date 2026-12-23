@@ -375,7 +375,7 @@ body[data-tab=home] #tabs [data-tab=home],body[data-tab=collection] #tabs [data-
 .pick::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 30%,rgba(8,4,12,.86))}
 .pick>b{margin:0;font-family:var(--display);font-size:1.05rem;line-height:1.12;white-space:normal}
 .pick>small{color:#ffffffd0;font-size:.78rem;margin-top:4px;white-space:normal}
-.pick:first-child>b{font-size:clamp(1.6rem,5vw,2.5rem);letter-spacing:-.025em}.pick:first-child>small{font-size:.92rem}.pick:first-child .ico{font-size:6rem}.pick .ico{align-self:start;margin-top:16%}
+.pick:first-child>b{font-size:clamp(1.6rem,5vw,2.5rem);letter-spacing:-.025em}.pick:first-child>small{font-size:.92rem}.pick:first-child .ico{font-size:6rem}.pick .dtile b.ico{align-self:start;margin-top:18px}
 @media (max-width:560px){.pickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pick:first-child{grid-row:auto;aspect-ratio:16/11}.pick:nth-child(6){display:none}}
 @media (min-width:1040px){.pickgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.pick:nth-child(6){display:none}.pick:nth-child(n+2){aspect-ratio:1.25}.pick:first-child{grid-column:span 3}}
 /* wide color cards (mixes, categories) carry the logo's wave */
