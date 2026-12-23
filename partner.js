@@ -80,7 +80,7 @@
   };
   root.renderBlendCard = function (card) {
     if (!partner) return '';
-    var spec = { id: 'pl_blend', name: myName() + ' & ' + partner.name + ' Blend', icon: '💞', h: 330, blurb: partner.mutual ? 'Both your tastes in one mix' : 'Waiting for ' + partner.name + ' to link you back' };
+    var spec = { id: 'pl_blend', name: myName() + ' & ' + partner.name + ' Blend', h: 330, blurb: partner.mutual ? 'Both your tastes in one mix' : 'Waiting for ' + partner.name + ' to link you back' };
     A.MIXES.blend = spec; return card('blend', spec);
   };
 

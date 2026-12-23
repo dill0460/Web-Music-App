@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#0b090e">
 <meta name="seed-radio" content="1">
 <title>Wavelength</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,12 +14,15 @@
 <meta name="apple-mobile-web-app-title" content="Wavelength">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"system";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=135">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css?v=136">
 </head>
 <body class="skin-radio">
+<div id="aura" aria-hidden="true"><img id="auraImg" alt=""></div>
 <div id="app">
   <header class="top">
-    <h1><a href="./" id="homeLink" title="Go to Home"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="wg" x1="40" y1="0" x2="472" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#ff6b81"/></linearGradient></defs><path d="M64 256C104 380 152 380 192 256S280 132 320 256S408 380 448 256" fill="none" stroke="url(#wg)" stroke-width="40" stroke-linecap="round"/><circle cx="256" cy="163" r="46" fill="#ffb454" opacity=".28"/><circle cx="256" cy="163" r="27" fill="#fff"/></svg><span class="wmwrap"><span class="wm">Wavelength</span><small class="tag">Find yours</small></span></a></h1>
+    <h1><a href="./" id="homeLink" title="Go to Home"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="wg" x1="40" y1="0" x2="472" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#ff6b81"/></linearGradient></defs><path d="M64 256C104 380 152 380 192 256S280 132 320 256S408 380 448 256" fill="none" stroke="url(#wg)" stroke-width="40" stroke-linecap="round"/><circle cx="256" cy="163" r="46" fill="#ffb454" opacity=".28"/><circle cx="256" cy="163" r="27" fill="currentColor"/></svg><span class="wmwrap"><span class="wm">Wavelength</span><small class="tag">Find yours</small></span></a></h1>
     <button id="btnSettings" class="icon-btn" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -40,10 +43,9 @@
         <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
         <button id="nudgeOpen" class="link">Open Settings</button>
       </div>
-      <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">Create Station</button><button id="btnNewList" class="primary" type="button" hidden>New playlist</button></div>
+      <div id="colHead" class="colhead"><h2>My Collection</h2><button id="btnCreate" class="primary" type="button">New station</button><button id="btnNewList" class="primary" type="button" hidden>New playlist</button></div>
       <div id="chips" class="chips"><button data-f="all" class="on">All</button><button data-f="stations">Stations</button><button data-f="lists">Playlists</button><button data-f="artists">Artists</button></div>
-      <div id="colBar" class="colbar"><span id="colLabel">RECENT</span><select id="colSort" aria-label="Sort"><option value="recent">Recent</option><option value="az">A&ndash;Z</option></select></div>
-      <button id="btnShuffleSt" class="shufrow" type="button"><b>&#8645;</b> Shuffle Stations</button>
+      <div id="colBar" class="colbar"><button id="btnShuffleSt" class="shufrow" type="button">Shuffle my stations</button><select id="colSort" aria-label="Sort"><option value="recent">Recent</option><option value="az">A&ndash;Z</option></select></div>
       <h2 id="stationsHeading" hidden>Your stations</h2>
       <ul id="stationList" class="stations"></ul>
 
@@ -86,105 +88,98 @@
 
     <!-- PLAYER -->
     <section id="viewPlayer" hidden>
-      <button id="btnBack" class="link back">Back</button>
+      <div class="nptop">
+        <button id="btnBack" class="link back">Back</button>
+        <button type="button" id="btnTune" class="glass" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Edit station</button>
+      </div>
+      <div class="npgrid">
+      <div class="npmain">
       <div class="playerWrap"><div id="ytPlayer"></div></div>
 
-      <div class="playcard">
-      <div class="timeline">
-        <button type="button" id="btnBack15" class="skip" aria-label="Back 15 seconds" title="Back 15 seconds" hidden>&minus;15s</button>
-        <div class="tlmid"><div class="bar" id="seekBar"><div id="barFill"></div></div><div class="tlabels"><span id="tCur">0:00</span><span id="tDur">0:00</span></div></div>
-        <button type="button" id="btnFwd30" class="skip" aria-label="Forward 30 seconds" title="Forward 30 seconds" hidden>+30s</button>
+      <div class="now">
+        <img id="art" alt="" width="76" height="76">
+        <div class="meta">
+          <div class="npfrom"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="npStation"></span></div>
+          <div id="npTitle" class="title">&nbsp;</div>
+          <div id="npArtist" class="artist">&nbsp;</div>
+          <div id="npAlbum" class="station"></div>
+        </div>
+        <button type="button" id="btnFavNp" class="follow" aria-pressed="false" aria-label="Follow artist" title="Follow artist">&#9825; Follow</button>
       </div>
 
-      <div class="mainrow">
-        <div class="vcol side"><div class="pillslider" id="volPill"><span class="pi" aria-hidden="true">&#128266;</span><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volOut">100</output></div></div>
+      <div class="playcard">
+        <div class="bar" id="seekBar"><div id="barFill"></div></div>
+        <div class="tlabels"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+        <!-- five fixed places: music shows thumbs at the ends, podcasts show the 15/30 second jumps there -->
         <div class="controls">
+        <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+        </button>
+        <button type="button" id="btnBack15" class="ctl sm" aria-label="Back 15 seconds" title="Back 15 seconds" hidden>&minus;15</button>
         <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
-        </button>
+        </button>
         <button id="btnPlay" class="ctl big" aria-label="Play or pause">
           <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-        </button>
+        </button>
         <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
-        </button>
-        </div>
-        <div class="vcol side" id="spdCol" hidden><div class="pillslider spd" id="spdPill"><button type="button" id="spdDn" class="pn" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Playback speed"><output id="spdOut">1&times;</output><button type="button" id="spdUp" class="pn" aria-label="Faster by 0.05">+</button></div></div>
-        <div class="vcol side thumbcol" id="thumbCol">
-        <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
-        </button>
+        </button>
         <button id="btnLike" class="ctl sm" aria-label="Like this song" title="Like" aria-pressed="false">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
-        </button>
+        </button>
+        <button type="button" id="btnFwd30" class="ctl sm" aria-label="Forward 30 seconds" title="Forward 30 seconds" hidden>+30</button>
         </div>
-      </div>
-      <div id="vidTools" class="vidtools">
-        <div class="cardbtns">
-          <button type="button" id="btnFull" class="plain">Full screen</button>
+        <div class="tools">
+          <div class="pillslider" id="volPill"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"><output id="volOut">100</output></div>
+          <div id="spdCol" hidden><div class="pillslider spd" id="spdPill"><button type="button" id="spdDn" class="pn" aria-label="Slower by 0.05">&minus;</button><input id="spdSlider" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Playback speed"><output id="spdOut">1&times;</output><button type="button" id="spdUp" class="pn" aria-label="Faster by 0.05">+</button></div></div>
           <button type="button" id="ccBtn" class="plain" aria-pressed="false" aria-label="Captions">CC off</button>
+          <button type="button" id="btnFull" class="plain">Full screen</button>
           <button type="button" id="chBtn" class="plain" aria-expanded="false" hidden>Chapters</button>
         </div>
         <div id="podOnly" hidden>
           <ol id="chList" class="chlist" hidden></ol>
         </div>
       </div>
-      </div>
 
-      <div class="now">
-        <img id="art" alt="" width="72" height="72">
-        <div class="meta">
-          <div id="npTitle" class="title">&nbsp;</div>
-          <div id="npArtist" class="artist">&nbsp;</div>
-          <div id="npStation" class="station"></div>
-          <div id="npAlbum" class="station"></div>
-        </div>
-        <button type="button" id="btnFavNp" class="heart" aria-pressed="false" aria-label="Follow artist" title="Follow artist">&#9825;</button>
-      </div>
-
-      <div id="podAbout" class="songinfo" hidden></div>
-
+      <p id="status" class="status" role="status"></p>
       <div class="npbtns">
         <button type="button" id="btnBand" class="plain">Go to artist</button>
         <button type="button" id="btnAlbum" class="plain">Go to album</button>
         <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
-        <button type="button" id="btnAddArtist" class="plain" hidden>+ Add artist to this station</button>
+        <button type="button" id="btnSend" class="plain" hidden>Send this song</button>
       </div>
-      <form id="addForm" class="addpanel" autocomplete="off" hidden>
-        <label for="addInput" id="addLabel">Add an artist to this station</label>
-        <div class="addrow"><input id="addInput" type="text" placeholder="Artist or band name" spellcheck="false"><button type="submit" class="primary">Add</button></div>
-        <small class="hint">This adds to the station that is playing. It does not start a new one.</small>
-      </form>
-
-      <button id="btnSend" class="link radiobtn" hidden>Send this song</button>
       <div id="bridgeBar" class="bridgebar" hidden>
         <p id="bridgeInfo2" class="hint"></p>
         <label class="chk"><input type="checkbox" id="bridgeFollow" checked><span>Keep in step with Pandora<span class="hint">If you skip ahead in the Pandora tab, jump to that song here too.</span></span></label>
       </div>
-      <p id="status" class="status" role="status"></p>
-      <div class="upnext"><b>Up next</b><ol id="nextUp" class="nextup"></ol></div>
+      <div id="podAbout" class="songinfo" hidden></div>
+      </div>
 
+      <div class="npside">
+      <div class="upnext"><h2>Up next</h2><ol id="nextUp" class="nextup"></ol></div>
       <details id="historyBox">
         <summary>Recently played</summary>
         <ol id="history" class="history"></ol>
       </details>
-
       <div id="songInfo" class="songinfo"></div>
+      </div>
+      </div>
     </section>
   </main>
 </div>
 
 <div id="miniBar">
-  <button id="miniOpen" class="miniopen" aria-label="Open Now Playing"><span id="miniTitle"></span><small id="miniArtist"></small></button>
-  <button id="miniPlay" class="ctl" aria-label="Play or pause"><span id="miniIco">&#9654;</span></button>
-  <button id="miniNext" class="ctl" aria-label="Skip">&#9197;</button>
+  <button id="miniOpen" class="miniopen" aria-label="Open Now Playing"><img id="miniArt" alt=""><span><b id="miniTitle"></b><small id="miniArtist"></small></span></button>
+  <button id="miniPlay" class="ctl" aria-label="Play or pause"><span id="miniIco"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button>
+  <button id="miniNext" class="ctl" aria-label="Skip"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg></button>
 </div>
 <nav id="tabs" aria-label="Main">
-  <button data-tab="home"><b>&#8962;</b>Home</button>
-  <button data-tab="collection"><b>&#9776;</b>My Collection</button>
-  <button data-tab="search"><b>&#128269;</b>Search</button>
-  <button data-tab="now"><b>&#9654;</b>Now Playing</button>
+  <button data-tab="home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></svg>Home</button>
+  <button data-tab="collection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14M9 5v14M14 5.5l5.5 13"/></svg>Collection</button>
+  <button data-tab="search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Search</button>
+  <button data-tab="now"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>Playing</button>
 </nav>
 
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
@@ -404,6 +399,16 @@
   </div>
 </dialog>
 
+<dialog id="stDlg" aria-labelledby="stTitle">
+  <form id="stForm" class="builder" autocomplete="off">
+    <div class="dlg-head"><h2 id="stTitle">Build a station</h2><button type="button" id="stClose" class="icon-btn" aria-label="Close">&times;</button></div>
+    <p class="hint">Tap one artist or a few. You will hear them, plus artists like them.</p>
+    <input id="stQ" type="text" placeholder="Search any artist" aria-label="Search any artist" enterkeyhint="search" spellcheck="false">
+    <div id="stGrid" class="faces"></div>
+    <div class="stfoot"><div id="stPicks" class="stpicks" aria-live="polite"></div><button type="button" id="stGo" class="primary">Start station</button></div>
+  </form>
+</dialog>
+
 <dialog id="exportDlg">
   <div class="dlg">
     <div class="dlg-head"><h2>Share playlist</h2><button type="button" id="expClose" class="icon-btn" aria-label="Close">&times;</button></div>
@@ -418,11 +423,11 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=135"></script>
-<script src="playlist-io.js?v=135"></script>
-<script src="sync-config.js?v=135"></script>
-<script src="sync.js?v=135"></script>
-<script src="partner.js?v=135"></script>
-<script src="app.js?v=135"></script>
+<script src="radio-core.js?v=136"></script>
+<script src="playlist-io.js?v=136"></script>
+<script src="sync-config.js?v=136"></script>
+<script src="sync.js?v=136"></script>
+<script src="partner.js?v=136"></script>
+<script src="app.js?v=136"></script>
 </body>
 </html>

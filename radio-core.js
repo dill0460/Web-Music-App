@@ -114,9 +114,25 @@
     const k = norm(seed.name);
     if (st.artists[k]) { st.artists[k].seed = true; st.artists[k].weight = 1; st.artists[k].banned = false; st.artists[k].exhausted = false; }
     else st.artists[k] = newArtist(seed.name, seed.mbid, 1, true);
-    const seeds = Object.values(st.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; });
-    st.name = seeds.length <= 2 ? seeds.join(' + ') + ' Radio' : seeds.slice(0, 2).join(' + ') + ' + ' + (seeds.length - 2) + ' more Radio';
+    st.name = seedName(st);
     return st.artists[k];
+  }
+  function seedNames(st) { return Object.values(st.artists).filter(function (a) { return a.seed; }).map(function (a) { return a.name; }); }
+  function seedName(st) {
+    const seeds = seedNames(st);
+    return seeds.length <= 2 ? seeds.join(' + ') + ' Radio' : seeds.slice(0, 2).join(' + ') + ' + ' + (seeds.length - 2) + ' more Radio';
+  }
+  // The station editor's Save: these are now the starting artists. A name the app made up follows them; any other name stays.
+  function setSeeds(st, seeds) {
+    const name = st.name, auto = name.replace(/ \(\d+\)$/, '') === seedName(st), keep = {};
+    seeds.forEach(function (s) { keep[norm(s.name)] = 1; });
+    const dropped = Object.values(st.artists).filter(function (a) { return a.seed && !keep[a.key]; });
+    dropped.forEach(function (a) { a.seed = false; a.banned = true; });   // banned, so it does not return as a "similar" artist
+    // similar artists don't record who brought them in, so after a removal they are looked up again (your thumbs up/down stay; hand-picked pools are left alone)
+    if (dropped.length && !st.pool) Object.values(st.artists).forEach(function (a) { if (a.seed) a.expanded = false; else if (!a.ups && !a.downs && !a.banned) delete st.artists[a.key]; });
+    seeds.forEach(function (s) { addSeed(st, s); });
+    if (!auto) st.name = name;
+    return st;
   }
 
   // list: [{name, mbid, match 0..1}]
@@ -208,7 +224,7 @@
   const api = {
     norm: norm, cleanTitle: cleanTitle, trackKey: trackKey, cleanTrackList: cleanTrackList,
     scoreCandidate: scoreCandidate, rankCandidates: rankCandidates,
-    VARIETY: VARIETY, newStation: newStation, addSeed: addSeed, addSimilar: addSimilar,
+    VARIETY: VARIETY, newStation: newStation, addSeed: addSeed, setSeeds: setSeeds, seedNames: seedNames, addSimilar: addSimilar,
     pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed,
     feedback: feedback, pickExpansionCandidate: pickExpansionCandidate,
     // ListenBrainz "similar artists" recipe names (found in other open-source apps; names can change)
