@@ -528,7 +528,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 137, silentEl = null;
+  var APP_VER = 138, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -1276,13 +1276,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=137').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=138').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=137').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=138').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1621,7 +1621,7 @@
     const box = $('#discover'); if (!box) return;
     const gen = ++discoverGen;
     const ht = LS.get('homeTab', 'music') === 'pod' ? 'pod' : 'music';
-    box.innerHTML = '<div class="hometabs" role="tablist"><button role="tab" data-act="hometab" data-t="music"' + (ht === 'music' ? ' class="on" aria-selected="true"' : '') + '>Music</button><button role="tab" data-act="hometab" data-t="pod"' + (ht === 'pod' ? ' class="on" aria-selected="true"' : '') + '>Podcasts</button></div><div id="homeMusic"' + (ht === 'pod' ? ' hidden' : '') + '><div id="dcResume"></div><div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMine"></div><div id="dcMix"></div><div id="dcNew"></div><div id="dcFavs"></div><div id="dcRecent"></div><div id="dcCats"></div><div id="dcMade"></div><div id="dcTrend"></div><div id="dcGenres"></div><div id="dcMoods"></div></div><div id="homePod"' + (ht === 'pod' ? '' : ' hidden') + '><div id="dcPod"></div></div>';
+    box.innerHTML = '<div class="hometabs" role="tablist"><button role="tab" data-act="hometab" data-t="music"' + (ht === 'music' ? ' class="on" aria-selected="true"' : '') + '>Music</button><button role="tab" data-act="hometab" data-t="pod"' + (ht === 'pod' ? ' class="on" aria-selected="true"' : '') + '>Podcasts</button></div><div id="homeMusic"' + (ht === 'pod' ? ' hidden' : '') + '><div id="dcResume"></div><div id="dcInbox"></div><div id="dcPicks"></div><div id="dcMine"></div><div id="dcRecent"></div><div id="dcMix"></div><div id="dcMade"></div><div id="dcNew"></div><div id="dcFavs"></div><div id="dcTrend"></div><div id="dcCats"></div><div id="dcGenres"></div><div id="dcMoods"></div></div><div id="homePod"' + (ht === 'pod' ? '' : ' hidden') + '><div id="dcPod"></div></div>';
     renderPicks([]); renderMixRow(); renderResume(); renderPodRows(); if (window.SRPartner) SRPartner.render();
     renderMine();
     renderFavs(); renderNewRow(gen);
@@ -1720,7 +1720,10 @@
     const el = $('#dcMix'); if (!el) return;
     const card = function (k, spec) {
       const l = lists.find(function (x) { return x.id === spec.id; });
-      return '<button class="cat mix" data-act="mix" data-k="' + k + '" style="--h:' + spec.h + '"><b>' + esc(spec.name) + '</b><small>' + (l ? l.tracks.length + ' songs · fresh today' : spec.blurb) + '</small></button>';
+      const arts = [];   // four covers from the mix make its picture; a plain color tile until there are four
+      ((l && l.tracks) || []).forEach(function (t) { const u = arts.length < 4 && (t.art || ytThumb((ytCache[C.trackKey(t.artist, t.title)] || {}).id) || artCache[t.artist] || thumbForArtist(t.artist)); if (u && arts.indexOf(u) < 0) arts.push(u); });
+      const face = arts.length === 4 ? '<span class="dimg mixart">' + arts.map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy">'; }).join('') + '</span>' : '<span class="dtile" style="--h:' + spec.h + '"><b class="ico">' + esc(spec.name[0]) + '</b></span>';
+      return '<button class="tb mix" data-act="mix" data-k="' + k + '">' + face + '<b>' + esc(spec.name) + '</b><small>' + (l ? l.tracks.length + ' songs · fresh today' : spec.blurb) + '</small></button>';
     };
     let html = card('daily', MIXES.daily) + card('discover', MIXES.discover) + (favs.length ? card('artists', MIXES.artists) : '');
     if (window.renderBlendCard) html += window.renderBlendCard(card);
@@ -1877,7 +1880,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=137')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=138')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2163,7 +2166,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=137').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=138').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;

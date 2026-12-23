@@ -125,7 +125,10 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 .dtile,.tile{position:relative;overflow:hidden}
 body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
 body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
-body.skin-radio[data-tab=search] #discover>div:not(#dcCats){display:none}
+/* search shows only the category cards, whichever Home tab was last open */
+body[data-tab=search] .hometabs,body[data-tab=search] #homePod,body[data-tab=search] #homeMusic>div:not(#dcCats){display:none}body[data-tab=search] #homeMusic{display:block!important}
+/* these lists belong to My Collection only */
+body:not([data-tab=collection]) :is(#podListsHeading,#podListList,#favHeading,#favBar,#favList),body[data-tab=collection]:is([data-filter=stations],[data-filter=artists]) :is(#podListsHeading,#podListList){display:none!important}
 .rowscroll::-webkit-scrollbar,.stations::-webkit-scrollbar{display:none}
 /* ---------- My Collection as a list (radio style) ---------- */
 .colhead,.colbar,.shufrow{display:none}
@@ -144,7 +147,6 @@ body.skin-radio[data-tab=collection] .lists .mini{order:2;margin-left:70px}
 body.skin-radio[data-tab=collection] .lists .mini ~ .mini{margin-left:0}
 .tile.hasimg::before,.tile.hasimg::after{display:none}
 .tile .timg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-body.skin-radio[data-tab=search] #dcMix,body.skin-radio[data-tab=collection] #dcMix{display:none}
 /* drill-down chips */
 .seg{display:flex;align-items:center;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
 #brChips .seg{padding:0 16px}
@@ -365,7 +367,7 @@ body[data-tab=home] #tabs [data-tab=home],body[data-tab=collection] #tabs [data-
 .tb b.ico,.dgrid .tb b.ico,.stations b.ico,.ico{display:block;margin:0;font-size:3rem;line-height:1;overflow:visible;text-shadow:0 6px 22px #0005}
 .tb b{font-weight:700}
 .newst .dtile{background:none;border:2px dashed color-mix(in srgb,var(--accent) 60%,transparent);color:var(--accent)}
-.rowscroll{gap:14px}.tb{flex-basis:148px}
+.rowscroll{gap:14px;align-items:flex-start}.tb{flex-basis:148px}
 /* today's picks: one big cover and smaller ones around it, names on the art */
 .picktitle{font-size:clamp(2rem,7vw,3rem);font-weight:800;letter-spacing:-.03em;line-height:1;margin:4px 0 16px}
 .pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -378,13 +380,13 @@ body[data-tab=home] #tabs [data-tab=home],body[data-tab=collection] #tabs [data-
 .pick:first-child>b{font-size:clamp(1.6rem,5vw,2.5rem);letter-spacing:-.025em}.pick:first-child>small{font-size:.92rem}.pick:first-child .ico{font-size:6rem}.pick .dtile b.ico{align-self:start;margin-top:18px}
 @media (max-width:560px){.pickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pick:first-child{grid-row:auto;aspect-ratio:16/11}.pick:nth-child(6){display:none}}
 @media (min-width:1040px){.pickgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.pick:nth-child(6){display:none}.pick:nth-child(n+2){aspect-ratio:1.25}.pick:first-child{grid-column:span 3}}
-/* wide color cards (mixes, categories) carry the logo's wave */
+/* wide color cards (categories only: places to go, not things to play) carry the logo's wave */
 .cat{position:relative;overflow:hidden;flex:0 0 210px;height:104px;border-radius:20px;padding:16px;color:#fff;font-weight:700;font-size:1.15rem;text-align:left;background:radial-gradient(110% 120% at 0 0,hsl(calc(var(--h) + 30) 80% 58%),transparent 62%),hsl(var(--h) 62% 34%)}
 .cat::before{content:"";position:absolute;inset:auto -10px 10px;height:64px;opacity:.28;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 130' preserveAspectRatio='none'%3E%3Cpath d='M-128 65C-85 3 -43 3 0 65S85 127 128 65S213 3 256 65S341 127 384 65S469 3 512 65S597 127 640 65' fill='none' stroke='%23fff' stroke-width='14'/%3E%3C/svg%3E") center/220px 100%}
 .cat>*{position:relative}
 @media (hover:hover){.cat:not(:disabled):hover{background:radial-gradient(110% 120% at 0 0,hsl(calc(var(--h) + 30) 85% 64%),transparent 62%),hsl(var(--h) 62% 40%)}}
-.cat.mix{flex:0 0 232px;height:168px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
-.cat.mix b{font-size:1.5rem;line-height:1.05;letter-spacing:-.02em}.cat.mix small{font-size:.84rem;opacity:.9;margin:0;font-family:system-ui,sans-serif}
+.mixart{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden}.mixart img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0;display:block}
+.tb.mix small{white-space:normal}
 
 /* ================= My Collection ================= */
 .colhead h2{margin:0;font-size:clamp(1.9rem,6vw,2.7rem);font-weight:800;letter-spacing:-.03em}

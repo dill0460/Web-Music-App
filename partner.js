@@ -102,7 +102,7 @@
     var el = $('#dcInbox'); if (!el) return;
     el.innerHTML = inbox.length ? '<h2>Sent to you</h2><div class="rowscroll">' + inbox.map(function (s) {
       var p = s.payload || {}, ic = s.kind === 'song' ? '🎵' : s.kind === 'list' ? '📃' : '🎤', t = s.kind === 'song' ? p.title : s.kind === 'list' ? p.name : p.name, sub = s.kind === 'song' ? p.artist : s.kind === 'list' ? (p.tracks || []).length + ' songs' : 'Artist';
-      return '<button class="cat mix" data-act="inbox" data-id="' + esc(s.id) + '" style="--h:330"><i>' + ic + '</i><b>' + esc(t) + '</b><small>' + esc(sub) + ' · from ' + esc(partner ? partner.name : 'your partner') + '</small></button>';
+      return '<button class="tb mix" data-act="inbox" data-id="' + esc(s.id) + '">' + (p.art ? '<img class="dimg" src="' + esc(p.art) + '" alt="" loading="lazy">' : '<span class="dtile" style="--h:330"><b class="ico">' + ic + '</b></span>') + '<b>' + esc(t) + '</b><small>' + esc(sub) + ' · from ' + esc(partner ? partner.name : 'your partner') + '</small></button>';
     }).join('') + '</div>' : '';
     if (A && A.rerenderMixOnly) A.rerenderMixOnly();
   };
