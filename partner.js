@@ -60,7 +60,7 @@
   // ---- the Blend: songs from both of your histories, favoring artists you share
   function weighted(h, shared) {
     var now = Date.now();
-    return Object.keys(h || {}).map(function (k) { var x = h[k], w = (x.n || 1) * Math.pow(0.5, (now - (x.l || now)) / (14 * 864e5)) + 0.05; if (shared[A.norm(x.a)]) w *= 2; return { artist: x.a, title: x.t, w: w }; });
+    return Object.keys(h || {}).map(function (k) { var x = h[k], w = Math.max(0, (x.n || 1) - (x.s || 0)) * Math.pow(0.5, (now - (x.l || now)) / (14 * 864e5)) + 0.05; if (shared[A.norm(x.a)]) w *= 2; return { artist: x.a, title: x.t, w: w }; });
   }
   api.buildBlend = async function (force) {
     if (!partner || !partner.mutual) return null;

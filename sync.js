@@ -183,7 +183,7 @@
   var histOff = false, histDirty = false;
   function mergeHist(a, b) {
     var out = Object.assign({}, a);
-    Object.keys(b || {}).forEach(function (k) { var x = out[k], y = b[k]; if (!x) out[k] = y; else out[k] = { a: x.a, t: x.t, n: Math.max(x.n || 0, y.n || 0), l: Math.max(x.l || 0, y.l || 0) }; });
+    Object.keys(b || {}).forEach(function (k) { var x = out[k], y = b[k]; if (!x) out[k] = y; else { out[k] = { a: x.a, t: x.t, n: Math.max(x.n || 0, y.n || 0), l: Math.max(x.l || 0, y.l || 0) }; var sk = Math.max(x.s || 0, y.s || 0); if (sk) out[k].s = sk; } });   // s: times skipped early
     var keys = Object.keys(out); if (keys.length > 3000) keys.sort(function (p, q) { return (out[q].l || 0) - (out[p].l || 0); }).slice(3000).forEach(function (k) { delete out[k]; });
     return out;
   }

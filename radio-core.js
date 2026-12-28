@@ -45,10 +45,14 @@
       const key = trackKey(artistName, r.title);
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ title: cleanTitle(r.title) || r.title, art: r.art || '', key: key });
+      const t = { title: cleanTitle(r.title) || r.title, art: r.art || '', key: key };
+      if (Number(r.year)) t.y = Number(r.year);            // release year, when the source gives one
+      if (ODD_RE.test(r.genre || '')) t.o = 1;             // a holiday / kids / comedy song
+      out.push(t);
     }
     return out;
   }
+  const ODD_RE = /holiday|christmas|children|comedy|spoken|karaoke/i;
 
   // ---------- picking the right YouTube video ----------
   const BAD_WORDS = ['cover', 'karaoke', 'tribute', 'reaction', 'tutorial', 'lesson', 'instrumental', 'remix',
@@ -89,9 +93,9 @@
 
   // ---------- station ----------
   const VARIETY = {
-    familiar:    { seedP: 0.70, alpha: 2.0, topN: 6,  recent: 3 },
-    balanced:    { seedP: 0.35, alpha: 1.2, topN: 12, recent: 4 },
-    adventurous: { seedP: 0.12, alpha: 0.6, topN: 30, recent: 5 }
+    familiar:    { seedP: 0.70, alpha: 2.0, topN: 6,  recent: 3, rest: 25 },
+    balanced:    { seedP: 0.35, alpha: 1.2, topN: 12, recent: 4, rest: 40 },
+    adventurous: { seedP: 0.12, alpha: 0.6, topN: 30, recent: 5, rest: 80 }   // rest: how many other songs play before a song you liked may return
   };
   const MAX_ARTISTS = 160;
 
@@ -104,7 +108,7 @@
     const st = {
       id: 'st_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
       name: seed.name + ' Radio', created: Date.now(),
-      artists: {}, played: [], banned: [], recent: [], sinceGrow: 0
+      artists: {}, played: [], banned: [], recent: [], sinceGrow: 0, keep: {}, n: 0
     };
     st.artists[norm(seed.name)] = newArtist(seed.name, seed.mbid, 1, true);
     return st;
@@ -142,12 +146,17 @@
     // only the closest 15: the tail of the similar-artists list drifts (e.g. Jane's Addiction for Phish)
     const top = (list || []).slice().sort(function (a, b) { return (Number(b.match) || 0) - (Number(a.match) || 0); }).slice(0, 15);
     for (const it of top) {
-      const k = norm(it.name);
-      if (!k || st.artists[k]) continue;
-      if (Object.keys(st.artists).length >= MAX_ARTISTS) break;
+      const k = norm(it.name), ex = k && st.artists[k];
+      if (!k) continue;
       const m = Math.min(1, Math.max(0, Number(it.match) || 0));
       const w = Math.max(0.04, pw * (0.15 + 0.85 * m) * 0.85);
-      st.artists[k] = newArtist(it.name, it.mbid, w, false);
+      if (ex) {   // already here: if a different artist also leads to it, it sits between them, so it counts for more (once per artist)
+        if (!ex.via) ex.via = [parentKey];
+        else if (ex.via.indexOf(parentKey) < 0) { ex.via.push(parentKey); if (!ex.seed && !ex.banned) ex.weight = Math.min(1.5, ex.weight + 0.6 * w); }
+        continue;
+      }
+      if (Object.keys(st.artists).length >= MAX_ARTISTS) break;
+      st.artists[k] = newArtist(it.name, it.mbid, w, false); st.artists[k].via = [parentKey];
       added++;
     }
     if (st.artists[parentKey]) st.artists[parentKey].expanded = true;
@@ -166,7 +175,17 @@
     return items[items.length - 1];
   }
 
-  function pickNextArtist(st, rng, variety) {
+  // Your thumbs on your OTHER stations, as a gentle multiplier per artist (0.5 to 1.6). The station itself already has its own.
+  function taste(stations, skipId) {
+    const d = {}, out = {};
+    (stations || []).forEach(function (s) {
+      if (s.id !== skipId) Object.values(s.artists || {}).forEach(function (a) { const x = (a.ups || 0) - (a.downs || 0); if (x) d[a.key] = (d[a.key] || 0) + x; });
+    });
+    Object.keys(d).forEach(function (k) { if (d[k]) out[k] = Math.min(1.6, Math.max(0.5, 1 + 0.15 * d[k])); });
+    return out;
+  }
+
+  function pickNextArtist(st, rng, variety, tasteMap) {
     rng = rng || Math.random;
     const cfg = VARIETY[variety] || VARIETY.balanced;
     const all = Object.values(st.artists).filter(function (a) { return a.weight > 0 && !a.exhausted && !a.banned; });
@@ -181,37 +200,78 @@
       const any = all.filter(function (a) { return a.key !== st.recent[st.recent.length - 1]; });
       return any.length ? choice(any, rng) : choice(all, rng);
     }
-    return weighted(others, function (a) { return Math.pow(a.weight, cfg.alpha); }, rng);
+    const tm = tasteMap || {};
+    return weighted(others, function (a) { return Math.pow(a.weight * (tm[a.key] || 1), cfg.alpha); }, rng);
   }
 
-  // tracks: [{title, art, key}] for that artist. Returns one unplayed track or null.
-  function pickTrack(st, tracks, rng, variety) {
+  // st.keep = {songKey: the station's song count when it last played}: songs you liked or heard to the end, which may return after a rest.
+  // A station saved before this existed: everything it played (and you did not thumb down) counts, oldest first.
+  function mem(st) {
+    if (!st.keep) { st.keep = {}; st.played.forEach(function (k, i) { st.keep[k] = i + 1; }); st.n = st.played.length; }
+    return st.keep;
+  }
+
+  // A starting artist teaches the station its years (the middle 80% of that artist's songs) and whether holiday/kids songs belong.
+  function learnSeed(a, tracks) {
+    if (!a || !a.seed || a.era) return;
+    const ys = (tracks || []).map(function (t) { return t.y; }).filter(Boolean).sort(function (x, y) { return x - y; });
+    if (ys.length < 5) return;
+    a.era = [ys[Math.floor(ys.length * 0.1)], ys[Math.floor((ys.length - 1) * 0.9)]];
+    a.odd = tracks.filter(function (t) { return t.o; }).length * 2 >= tracks.length;
+  }
+  function stationEra(st) {
+    const seeds = Object.values(st.artists).filter(function (a) { return a.seed && a.era; });
+    if (!seeds.length) return null;
+    return { lo: Math.min.apply(null, seeds.map(function (a) { return a.era[0]; })) - 6, hi: Math.max.apply(null, seeds.map(function (a) { return a.era[1]; })) + 6,
+      odd: seeds.some(function (a) { return a.odd; }) };
+  }
+
+  // tracks: [{title, art, key, y?, o?}] for that artist. Returns a track that has not played, or a liked one that has rested, or null.
+  function pickTrack(st, tracks, rng, variety, artist) {
     rng = rng || Math.random;
     const cfg = VARIETY[variety] || VARIETY.balanced;
-    const played = new Set(st.played), banned = new Set(st.banned);
-    const avail = (tracks || []).filter(function (t) { return !played.has(t.key) && !banned.has(t.key); });
+    learnSeed(artist, tracks);
+    const played = new Set(st.played), banned = new Set(st.banned), keep = mem(st), era = stationEra(st), isSeed = !!(artist && artist.seed);
+    const avail = (tracks || []).filter(function (t) { return !banned.has(t.key) && (!played.has(t.key) || (keep[t.key] != null && st.n - keep[t.key] >= cfg.rest)); });
     if (!avail.length) return null;
     const top = avail.slice(0, cfg.topN);
     const idx = top.map(function (_, i) { return i; });
-    const pick = weighted(idx, function (i) { return 1 / Math.pow(i + 1, 0.6); }, rng);
+    const fit = function (t) {   // songs that do not fit the station are still possible, just unlikely
+      if (!era) return 1;
+      return (t.o && !era.odd ? 0.05 : 1) * (!isSeed && t.y && (t.y < era.lo || t.y > era.hi) ? 0.25 : 1);
+    };
+    const pick = weighted(idx, function (i) { return fit(top[i]) / Math.pow(i + 1, 0.6); }, rng);
     return top[pick];
   }
 
   function markPlayed(st, artist, track) {
-    st.played.push(track.key); if (st.played.length > 600) st.played.shift();
+    const keep = mem(st);
+    if (st.played.indexOf(track.key) < 0) { st.played.push(track.key); if (st.played.length > 600) delete keep[st.played.shift()]; }
+    st.n = (st.n || 0) + 1;
+    if (keep[track.key] != null) keep[track.key] = st.n;      // a favorite that just replayed rests again
+    if (st.n % 20 === 0) Object.values(st.artists).forEach(function (a) { a.exhausted = false; });   // an artist that ran out of songs gets another try: favorites may have rested
     artist.plays++;
     st.recent.push(artist.key); if (st.recent.length > 20) st.recent.shift();
     st.sinceGrow++;
   }
 
+  // kind: 'up' / 'down' (your thumbs), 'finish' (heard to the end), 'skip' (skipped early), 'ban' (stop playing this artist here)
   function feedback(st, artistKey, kind, tKey) {
-    const a = st.artists[artistKey];
+    const a = st.artists[artistKey], keep = mem(st);
     if (kind === 'down') {
       if (tKey && st.banned.indexOf(tKey) < 0) st.banned.push(tKey);
-      if (a) { a.downs++; a.weight *= 0.4; if (a.downs >= 2) { a.weight = 0; a.banned = true; } }
-    } else if (kind === 'up' && a) {
-      a.ups++; a.weight = Math.min(4, a.weight * 1.5 + 0.1);
-    }
+      delete keep[tKey];
+      if (a) { a.downs++; a.weight = Math.max(0.03, a.weight * 0.8); }   // one bad song is not a bad artist
+    } else if (kind === 'up') {
+      if (tKey) keep[tKey] = st.n;
+      if (a) { a.ups++; a.weight = Math.min(4, a.weight * 1.5 + 0.1); }
+    } else if (kind === 'finish') {
+      if (tKey) keep[tKey] = st.n;
+      if (a && !a.seed) a.weight = Math.min(4, a.weight * 1.04);
+    } else if (kind === 'skip') {
+      delete keep[tKey];
+      if (a && !a.seed) a.weight = Math.max(0.03, a.weight * 0.92);
+    } else if (kind === 'ban' && a) { a.weight = 0; a.banned = true; }
   }
 
   // Which already-played artist should we look up "more like this" for next? (the radio drifts that way)
@@ -225,7 +285,7 @@
     norm: norm, cleanTitle: cleanTitle, trackKey: trackKey, cleanTrackList: cleanTrackList,
     scoreCandidate: scoreCandidate, rankCandidates: rankCandidates,
     VARIETY: VARIETY, newStation: newStation, addSeed: addSeed, setSeeds: setSeeds, seedNames: seedNames, addSimilar: addSimilar,
-    pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed,
+    pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed, taste: taste, learnSeed: learnSeed,
     feedback: feedback, pickExpansionCandidate: pickExpansionCandidate,
     // ListenBrainz "similar artists" recipe names (found in other open-source apps; names can change)
     LB_ALGORITHMS: [

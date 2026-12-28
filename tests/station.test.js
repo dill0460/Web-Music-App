@@ -27,4 +27,44 @@ assert.deepStrictEqual(pick.map(c => c.id), ['official']);
 // song lists: live takes, repeats (a remaster of the same song) and other artists are left out
 const songs = C.cleanTrackList('Radiohead', [{ title: 'Creep', artist: 'Radiohead' }, { title: 'Creep (Live)', artist: 'Radiohead' }, { title: 'Creep (Remastered)', artist: 'Radiohead' }, { title: 'Karma Police', artist: 'Vitamin String Quartet' }, { title: 'No Surprises', artist: 'The Radiohead' }]);
 assert.deepStrictEqual(songs.map(s => s.title), ['Creep', 'No Surprises']);
+// ---- song picking: skips, finishes, replays, thumbs, era
+const first = () => 0, trk = (a, ...t) => t.map(x => ({ title: x, key: C.trackKey(a, x) }));
+// a song you heard to the end comes back after a rest; one you skipped early does not
+s = mk('Beck'); s.artists.eels = { key: 'eels', name: 'Eels', weight: 0.5, plays: 0, ups: 0, downs: 0 };
+let tr = trk('Beck', 'Loser', 'Devils Haircut');
+C.markPlayed(s, s.artists.beck, tr[0]); C.feedback(s, 'beck', 'finish', tr[0].key);
+C.markPlayed(s, s.artists.beck, tr[1]); C.feedback(s, 'beck', 'skip', tr[1].key);
+assert.strictEqual(C.pickTrack(s, tr, first, 'balanced'), null);                       // both just played: nothing yet
+for (let i = 0; i < C.VARIETY.balanced.rest; i++) C.markPlayed(s, s.artists.eels, { key: 'eels|x' + i });
+assert.strictEqual(C.pickTrack(s, tr, first, 'balanced').title, 'Loser');               // rested favorite returns, the skipped one stays away
+assert.strictEqual(s.artists.beck.weight, 1);                                           // skips and finishes never move a starting artist
+// skips nudge an artist down a little, finishes up a little; neither can remove it
+const w0 = s.artists.eels.weight; C.feedback(s, 'eels', 'skip', 'eels|a'); assert.ok(s.artists.eels.weight < w0 && s.artists.eels.weight > w0 * 0.8);
+for (let i = 0; i < 80; i++) C.feedback(s, 'eels', 'skip', 'eels|a'); assert.ok(s.artists.eels.weight > 0 && !s.artists.eels.banned);
+// thumbs down bans the song and only nudges the artist, however many times; banning the artist is its own choice
+s.artists.eels.weight = 0.5; for (let i = 0; i < 3; i++) C.feedback(s, 'eels', 'down', 'eels|d' + i);
+assert.ok(s.banned.indexOf('eels|d2') >= 0 && !s.artists.eels.banned && s.artists.eels.weight > 0.2);
+C.feedback(s, 'eels', 'ban'); assert.ok(s.artists.eels.banned && s.artists.eels.weight === 0);
+// an artist that ran out of songs is tried again later instead of being retired for good
+s.artists.beck.exhausted = true; for (let i = 0; i < 20; i++) C.markPlayed(s, s.artists.beck, { key: 'beck|y' + i }); assert.strictEqual(s.artists.beck.exhausted, false);
+// a station saved before this change: what it already played may return, oldest first
+s = mk('Beck'); delete s.keep; delete s.n; s.played = tr.map(t => t.key);
+for (let i = 0; i < C.VARIETY.balanced.rest; i++) C.markPlayed(s, s.artists.beck, { key: 'beck|z' + i });
+assert.strictEqual(C.pickTrack(s, tr, first, 'balanced').title, 'Loser');
+// your thumbs on other stations carry over a little (never to the station itself, never past the limits)
+const a1 = mk('Beck'), a2 = mk('Cake'); sim(a1, 'beck', 'Eels', 'Ween'); a1.artists.eels.ups = 9; a1.artists.ween.downs = 9;
+const ta = C.taste([a1, a2], a2.id); assert.ok(ta.eels === 1.6 && ta.ween === 0.5); assert.deepStrictEqual(C.taste([a1, a2], a1.id), {});
+sim(a2, 'cake', 'Eels', 'Ween'); let eels = 0; const rr = C.taste([a1, a2], a2.id);
+let seedN = 7; const rnd = () => (seedN = (seedN * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 400; i++) { a2.recent = []; if (C.pickNextArtist(a2, rnd, 'adventurous', rr).key === 'eels') eels++; }
+assert.ok(eels > 205,'liked elsewhere is picked more often here: ' + eels);
+// an artist close to two of your starting artists counts for more than one close to just one
+s = mk('Beck', 'Cake'); sim(s, 'beck', 'Eels', 'Ween'); const one = s.artists.eels.weight; sim(s, 'cake', 'Eels');
+assert.ok(s.artists.eels.weight > one && s.artists.ween.weight === one); const two = s.artists.eels.weight; sim(s, 'cake', 'Eels'); assert.strictEqual(s.artists.eels.weight, two);
+// era and genre: the starting artist sets the years; other artists' songs from far outside them, and holiday songs, are rarely picked
+const rows = [1994, 1994, 1996, 1996, 1998, 1999, 2002, 2005].map((y, i) => ({ title: 'B' + i, artist: 'Beck', year: String(y), genre: 'Alternative' }));
+s = mk('Beck'); const bt = C.cleanTrackList('Beck', rows); assert.strictEqual(bt[0].y, 1994); C.pickTrack(s, bt, first, 'balanced', s.artists.beck); assert.deepStrictEqual(s.artists.beck.era, [1994, 2002]);
+const et = C.cleanTrackList('Eels', [{ title: 'New One', artist: 'Eels', year: '2022', genre: 'Alternative' }, { title: 'Xmas', artist: 'Eels', year: '1998', genre: 'Holiday' }, { title: 'Old One', artist: 'Eels', year: '1996', genre: 'Alternative' }]);
+assert.ok(et[1].o && !et[0].o); let old = 0; for (let i = 0; i < 300; i++) if (C.pickTrack(s, et, rnd, 'balanced', { key: 'eels' }).title === 'Old One') old++;
+assert.ok(old > 150, 'the in-era song wins most of the time: ' + old);
 console.log('station tests ok');

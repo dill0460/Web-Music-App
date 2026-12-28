@@ -92,8 +92,9 @@
 
   // ------------------------------------------------------------------ UI helpers
   let toastTimer = null;
-  function toast(msg, ms) {
-    const t = $('#toast'); t.textContent = msg;
+  function toast(msg, ms, act) {   // act: {label, fn} adds one button to the message
+    const t = $('#toast'); t.textContent = msg; t.classList.toggle('act', !!act);
+    if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.onclick = function () { act.fn(); }; t.appendChild(b); }
     try { if (t.showPopover && !t.matches(':popover-open')) t.showPopover(); } catch (e) { /* older browser: it still shows, just under dialogs */ }
     requestAnimationFrame(function () { t.classList.add('show'); });
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); setTimeout(function () { try { if (!t.classList.contains('show') && t.hidePopover) t.hidePopover(); } catch (e) { /* ignore */ } }, 350); }, ms || 4500);
@@ -216,14 +217,14 @@
   }
   async function tracksFor(artist) {
     const ck = artist.key, hit = trackCache[ck];
-    if (hit && Date.now() - hit.t < 14 * 864e5 && hit.list.length) return hit.list;
+    if (hit && hit.v && Date.now() - hit.t < 14 * 864e5 && hit.list.length) return hit.list;   // v: lists saved before years were kept are fetched again
     let list = [];
     try {
       for (let attempt = 0; attempt < 2 && !list.length; attempt++) {
         try {
           const j = await getJson(ITUNES + '?term=' + enc(artist.name) + '&media=music&entity=song&attribute=artistTerm&limit=60', { timeout: 10000 });
           list = C.cleanTrackList(artist.name, (j.results || []).map(function (r) {
-            return { title: r.trackName, artist: r.artistName, art: (r.artworkUrl100 || '').replace('100x100', '300x300') };
+            return { title: r.trackName, artist: r.artistName, art: (r.artworkUrl100 || '').replace('100x100', '300x300'), year: (r.releaseDate || '').slice(0, 4), genre: r.primaryGenreName };
           }));
           break;
         } catch (e) { if (e.status === 429 || e.status === 403) await sleep(2500); else break; }
@@ -237,7 +238,8 @@
         more.forEach(function (t) { if (!have.has(t.key)) list.push(t); });
       } catch (e) { /* needs a login token these days – fine */ }
     }
-    if (list.length) { trackCache[ck] = { t: Date.now(), list: list.slice(0, 45).map(function (x) { return { title: x.title, key: x.key }; }) }; saveTrackCache(); }   // no cover URLs: they made this cache huge
+    if (!list.length && hit && hit.list.length) return hit.list;   // Apple did not answer: an older list beats none
+    if (list.length) { trackCache[ck] = { t: Date.now(), v: 2, list: list.slice(0, 45).map(function (x) { return { title: x.title, key: x.key, y: x.y, o: x.o }; }) }; saveTrackCache(); }   // no cover URLs: they made this cache huge
     return list;
   }
 
@@ -414,11 +416,11 @@
       return { key: p.key, artistKey: a.key, artist: a.name, title: p.title, art: p.art, videoId: v.id, alts: v.alts || [], q: a.name + ' ' + p.title };
     }
     for (let attempt = 0; attempt < 14 && misses < 4; attempt++) {
-      let a = C.pickNextArtist(st, Math.random, variety());
+      let a = C.pickNextArtist(st, Math.random, variety(), C.taste(stations, st.id));
       if (!a) { if (await growStation()) continue; const seed = Object.values(st.artists).filter(function (x) { return x.seed; })[0]; if (seed && !seed.expanded) { await expand(seed); continue; } return null; }
       if (!a.expanded && a.seed) { idleStatus('Finding artists like ' + a.name + '…'); await expand(a); }
       const tracks = await tracksFor(a);
-      const t = C.pickTrack(st, tracks, Math.random, variety());
+      const t = C.pickTrack(st, tracks, Math.random, variety(), a);
       if (!t) { a.exhausted = true; continue; }
       idleStatus('Finding “' + t.title + '” on YouTube…');
       const v = await resolveVideo(a.name, t.title, 'station');
@@ -438,13 +440,14 @@
     const m = mode, ep = epoch; m.plan = m.plan || []; if (m.plan.length >= 10) return;
     planning = true;
     try {
-      const sim = JSON.parse(JSON.stringify(st)); let fetches = 0;
+      const sim = JSON.parse(JSON.stringify(st)), tm = C.taste(stations, st.id); let fetches = 0;
       m.plan.forEach(function (p) { const a = sim.artists[p.artistKey]; if (a) C.markPlayed(sim, a, { key: p.key }); });   // what is already planned counts as played
       for (let k = 0; k < 40 && m.plan.length < 10; k++) {
-        const a = C.pickNextArtist(sim, Math.random, variety()); if (!a) break;
-        const hit = trackCache[a.key]; let tracks = hit && hit.list && hit.list.length && Date.now() - hit.t < 14 * 864e5 ? hit.list : null;
+        const a = C.pickNextArtist(sim, Math.random, variety(), tm); if (!a) break;
+        const hit = trackCache[a.key]; let tracks = hit && hit.v && hit.list && hit.list.length && Date.now() - hit.t < 14 * 864e5 ? hit.list : null;
         if (!tracks) { if (fetches >= 4) continue; fetches++; tracks = await tracksFor(a); if (ep !== epoch || mode !== m) return; }
-        const t = tracks.length ? C.pickTrack(sim, tracks, Math.random, variety()) : null; if (!t) { a.exhausted = true; continue; }
+        C.learnSeed(st.artists[a.key], tracks);   // the real station learns its years too (this loop works on a copy)
+        const t = tracks.length ? C.pickTrack(sim, tracks, Math.random, variety(), a) : null; if (!t) { a.exhausted = true; continue; }
         C.markPlayed(sim, a, t); m.plan.push({ key: t.key, artistKey: a.key, artist: a.name, title: t.title, art: t.art || '' });
       }
       if (ep === epoch && mode === m) renderNextUp();
@@ -520,7 +523,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 141, silentEl = null;
+  var APP_VER = 142, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -556,7 +559,7 @@
   setInterval(function () { if (playerState === YT_STATE.PLAYING) updatePosition(); }, 1000);
   function onPlayerState(e) {
     playerState = e.data;
-    if (e.data === YT_STATE.PLAYING && current) setMediaSession(current);
+    if (e.data === YT_STATE.PLAYING && current) { current.began = 1; setMediaSession(current); }
     if (e.data === YT_STATE.PLAYING) applyPlayerPrefs();
     try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED || e.data === YT_STATE.ENDED) { if (e.data === YT_STATE.ENDED) setTimeout(function () { if (playerState === YT_STATE.ENDED) silentAudio().pause(); }, 4000); else silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
     if (e.data === YT_STATE.PLAYING) {
@@ -564,7 +567,7 @@
       if (current && altIdx > 0 && ytCache[current.key] && ytCache[current.key].id !== current.videoId) { ytCache[current.key] = { id: current.videoId, alts: current.alts.slice(altIdx), t: Date.now() }; saveYtCache(); if (window.SRSync && SRSync.cachePut) SRSync.cachePut(current.key, current.videoId, ytCache[current.key].alts); }
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake(); lastPlayingAt = Date.now(); dropBigResume(); intr.on = false;
     } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (!intr.on) userPaused = true; }   // a pause from the phone's lock screen or another app must always win (an interruption we are handling is not a pause by you)
-    else if (e.data === YT_STATE.ENDED) advance();
+    else if (e.data === YT_STATE.ENDED) { settle(true); advance(); }
   }
 
   function onPlayerError(e) {
@@ -605,8 +608,19 @@
     lookAhead();
   }
 
+  // A song counts as heard unless you skipped it early. n = times started, s = times skipped early (both only ever go up, so two devices merge cleanly).
+  function heard(h) { return Math.max(0, (h.n || 1) - (h.s || 0)); }
+  // How the song that is ending went: heard to the end (80%+), skipped early (under 30 s and under half), or in between (teaches nothing).
+  function settle(ended) {
+    const t = current; if (!t || t.settled || podListNow()) return; t.settled = 1;
+    let p = 0, d = 0; try { if (t.began) { p = player.getCurrentTime(); d = player.getDuration(); } } catch (e) { /* never started: 0 seconds */ }
+    const kind = ended || (d > 0 && p / d >= 0.8) ? 'finish' : (p < 30 && (!d || p / d < 0.5) ? 'skip' : '');
+    if (kind === 'skip' && hist[t.key]) { hist[t.key].s = (hist[t.key].s || 0) + 1; LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
+    if (kind && st && mode && mode.kind === 'station' && t.artistKey && !t.down) { C.feedback(st, t.artistKey, kind, t.key); saveStations(); }   // a thumbs-down already said it
+  }
+
   async function playTrack(t) {
-    current = t; altIdx = 0; userPaused = false;
+    current = t; altIdx = 0; userPaused = false; t.settled = 0; t.began = 0;
     if (podListNow()) podRecord(t); else { const h = hist[t.key] || { a: t.artist, t: t.title, n: 0, l: 0 }; h.n++; h.l = Date.now(); hist[t.key] = h; { const hk = Object.keys(hist); if (hk.length > 3000) hk.sort(function (a, b) { return (hist[a].l || 0) - (hist[b].l || 0); }).slice(0, hk.length - 3000).forEach(function (k) { delete hist[k]; }); } LS.set('hist', hist); if (window.SRSync && SRSync.historyChanged) SRSync.historyChanged(); }
     historyList.unshift(t); historyList = historyList.slice(0, 40);
     renderNow(t); renderHistory(); renderNextUp(); saveResume(); loadSongInfo(t);
@@ -885,7 +899,7 @@
   }, 500);
 
   // ------------------------------------------------------------------ controls
-  function skip() { if (!mode) return; clearTimeout(watchdog); advance(); }
+  function skip() { if (!mode) return; clearTimeout(watchdog); settle(false); advance(); }
   // Back: restart the song if it has played a few seconds, otherwise return to the previous one
   function prev() {
     if (!mode || !current || advancing || !player || !playerReady) return;
@@ -905,7 +919,16 @@
     if (!mode || mode.kind !== 'station' || !st || !current) return;
     C.feedback(st, current.artistKey, kind, current.key); saveStations();
     if (mode && mode.plan) { mode.plan = []; planAhead(); }   // your thumbs change what comes next, so re-plan
-    if (kind === 'down') { toast('Got it, I will not play that one again.'); skip(); }
+    if (kind === 'down') {
+      const a = st.artists[current.artistKey], s0 = st, offer = a && !a.seed && a.downs >= 2; current.down = 1;
+      // a thumbs-down only removes the song; after two for the same artist, offer to drop the artist from this station
+      toast('Got it, I will not play that one again.', offer ? 9000 : 0, offer ? { label: 'Stop playing ' + a.name, fn: function () {
+        C.feedback(s0, a.key, 'ban'); saveStations();
+        if (st === s0) { queue = queue.filter(function (q) { return q.artistKey !== a.key; }); if (mode && mode.plan) { mode.plan = []; planAhead(); } renderNextUp(); }
+        toast('Done. No more ' + a.name + ' on this station.');
+      } } : null);
+      skip();
+    }
     else { if (!quiet) toast('Nice. More like ' + current.artist + ' coming up.'); const a = st.artists[current.artistKey]; if (a && !a.expanded) expand(a); }
   }
 
@@ -1241,13 +1264,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=141').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=142').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=141').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=142').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1489,7 +1512,7 @@
   // How much you play each artist, with recent plays counting more (half-life two weeks)
   function affinity() {
     const aff = {}, now = Date.now();
-    Object.keys(hist).forEach(function (k) { const h = hist[k], key = C.norm(h.a); (aff[key] = aff[key] || { name: h.a, w: 0 }).w += (h.n || 1) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)); });
+    Object.keys(hist).forEach(function (k) { const h = hist[k], key = C.norm(h.a); (aff[key] = aff[key] || { name: h.a, w: 0 }).w += heard(h) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)); });
     stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { const key = C.norm(a.name); (aff[key] = aff[key] || { name: a.name, w: 0 }).w += 1.5; }); });
     return aff;
   }
@@ -1594,7 +1617,7 @@
       const aff = affinity(), affKeys = {}; Object.keys(aff).forEach(function (k) { affKeys[k] = 1; });
       // familiar songs: what you play, recent plays counting more; before there is any history, songs from your playlists
       const now = Date.now();
-      let fam = Object.keys(hist).map(function (k) { const h = hist[k]; return { artist: h.a, title: h.t, w: (h.n || 1) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)) + 0.05 }; });
+      let fam = Object.keys(hist).filter(function (k) { return heard(hist[k]) > 0; }).map(function (k) { const h = hist[k]; return { artist: h.a, title: h.t, w: heard(h) * Math.pow(0.5, (now - (h.l || now)) / (14 * 864e5)) + 0.05 }; });   // songs you only ever skipped are not favorites
       if (fam.length < 12) lists.filter(function (l) { return l.source !== 'Made for you' && !l.pod; }).slice(0, 4).forEach(function (l) { l.tracks.slice(0, 60).forEach(function (t) { fam.push({ artist: t.artist, title: t.title, w: 0.3 }); }); });
       // new songs: top songs from artists similar to your favorites
       const sim = []; groups.forEach(function (g) { g.names.forEach(function (n) { if (!affKeys[C.norm(n)] && sim.indexOf(n) < 0) sim.push(n); }); });
@@ -1793,7 +1816,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=141')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=142')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2079,7 +2102,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=141').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=142').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2671,7 +2694,7 @@
     const add = function (artist, title) { const k = C.trackKey(artist, title); if (!k || seen[k] || ytCache[k]) return; seen[k] = 1; out.push({ artist: artist, title: title }); };
     lists.filter(function (l) { return !l.pod; }).sort(function (a, b) { return (b.added || 0) - (a.added || 0); }).forEach(function (l) { l.tracks.slice(0, 300).forEach(function (t) { add(t.artist, t.title); }); });   // 1: songs already waiting in your playlists
     const aff = {};                                                                                                                                                              // 2: favorite artists' popular songs you have not played yet
-    Object.keys(hist).forEach(function (k) { const h = hist[k], ak = C.norm(h.a); (aff[ak] = aff[ak] || { name: h.a, n: 0 }).n += h.n || 1; });
+    Object.keys(hist).forEach(function (k) { const h = hist[k], ak = C.norm(h.a); (aff[ak] = aff[ak] || { name: h.a, n: 0 }).n += heard(h); });
     stations.forEach(function (s) { Object.values(s.artists).filter(function (a) { return a.seed; }).forEach(function (a) { const ak = C.norm(a.name); (aff[ak] = aff[ak] || { name: a.name, n: 0 }).n += 2; }); });
     const fav = Object.values(aff).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
     for (const f of fav) {
