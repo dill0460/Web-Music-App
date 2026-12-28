@@ -10,6 +10,7 @@
 
   // ------------------------------------------------------------------ storage
   const LS = {
+    bad: {},   // lists / stations / favs whose last save failed (sync must not treat them as saved)
     get: function (k, d) { try { const v = localStorage.getItem('sr.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) {
       const key = 'sr.' + k, val = JSON.stringify(v); let ok = false;
@@ -18,6 +19,7 @@
         freeStorage();
         try { localStorage.setItem(key, val); ok = true; } catch (e2) { console.warn('storage full, could not save', k); }
       }
+      if (k === 'lists' || k === 'stations' || k === 'favs') { LS.bad[k] = !ok; if (!ok && !LS.told) { LS.told = 1; toast('This device is out of room, so your latest changes are not saved on it yet. Open Settings, Advanced, and tap “Free up space”.', 12000); } }
       if ((k === 'lists' || k === 'stations' || k === 'favs') && !LS.quiet && window.SRSync) window.SRSync.touch(); return ok;
     },
     del: function (k) { try { localStorage.removeItem('sr.' + k); } catch (e) { /* ignore */ } }
@@ -79,6 +81,7 @@
     if (!m) return;
     try {
       const o = JSON.parse(atob(decodeURIComponent(m[1])));
+      if (o.yt && settings.ytKey && settings.ytKey !== String(o.yt) && !confirm('This link wants to replace the YouTube key saved on this device. Continue?')) throw new Error('declined');
       if (o.yt) settings.ytKey = String(o.yt);
       if (o.lf) settings.lfKey = String(o.lf);
       LS.set('settings', settings);
@@ -300,7 +303,8 @@
         else warnOnce('net', 'Could not reach YouTube search just now.');
       }
     }
-    return searchPiped(q);
+    const p = await searchPiped(q); if (!p.length) p.failed = true;   // the search itself got no answer (limit reached, offline): that is not proof the song has no video
+    return p;
   }
 
   const ytCache = LS.get('ytc', {});
@@ -320,7 +324,7 @@
     }
     const cands = await searchVideo(artist + ' ' + title, why);
     const ranked = C.rankCandidates(cands, { artist: artist, title: title }, badIds);
-    if (!ranked.length) return null;
+    if (!ranked.length) return cands.failed ? null : false;   // false = looked and nothing fits; null = could not look
     ytCache[key] = { id: ranked[0].id, alts: ranked.slice(1, 3).map(function (c) { return c.id; }), t: Date.now() };
     saveYtCache();
     if (window.SRSync && SRSync.cachePut) SRSync.cachePut(key, ytCache[key].id, ytCache[key].alts);
@@ -419,7 +423,7 @@
       const p = mode.plan.shift(), a = st.artists[p.artistKey]; if (!a) continue;
       idleStatus('Finding “' + p.title + '” on YouTube…');
       const v = await resolveVideo(a.name, p.title, 'station');
-      if (!v) { st.banned.push(p.key); misses++; continue; }
+      if (!v) { if (v === false) st.banned.push(p.key); misses++; continue; }
       C.markPlayed(st, a, { key: p.key }); saveStations();
       return { key: p.key, artistKey: a.key, artist: a.name, title: p.title, art: p.art, videoId: v.id, alts: v.alts || [], q: a.name + ' ' + p.title };
     }
@@ -432,7 +436,7 @@
       if (!t) { a.exhausted = true; continue; }
       idleStatus('Finding “' + t.title + '” on YouTube…');
       const v = await resolveVideo(a.name, t.title, 'station');
-      if (!v) { st.banned.push(t.key); misses++; continue; }
+      if (!v) { if (v === false) st.banned.push(t.key); misses++; continue; }
       C.markPlayed(st, a, t);
       saveStations();
       return { key: t.key, artistKey: a.key, artist: a.name, title: t.title, art: t.art, videoId: v.id, alts: v.alts || [], q: a.name + ' ' + t.title };
@@ -503,7 +507,9 @@
     });
   }
 
-  async function ensurePlayer() {
+  let playerP = null;   // one shared promise: a second caller waits for the same player instead of using it half-built or making another
+  function ensurePlayer() { if (!playerP) playerP = makePlayer().catch(function (e) { playerP = null; throw e; }); return playerP; }
+  async function makePlayer() {
     if (player) return;
     await loadYouTubeApi();
     await new Promise(function (resolve) {
@@ -528,7 +534,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 139, silentEl = null;
+  var APP_VER = 140, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -568,6 +574,8 @@
     if (e.data === YT_STATE.PLAYING) applyPlayerPrefs();
     try { if (e.data === YT_STATE.PLAYING) { var sp = silentAudio().play(); if (sp && sp.catch) sp.catch(function () {}); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } else if (e.data === YT_STATE.PAUSED || e.data === YT_STATE.ENDED) { if (e.data === YT_STATE.ENDED) setTimeout(function () { if (playerState === YT_STATE.ENDED) silentAudio().pause(); }, 4000); else silentAudio().pause(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } } catch (er) { /* ignore */ }
     if (e.data === YT_STATE.PLAYING) {
+      // a backup video is the one that plays: remember it as this song's video
+      if (current && altIdx > 0 && ytCache[current.key] && ytCache[current.key].id !== current.videoId) { ytCache[current.key] = { id: current.videoId, alts: current.alts.slice(altIdx), t: Date.now() }; saveYtCache(); if (window.SRSync && SRSync.cachePut) SRSync.cachePut(current.key, current.videoId, ytCache[current.key].alts); }
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake(); lastPlayingAt = Date.now(); dropBigResume(); intr.on = false;
     } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (!intr.on) userPaused = true; }   // a pause from the phone's lock screen or another app must always win (an interruption we are handling is not a pause by you)
     else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
@@ -575,9 +583,10 @@
 
   function onPlayerError(e) {
     if (!current) return;
+    badIds[current.videoId] = 1;   // the one that just failed, so it is not tried first again next time
     const alt = current.alts[altIdx++];
-    if (alt) { current.videoId = alt; player.loadVideoById(alt); return; }
-    badIds[current.videoId] = 1; saveYtCache();
+    if (alt) { saveYtCache(); current.videoId = alt; player.loadVideoById(alt); return; }
+    saveYtCache();
     toast('Skipped “' + current.title + '” (YouTube would not play it here).');
     if (++consecutiveErrors >= 5) { setStatus('Several songs in a row would not play. Check your connection and key, then tap Skip.', true); return; }
     advance();
@@ -1007,7 +1016,7 @@
     if (first) {   // a song was searched for: play that one first, then carry on with the radio
       try {
         const v = await resolveVideo(first.artist, first.title);
-        if (v) queue.push({ key: C.trackKey(first.artist, first.title), artistKey: Object.keys(st.artists)[0], artist: first.artist, title: first.title, art: first.art || '', videoId: v.id, alts: v.alts || [], q: first.artist + ' ' + first.title });
+        if (v) queue.push({ key: C.trackKey(first.artist, first.title), artistKey: [first.artist, String(first.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0]].map(function (n) { return C.norm(n); }).find(function (k) { return st.artists[k]; }) || '', artist: first.artist, title: first.title, art: first.art || '', videoId: v.id, alts: v.alts || [], q: first.artist + ' ' + first.title });
       } catch (e) { /* fall back to the normal radio */ }
     }
     if (!queue.length) await fillQueue(1);
@@ -1233,7 +1242,8 @@
   function upsertList(l, quiet) {
     const tracks = PIO.clean(l.tracks);
     if (!tracks.length) { toast('I could not find any “Artist – Title” songs in that.'); return null; }
-    const name = String(l.name || '').trim() || 'Imported playlist', source = l.source || 'Imported';
+    let name = String(l.name || '').trim(); const source = l.source || 'Imported';
+    if (!name) { name = 'Imported playlist'; for (let i = 2; lists.some(function (x) { return x.name === name; }); i++) name = 'Imported playlist ' + i; }   // no name given: never reuse (and overwrite) an earlier unnamed import
     let ex = lists.find(function (x) { return x.name === name && (x.source === source || x.source === 'File'); });   // 'File' = what older imports were labelled
     if (ex) { ex.tracks = tracks; ex.added = Date.now(); ex.source = source; }
     else { ex = { id: 'pl_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: name, source: source, tracks: tracks, added: Date.now() }; lists.unshift(ex); }
@@ -1276,13 +1286,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=139').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=140').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=139').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=140').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1881,7 +1891,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=139')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=140')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -1962,8 +1972,8 @@
     if (lists.indexOf(l) >= 0) { l.touched = Date.now(); LS.set('lists', lists); }
     browseKey = 'pl' + l.id; showBrowse(l.name, '', '▶ Play'); browseTracks = null;
     plPage = l; plAll = !!all;
-    browseStart = function () { if (!l.tracks.length) { toast('Add some songs first.'); return; } openList(l, false); };
-    browseMakeFn = function () { if (!l.tracks.length) { toast('Add some songs first.'); return; } openList(l, true); };
+    browseStart = function () { const p = plPage || l; if (!p.tracks.length) { toast('Add some songs first.'); return; } openList(p, false); };
+    browseMakeFn = function () { const p = plPage || l; if (!p.tracks.length) { toast('Add some songs first.'); return; } openList(p, true); };
     $('#brMake').textContent = 'Shuffle'; $('#brGrid').className = 'slist';
     if (l.artists && l.artists.length) $('#brChips').innerHTML = '<h3 class="sglabel">Artists on this station</h3><div class="rowscroll">' + l.artists.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist', '', { artFor: a, thumb: thumbForArtist(a) }); }).join('') + '</div>'; lazyArt($('#brChips'));
     if (l.builtin) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="keep">Keep a copy</button><button type="button" data-pt="radio">Start a radio</button></div>';
@@ -2167,7 +2177,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=139').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=140').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2464,7 +2474,7 @@
     toast('Starting “' + t.title + '”…');
     const lead = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0] || t.artist;   // collaborations: the first artist leads the radio
     let m = null; try { m = await artistToMb(lead); } catch (e) { /* artist directory busy: just play the song */ }
-    if (m) { let s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; s = adopt(s); await openStation(s, t); }
+    if (m) { let s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; { const nk = s.name.trim().toLowerCase(), clash = stations.find(function (x) { return x.name.trim().toLowerCase() === nk; }); if (clash && !clash.artists[C.norm(m.name)]) s.name = t.title + ' – ' + m.name + ' Radio'; /* another artist's song has this title: keep the two radios apart */ } s = adopt(s); await openStation(s, t); }
     else await openList({ id: 'tmp_' + Date.now(), name: t.title, source: 'Search', tracks: [t] }, false);
   }
   async function songsFromArtists(names, per) {
@@ -3044,6 +3054,7 @@
   if (window.SRSync && SRSync.init) SRSync.init({
     getCache: function () { return ytCache; },
     freeSpace: freeStorage,
+    saveFailed: function () { return !!(LS.bad.lists || LS.bad.stations || LS.bad.favs); },
     onRemoteNow: function (d) { if (mode) return; const mine = getResume(); if (!mine || d.saved > mine.saved + 5000) { resumeMem = d; renderResume(); } },
     getHist: function () { return hist; },
     applyHist: function (h) { hist = h; LS.set('hist', hist); },
@@ -3059,6 +3070,7 @@
     apply: function (d) {
       LS.quiet = true; lists = d.lists; stations = d.stations; if (d.favs) { favs = d.favs; LS.set('favs', favs); } LS.set('lists', lists); LS.set('stations', stations); LS.quiet = false;
       if (st && !st.temp) { const s = stations.find(function (x) { return x.id === st.id; }); if (s) st = s; }
+      if (plPage) { const p = lists.find(function (x) { return x.id === plPage.id; }); if (p && p !== plPage) { plPage = p; if (browseKey === 'pl' + p.id) renderPlaylistRows(p); } }   // the open playlist page must edit the copy that gets saved
       pruneOldStations();
       renderLists(); renderStations(); renderFavs(); renderDiscover();
     }

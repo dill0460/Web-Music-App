@@ -27,7 +27,8 @@
         var back = await c.from('seed_radio_partners').select('user_id').eq('user_id', p.data.partner_id).eq('partner_id', me.id).maybeSingle();
         partner = { id: p.data.partner_id, email: pr.data ? pr.data.email : '', name: (pr.data && pr.data.name) || (pr.data ? cap(String(pr.data.email).split('@')[0]) : 'Partner'), mutual: !!back.data };
       } else partner = null;
-      var s = await c.from('seed_radio_shares').select('id,kind,payload,note,from_id,created_at').eq('to_id', me.id).eq('seen', false).order('created_at', { ascending: false }).limit(12);
+      // only from the person you linked: anyone else's "shares" are ignored
+      var s = partner ? await c.from('seed_radio_shares').select('id,kind,payload,note,from_id,created_at').eq('to_id', me.id).eq('from_id', partner.id).eq('seen', false).order('created_at', { ascending: false }).limit(12) : { data: [] };
       inbox = s.data || [];
     } catch (e) { console.warn('partner', e); }
     api.render();

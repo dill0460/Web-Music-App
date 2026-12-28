@@ -6,10 +6,12 @@
 
   // ---------- pure merge (tested in tests/sync.test.js) ----------
   // local/remote: {lists:[], stations:[], gone:{id:ts}}   snap: {id: jsonString} from the last successful sync
-  function strip(it) { var c = Object.assign({}, it); delete c.u; return JSON.stringify(c); }
+  // lastPlayed / touched change when you merely play or open something, so they must not count as an edit ("all" = the older fingerprint, which included them)
+  function strip(it, all) { var c = Object.assign({}, it); delete c.u; if (!all) { delete c.lastPlayed; delete c.touched; } return JSON.stringify(c); }
   // the snapshot keeps a short fingerprint of each item instead of a full copy (full copies filled up phones' storage)
   function h32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-  function same(snapVal, it) { var s = strip(it); return snapVal === s || snapVal === h32(s); }
+  // shortcut: "o" accepts snapshots saved before v140, drop it once every device has synced on v140
+  function same(snapVal, it) { var s = strip(it), o = strip(it, true); return snapVal === s || snapVal === h32(s) || snapVal === o || snapVal === h32(o); }
   function merge(local, remote, snap, now) {
     var gone = Object.assign({}, remote.gone || {}, local.gone || {});
     var out = { gone: gone };
@@ -75,14 +77,17 @@
       var c = await client();
       var u = (await c.auth.getUser()).data.user;
       if (!u) { renderAccount(); return; }
+      // another account's library is still on this device: never mix the two (it would copy their playlists, stations and key into this account)
+      var prev = localStorage.getItem('sr.syncUser'), swap = !!prev && prev !== u.id;
+      if (swap && !confirm('This device still holds the playlists and stations of a different account. If you continue, they are replaced here by your own (the other account keeps its copy online). Continue?')) { try { await c.auth.signOut(); } catch (e) { /* ignore */ } session = null; renderAccount(); say('Signed out. Nothing on this device was changed.'); return; }
       for (var attempt = 0; attempt < 3; attempt++) {
         var got = await c.from('seed_radio_data').select('data,updated_at').eq('user_id', u.id).maybeSingle();
         if (got.error) throw got.error;
         var remote = (got.data && got.data.data) || {}, stamp = got.data && got.data.updated_at;
-        var cur = hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], gone: goneGet() };
-        var merged = merge(local, remote, snapGet(), Date.now());
+        var cur = swap ? { lists: [], stations: [] } : hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], gone: swap ? {} : goneGet() };
+        var merged = merge(local, remote, swap ? {} : snapGet(), Date.now());
         // API keys travel with the account: newest save wins; a key typed on one device fills in the others
-        var lk = hooks.getKeys && hooks.getKeys(), rk = remote.keys;
+        var lk = !swap && hooks.getKeys && hooks.getKeys(), rk = remote.keys;
         if (rk && lk && (rk.u || 0) > (lk.u || 0)) merged.keys = rk;
         else if (lk && (lk.yt || lk.lf || lk.alg)) merged.keys = (rk && rk.yt === lk.yt && rk.lf === lk.lf && rk.alg === lk.alg) ? rk : { yt: lk.yt, lf: lk.lf, alg: lk.alg, u: lk.u || Date.now() };
         else if (rk) merged.keys = rk;
@@ -97,9 +102,11 @@
         }
         if (ok) {
           hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
+          if (swap) { if (hooks.applyKeys) hooks.applyKeys(merged.keys || { yt: '', lf: '', alg: '', u: 0 }); if (hooks.applyHist) hooks.applyHist({}); try { localStorage.removeItem('sr.syncSnap'); } catch (e) { /* ignore */ } }
           if (merged.keys && hooks.applyKeys) hooks.applyKeys(merged.keys);
-          var snap = {}; KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = h32(strip(it)); }); });
-          safeSet('sr.syncSnap', JSON.stringify(snap)); safeSet('sr.syncGone', JSON.stringify(merged.gone)); quotaTried = false;
+          // if this device could not save the library (storage full), do not write the snapshot: after a reload the unsaved items would look deleted here and be removed everywhere
+          var snap = {}, saved = !(hooks.saveFailed && hooks.saveFailed()); KINDS.forEach(function (k) { merged[k].forEach(function (it) { snap[it.id] = h32(strip(it)); }); });
+          if (saved) safeSet('sr.syncSnap', JSON.stringify(snap)); safeSet('sr.syncGone', JSON.stringify(merged.gone)); safeSet('sr.syncUser', u.id); quotaTried = false;
           if (!quiet) say('Synced ' + new Date().toLocaleTimeString() + '. ' + merged.lists.length + ' playlists, ' + merged.stations.length + ' stations.');
           return;
         }
@@ -162,13 +169,12 @@
   async function cachePull() {
     if (!session || cacheOff || !hooks.cacheMerge) return;
     try {
-      var c = await client(), since = localStorage.getItem('sr.cacheSince') || '1970-01-01T00:00:00Z';
-      for (var page = 0; page < 6; page++) {
-        var r = await c.from('yt_cache').select('key,video_id,alts,updated_at').gt('updated_at', since).order('updated_at', { ascending: true }).limit(1000);
+      var c = await client(), since = localStorage.getItem('sr.cacheSince') || '1970-01-01T00:00:00Z', last = '';
+      for (var page = 0; page < 50; page++) {   // pages are cut by position, and "since" moves only at the end, so rows sharing one time stamp are never skipped
+        var r = await c.from('yt_cache').select('key,video_id,alts,updated_at').gt('updated_at', since).order('updated_at', { ascending: true }).order('key', { ascending: true }).range(page * 1000, page * 1000 + 999);
         if (r.error) { if (missing(r.error)) cacheOff = true; return; }
-        if (!r.data.length) return;
-        hooks.cacheMerge(r.data); since = r.data[r.data.length - 1].updated_at; safeSet('sr.cacheSince', since);
-        if (r.data.length < 1000) return;
+        if (r.data.length) { hooks.cacheMerge(r.data); last = r.data[r.data.length - 1].updated_at; }
+        if (r.data.length < 1000) { if (last) safeSet('sr.cacheSince', last); return; }
       }
     } catch (e) { /* offline */ }
   }
@@ -183,6 +189,7 @@
   api.historyChanged = function () { histDirty = true; };
   async function historySync() {
     if (!session || histOff || !hooks.getHist) return;
+    var pu = localStorage.getItem('sr.syncUser'); if (pu && pu !== session.id) return;   // another account's history is still here: wait until the library sync has swapped it out
     try {
       var c = await client(), got = await c.from('seed_radio_history').select('data').eq('user_id', session.id).maybeSingle();
       if (got.error) { if (missing(got.error)) histOff = true; return; }

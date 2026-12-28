@@ -32,4 +32,12 @@ r = merge({ lists: [], stations: [], favs: [{ id: 'fa_primus', name: 'Primus' }]
 assert.deepStrictEqual(r.favs.map(x => x.id).sort(), ['fa_primus', 'fa_rage']);
 r = merge({ lists: [], stations: [], favs: [], gone: {} }, { lists: [], stations: [], favs: [{ id: 'fa_x', name: 'X' }] }, { fa_x: globalThis.SRSync._h32(_strip({ id: 'fa_x', name: 'X' })) }, 9);
 assert.deepStrictEqual(r.favs, []);
-console.log('sync merge: 9 checks passed');
+// 9. only playing or opening a playlist (lastPlayed / touched) is not an edit: the other device's newer songs survive
+const played = Object.assign(L('pl_p', 'P', 1), { lastPlayed: 999, touched: 999 });
+r = merge({ lists: [played], stations: [], gone: {} }, { lists: [Object.assign(L('pl_p', 'P', 5), { tracks: [{ artist: 'y', title: 'new song' }] })], stations: [] }, snapOf(L('pl_p', 'P', 1)), 10);
+assert.strictEqual(r.lists[0].tracks.length, 1);
+// 10. a snapshot saved by an older version (lastPlayed inside the fingerprint) still reads as "unchanged"
+const oldItem = Object.assign(L('pl_o', 'O', 1), { lastPlayed: 5 }), oldFp = (function (c) { delete c.u; return globalThis.SRSync._h32(JSON.stringify(c)); })(Object.assign({}, oldItem));
+r = merge({ lists: [oldItem], stations: [], gone: {} }, { lists: [Object.assign(L('pl_o', 'O edited elsewhere', 7))], stations: [] }, { pl_o: oldFp }, 10);
+assert.strictEqual(r.lists[0].name, 'O edited elsewhere');
+console.log('sync merge: 11 checks passed');

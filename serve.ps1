@@ -34,7 +34,7 @@ while ($listener.IsListening) {
     $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
     if ($rel -eq '') { $rel = 'index.html' }
     $full = [System.IO.Path]::GetFullPath((Join-Path $root $rel))
-    if ($full.StartsWith($root) -and (Test-Path -LiteralPath $full -PathType Leaf)) {
+    if ($full.StartsWith($root + [System.IO.Path]::DirectorySeparatorChar) -and (Test-Path -LiteralPath $full -PathType Leaf)) {   # the separator keeps "Radio App Backup" from passing as "Radio App"
       $bytes = [System.IO.File]::ReadAllBytes($full)
       $ext = [System.IO.Path]::GetExtension($full).ToLower()
       $ctx.Response.ContentType = if ($mime.ContainsKey($ext)) { $mime[$ext] } else { 'application/octet-stream' }
