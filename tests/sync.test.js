@@ -40,4 +40,11 @@ assert.strictEqual(r.lists[0].tracks.length, 1);
 const oldItem = Object.assign(L('pl_o', 'O', 1), { lastPlayed: 5 }), oldFp = (function (c) { delete c.u; return globalThis.SRSync._h32(JSON.stringify(c)); })(Object.assign({}, oldItem));
 r = merge({ lists: [oldItem], stations: [], gone: {} }, { lists: [Object.assign(L('pl_o', 'O edited elsewhere', 7))], stations: [] }, { pl_o: oldFp }, 10);
 assert.strictEqual(r.lists[0].name, 'O edited elsewhere');
-console.log('sync merge: 11 checks passed');
+// 11. an old deletion note on this device must not undo a newer delete made on another device
+const back = { id: 'st_d', name: 'Came back', u: 50 };
+r = merge({ lists: [], stations: [back], gone: { st_d: 20 } }, { lists: [], stations: [], gone: { st_d: 90 } }, snapOf(back), 100);
+assert.deepStrictEqual(r.stations, []); assert.strictEqual(r.gone.st_d, 90);
+// 12. deleting again something that was deleted once and had come back: its note is refreshed, so the cloud's copy goes too
+r = merge({ lists: [], stations: [], gone: { st_d: 20 } }, { lists: [], stations: [back], gone: { st_d: 20 } }, snapOf(back), 100);
+assert.deepStrictEqual(r.stations, []); assert.strictEqual(r.gone.st_d, 100);
+console.log('sync merge: 13 checks passed');

@@ -13,7 +13,9 @@
   // shortcut: "o" accepts snapshots saved before v140, drop it once every device has synced on v140
   function same(snapVal, it) { var s = strip(it), o = strip(it, true); return snapVal === s || snapVal === h32(s) || snapVal === o || snapVal === h32(o); }
   function merge(local, remote, snap, now) {
-    var gone = Object.assign({}, remote.gone || {}, local.gone || {});
+    // deletion notes: the newest one wins (an old note left on one device must not undo a newer delete made on another)
+    var gone = Object.assign({}, remote.gone || {}), lg = local.gone || {};
+    Object.keys(lg).forEach(function (id) { if (!(gone[id] > lg[id])) gone[id] = lg[id]; });
     var out = { gone: gone };
     KINDS.forEach(function (k) {
       var byId = {};
@@ -25,7 +27,7 @@
       });
       var localIds = {}; (local[k] || []).forEach(function (it) { localIds[it.id] = 1; });
       Object.keys(snap).forEach(function (id) {                         // was here at the last sync, gone now: deleted on this device
-        if (id.indexOf(PREFIX[k]) === 0 && !localIds[id] && !gone[id]) gone[id] = now;
+        if (id.indexOf(PREFIX[k]) === 0 && !localIds[id]) gone[id] = now;   // also when an older note exists: this is a new delete of something that had come back
       });
       out[k] = Object.keys(byId).map(function (id) { return byId[id]; }).filter(function (it) { return !(gone[it.id] && gone[it.id] >= (it.u || 0)); });
     });
