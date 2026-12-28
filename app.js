@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 151, silentEl = null;
+  var APP_VER = 152, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -954,7 +954,7 @@
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=151').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=152').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1058,13 +1058,25 @@
       (coGenre ? '' : have.map(function (g) { return artistRow(g, popular(pool.filter(function (b) { return b[2] === g; }), 14), g); }).join('')) +
       '<div class="btnrow"><button type="button" data-co="az">Browse ' + (coGenre ? esc(coGenre) : 'all') + ' artists A–Z</button></div>';
   }
+  // every artist in one list, show count on the right, with an alphabet down the side to slide through
   function azList(pool) {
-    const groups = {};
-    pool.forEach(function (b) { const l = coLetter(b[0]); (groups[l] = groups[l] || []).push(b); });
-    const letters = Object.keys(groups).sort(), id = function (l) { return l === '#' ? 'num' : l; };
-    return '<nav class="coaz" aria-label="Jump to a letter">' + letters.map(function (l) { return '<button type="button" data-jump="' + id(l) + '">' + l + '</button>'; }).join('') + '</nav>' +
-      letters.map(function (l) { return '<h3 class="coletter" id="co-' + id(l) + '">' + l + '</h3><div class="slist">' + groups[l].sort(function (x, y) { return coName(x[0]).localeCompare(coName(y[0])); }).map(function (b) { return '<button type="button" class="srow corow" data-band="' + esc(b[0]) + '"><span><b>' + esc(b[0]) + '</b><small>' + b[1].length + (b[1].length === 1 ? ' show' : ' shows') + '</small></span></button>'; }).join('') + '</div>'; }).join('');
+    const sorted = pool.slice().sort(function (x, y) { const a = coName(x[0]), b = coName(y[0]); return (coLetter(x[0]) === '#' ? 0 : 1) - (coLetter(y[0]) === '#' ? 0 : 1) || a.localeCompare(b); });
+    const letters = [], id = function (l) { return l === '#' ? 'num' : l; };
+    const rows = sorted.map(function (b) {
+      const l = coLetter(b[0]), first = letters.indexOf(l) < 0; if (first) letters.push(l);
+      return '<button type="button" class="srow corow"' + (first ? ' id="co-' + id(l) + '"' : '') + ' data-band="' + esc(b[0]) + '"><span><b>' + esc(b[0]) + '</b></span><small aria-label="' + b[1].length + ' shows">' + b[1].length + '</small></button>';
+    }).join('');
+    return '<nav class="coaz" aria-label="Jump to a letter">' + letters.map(function (l) { return '<button type="button" data-jump="' + id(l) + '">' + l + '</button>'; }).join('') + '</nav><div class="slist coall">' + rows + '</div>';
   }
+  const coJump = function (l) { const h = document.getElementById('co-' + l); if (h) h.scrollIntoView({ block: 'start' }); };
+  // slide a finger (or the mouse, button held) along the letters
+  const coSlide = function (e) {
+    if (!e.target.closest('.coaz') || (e.type === 'pointermove' && !e.buttons)) return;
+    const at = document.elementFromPoint(e.clientX, e.clientY), b = at && at.closest('.coaz [data-jump]');
+    if (b) coJump(b.dataset.jump);
+  };
+  $('#coBody').addEventListener('pointerdown', function (e) { const n = e.target.closest('.coaz'); if (n && e.target.releasePointerCapture) { try { e.target.releasePointerCapture(e.pointerId); } catch (er) { /* not captured */ } } coSlide(e); });
+  $('#coBody').addEventListener('pointermove', coSlide);
   // the artist page's Play button: pick up an unfinished show of theirs, else the newest one
   function playBand(name) {
     const b = findBand(name); if (!b) return;
@@ -1265,7 +1277,7 @@
     else if (d.co === 'follow') { toggleFav(coBand); renderConcerts(); }
     else if (d.co === 'sort') { coSort = coSort === 'new' ? 'old' : 'new'; renderConcerts(); }
     else if (d.year) { coYear = d.year; coFind = ''; renderConcerts(); }
-    else if (d.jump) { const h = document.getElementById('co-' + d.jump); if (h) h.scrollIntoView({ block: 'start' }); }
+    else if (d.jump) coJump(d.jump);
   });
 
   // ------------------------------------------------------------------ views
@@ -1601,13 +1613,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=151').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=152').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=151').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=152').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2210,7 +2222,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=151')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=152')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2501,7 +2513,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=151').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=152').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;

@@ -374,11 +374,13 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .conow .corow b{color:var(--accent)}
 #coBody a.plain{display:inline-flex;align-items:center;color:var(--text);text-decoration:none}
 .copic em{position:absolute;left:4px;top:4px;font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:6px;background:var(--grad);color:#1f0b07}
-.coaz{position:sticky;top:env(safe-area-inset-top);z-index:7;display:flex;flex-wrap:wrap;gap:2px;padding:6px;margin:8px 0;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
-.coaz button{flex:1 0 30px;width:auto;min-height:34px;padding:4px 0;background:none;border-radius:10px;font-weight:700;font-size:.9rem}
-.coletter{margin:14px 0 2px;color:var(--accent);scroll-margin-top:130px}
-@media (min-width:1040px){.coaz{top:74px}.coletter{scroll-margin-top:170px}}
-body:not([data-tab=collection]) :is(#myShows,#showListsHeading,#showListList),body[data-tab=collection]:is([data-filter=stations],[data-filter=artists]) :is(#myShows,#showListsHeading,#showListList){display:none!important}
+.coaz{position:fixed;right:max(2px,calc(50vw - 478px));top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.coaz button{width:24px;height:min(19px,calc((100vh - 280px) / 27));min-height:12px;padding:0;border:0;background:none;border-radius:6px;font-size:.68rem;font-weight:800;line-height:1;color:var(--accent)}
+.coall{padding-right:24px}
+.coall .corow{scroll-margin-top:12px}
+.coall .corow>span{flex:1;min-width:0;text-align:left}.coall .corow b{white-space:normal}
+.coall .corow small{flex:none;margin-left:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (min-width:1040px){.coall .corow{scroll-margin-top:80px}}
 .arow .corow{flex:1;min-width:0}
 .playerWrap.vimeo>iframe,.playerWrap.vimeo #ytPlayer{visibility:hidden}
 .playerWrap #vmPlayer,.playerWrap #vmPlayer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
