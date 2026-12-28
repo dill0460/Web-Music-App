@@ -164,7 +164,7 @@
     if (!session || cacheOff) return null;
     try { var r = await (await client()).from('yt_cache').select('video_id,alts').eq('key', key).maybeSingle(); if (r.error) { if (missing(r.error)) cacheOff = true; return null; } return r.data ? { id: r.data.video_id, alts: r.data.alts || [] } : null; } catch (e) { return null; }
   };
-  api.cachePut = function (key, id, alts) { if (!session || cacheOff) return; putQ[key] = { key: key, video_id: id, alts: alts || [] }; clearTimeout(putTimer); putTimer = setTimeout(flushPut, 4000); };
+  api.cachePut = function (key, id, alts) { if (!session || cacheOff) return; putQ[key] = { key: key, video_id: id, alts: alts || [] }; if (key.indexOf('co|') === 0) putQ[key].updated_at = new Date().toISOString(); clearTimeout(putTimer); putTimer = setTimeout(flushPut, 4000); };
   async function flushPut() {
     var rows = Object.keys(putQ).map(function (k) { return putQ[k]; }); putQ = {}; if (!rows.length) return;
     try { var r = await (await client()).from('yt_cache').upsert(rows, { onConflict: 'key' }); if (r.error && missing(r.error)) cacheOff = true; } catch (e) { /* try again with the next song */ }
