@@ -16,7 +16,7 @@
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"system";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=147">
+<link rel="stylesheet" href="style.css?v=148">
 </head>
 <body class="skin-radio">
 <div id="aura" aria-hidden="true"><img id="auraImg" alt=""></div>
@@ -59,6 +59,10 @@
       <div id="favBar" class="btnrow" hidden><button type="button" id="favShuffle" class="primary">Shuffle my favorite artists</button></div>
       <ul id="favList" class="stations"></ul>
 
+      <div id="myShows"></div>
+      <h2 id="showListsHeading" hidden>Your concert playlists</h2>
+      <ul id="showListList" class="stations lists"></ul>
+
       <div id="discover"></div>
       <div id="concerts">
         <button type="button" id="coBack" class="link back" hidden>Back</button>
@@ -85,6 +89,7 @@
       <button id="btnArtistBack" class="link back">Back</button>
       <div class="ahead"><img id="arArt" alt=""><div><h2 id="arName" class="brtitle"></h2><p id="arGenre" class="hint"></p></div></div>
       <div class="btnrow"><button id="arFav" type="button" aria-pressed="false">&#9825; Follow</button><button id="arRadio" class="primary">&#9654; Artist radio</button><button id="arTop">Play top songs</button><button id="arSend" hidden>Send artist</button></div>
+      <div id="arShowsBox" hidden><h2>Live concerts</h2><div id="arShows" class="slist"></div><button type="button" id="arAllShows" class="plain" style="margin-top:8px">See all shows</button></div>
       <div id="arLatestBox"><h2>Latest release</h2><div id="arLatest" class="slist"></div></div>
       <h2>Top songs</h2><div id="arSongs" class="slist"><small class="hint">Loading…</small></div>
       <div id="arAlbumsBox" hidden><h2>Top releases</h2><div id="arAlbums" class="rowscroll"></div><button type="button" id="arAll" class="plain" style="margin-top:8px">See all releases</button></div>
@@ -153,6 +158,7 @@
       <div class="npbtns">
         <button type="button" id="btnBand" class="plain">Go to artist</button>
         <button type="button" id="btnLive" class="plain" hidden>Live concerts</button>
+        <button type="button" id="btnSaveShow" class="plain" hidden>&#9825; Save show</button>
         <button type="button" id="btnAlbum" class="plain">Go to album</button>
         <button type="button" id="btnAddPl" class="plain">Add to playlist</button>
         <button type="button" id="btnSend" class="plain" hidden>Send this song</button>
@@ -426,11 +432,12 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=147"></script>
-<script src="playlist-io.js?v=147"></script>
-<script src="sync-config.js?v=147"></script>
-<script src="sync.js?v=147"></script>
-<script src="partner.js?v=147"></script>
-<script src="app.js?v=147"></script>
+<script src="radio-core.js?v=148"></script>
+<script src="playlist-io.js?v=148"></script>
+<script src="sync-config.js?v=148"></script>
+<script src="sync.js?v=148"></script>
+<script src="partner.js?v=148"></script>
+<script src="vimeo.js?v=148"></script>
+<script src="app.js?v=148"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
    private row, so they follow you between computer and phone. Does nothing until sync-config.js is filled in. */
 (function (root) {
   'use strict';
-  var KINDS = ['lists', 'stations', 'favs'], PREFIX = { lists: 'pl_', stations: 'st_', favs: 'fa_' };
+  var KINDS = ['lists', 'stations', 'favs', 'shows'], PREFIX = { lists: 'pl_', stations: 'st_', favs: 'fa_', shows: 'sh_' };
 
   // ---------- pure merge (tested in tests/sync.test.js) ----------
   // local/remote: {lists:[], stations:[], gone:{id:ts}}   snap: {id: jsonString} from the last successful sync
@@ -86,7 +86,7 @@
         var got = await c.from('seed_radio_data').select('data,updated_at').eq('user_id', u.id).maybeSingle();
         if (got.error) throw got.error;
         var remote = (got.data && got.data.data) || {}, stamp = got.data && got.data.updated_at;
-        var cur = swap ? { lists: [], stations: [] } : hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], gone: swap ? {} : goneGet() };
+        var cur = swap ? { lists: [], stations: [] } : hooks.get(), local = { lists: cur.lists, stations: cur.stations, favs: cur.favs || [], shows: cur.shows || [], gone: swap ? {} : goneGet() };
         var merged = merge(local, remote, swap ? {} : snapGet(), Date.now());
         // API keys travel with the account: newest save wins; a key typed on one device fills in the others
         var lk = !swap && hooks.getKeys && hooks.getKeys(), rk = remote.keys;
@@ -104,7 +104,7 @@
         }
         if (ok) {
           // hand the library back (which rewrites storage and redraws Home) only when the merge changed something on this device
-          if (swap || KINDS.some(function (k) { return JSON.stringify(merged[k]) !== JSON.stringify(cur[k] || []); })) hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
+          if (swap || KINDS.some(function (k) { return JSON.stringify(merged[k]) !== JSON.stringify(cur[k] || []); })) hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs, shows: merged.shows });
           if (swap) { if (hooks.applyKeys) hooks.applyKeys(merged.keys || { yt: '', lf: '', alg: '', u: 0 }); if (hooks.applyHist) hooks.applyHist({}); try { localStorage.removeItem('sr.syncSnap'); } catch (e) { /* ignore */ } }
           if (merged.keys && hooks.applyKeys) hooks.applyKeys(merged.keys);
           // if this device could not save the library (storage full), do not write the snapshot: after a reload the unsaved items would look deleted here and be removed everywhere
