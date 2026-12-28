@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 144, silentEl = null;
+  var APP_VER = 145, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -646,7 +646,7 @@
     if (!player || !playerReady) return;
     try {
       const v = LS.get('vol', 100); player.setVolume(v); if (v > 0 && player.isMuted && player.isMuted()) player.unMute();
-      const pod = podListNow(), want = pod ? (LS.get('podRate', 1)) : 1;
+      const pod = podListNow() && !concertNow(), want = pod ? (LS.get('podRate', 1)) : 1;
       if (player.getPlaybackRate && player.getPlaybackRate() !== want) player.setPlaybackRate(want);
       if (LS.get('podCC', false)) { player.loadModule('captions'); player.loadModule('cc'); } else { player.unloadModule('captions'); player.unloadModule('cc'); }
     } catch (e) { /* a control the player refuses is not worth an error */ }
@@ -712,9 +712,9 @@
   $('#btnFwd30').addEventListener('click', function () { seekBy(30); });
   $('#seekBar').addEventListener('click', function (e) { const r = e.currentTarget.getBoundingClientRect(); try { const d = player.getDuration(); if (d > 0 && r.width) player.seekTo(d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), true); } catch (er) { /* ignore */ } });
   function podToolsUi(t, pod) {
-    $('#podOnly').hidden = !pod; $('#spdCol').hidden = !pod; chNow = []; chState = 'Looking for chapters…'; chView();
+    $('#podOnly').hidden = !pod; $('#spdCol').hidden = !pod || concertNow(); chNow = []; chState = 'Looking for chapters…'; chView();
     if (!pod || !t || !t.videoId) return;
-    const vid = t.videoId; podChapters(vid).then(function (ch) { if (current && current.videoId === vid) { chNow = ch; chState = ch.length ? '' : 'No chapters in this episode'; chView(); } }, function () { if (current && current.videoId === vid) { chState = 'Chapters unavailable right now'; chView(); } });
+    const vid = t.videoId; podChapters(vid).then(function (ch) { if (current && current.videoId === vid) { chNow = ch; chState = ch.length ? '' : concertNow() ? 'No setlist chapters on this video' : 'No chapters in this episode'; chView(); } }, function () { if (current && current.videoId === vid) { chState = 'Chapters unavailable right now'; chView(); } });
   }
   function podFollowed(id) { return LS.get('podFollow', []).indexOf(id) >= 0; }
   function togglePodFollow(sh) {
@@ -724,8 +724,8 @@
   }
   function podNowUi(t) {     // a podcast has a show, not an artist or an album
     const sh = podShowNow(), pod = podListNow();
-    $('#btnBand').textContent = pod ? 'Go to show' : 'Go to artist'; $('#btnAlbum').hidden = pod; $('#btnLike').hidden = pod; updateFavBtn();
-    if (pod) { const al = $('#npAlbum'); if (al) al.textContent = 'Podcast'; }
+    $('#btnBand').textContent = concertNow() ? 'More shows' : pod ? 'Go to show' : 'Go to artist'; $('#btnAlbum').hidden = pod; $('#btnLike').hidden = pod; updateFavBtn();
+    if (pod) { const al = $('#npAlbum'); if (al) al.textContent = concertNow() ? 'Full concert' : 'Podcast'; }
     $('#btnBack15').hidden = $('#btnFwd30').hidden = !pod;
     podAbout(t, pod ? sh : null); podToolsUi(t, pod);
   }
@@ -934,6 +934,62 @@
     else { if (!quiet) toast('Nice. More like ' + current.artist + ' coming up.'); const a = st.artists[current.artistKey]; if (a && !a.expanded) expand(a); }
   }
 
+  // ------------------------------------------------------------------ Full Concerts tab: band, then year, then shows in date order
+  // concerts.json is built on the PC (nightly/concerts), so browsing costs no YouTube look-ups. A show is [date, venue, source, [video ids], seconds].
+  let concerts = null, coBand = '', coYear = '';
+  const concertNow = function () { return !!(mode && mode.kind === 'list' && mode.list && String(mode.list.id || '').indexOf('tmp_pod_c_') === 0); };
+  const coDate = function (d) { if (d.length < 10) return d; return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+  const coKey = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  function openConcerts(band) {
+    if (band !== undefined) { if (band !== coBand) coYear = ''; coBand = band; }
+    if (coBand) { const b = coBand; pushView('concerts', 'c|' + b, function () { openConcerts(b); }); }
+    lastTab = 'concerts'; document.body.dataset.tab = 'concerts';
+    $('#viewArtist').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
+    renderConcerts();
+  }
+  function renderConcerts() {
+    if (!concerts) {
+      $('#coBody').innerHTML = '<p class="hint">Loading the shows…</p>';
+      fetch('concerts.json?v=145').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; renderConcerts(); }).catch(function () { $('#coBody').innerHTML = '<p class="hint">Could not load the show list. Check your connection, then tap Concerts again.</p>'; });
+      return;
+    }
+    const band = concerts.find(function (x) { return x[0] === coBand; });
+    $('#coSearch').hidden = !!band; $('#coBack').hidden = !band; $('#coTitle').textContent = band ? band[0] : 'Full Concerts';
+    if (!band) { coBand = ''; renderCoBands(); return; }
+    const years = []; band[1].forEach(function (s) { const y = s[0].slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+    if (years.indexOf(coYear) < 0) coYear = years[years.length - 1];
+    $('#coBody').innerHTML = '<div class="coyears">' + years.map(function (y) { return '<button type="button" data-year="' + y + '"' + (y === coYear ? ' class="on"' : '') + '>' + y + '</button>'; }).join('') + '</div><div class="slist">' + band[1].map(function (s, i) {
+      if (s[0].slice(0, 4) !== coYear) return '';
+      const len = s[4] ? Math.floor(s[4] / 3600) + ':' + String(Math.floor(s[4] / 60) % 60).padStart(2, '0') : '';
+      const meta = [s[1] ? coDate(s[0]) : '', s[3].length > 1 ? s[3].length + ' parts' : '', len, s[2]].filter(Boolean).join(' · ');
+      return '<button type="button" class="srow corow" data-show="' + i + '"><img src="https://i.ytimg.com/vi/' + esc(s[3][0]) + '/mqdefault.jpg" alt="" loading="lazy"><span><b>' + esc(s[1] || coDate(s[0])) + '</b><small>' + esc(meta) + '</small></span></button>';
+    }).join('') + '</div>';
+  }
+  function renderCoBands() {
+    const q = coKey($('#coSearch').value), tile = function (b) { return '<button type="button" class="srow corow" data-band="' + esc(b[0]) + '"><span><b>' + esc(b[0]) + '</b><small>' + b[1].length + (b[1].length === 1 ? ' show' : ' shows') + '</small></span></button>'; };
+    if (q) { const hit = concerts.filter(function (b) { return coKey(b[0]).indexOf(q) >= 0; }).sort(function (a, b) { return b[1].length - a[1].length; }); $('#coBody').innerHTML = hit.length ? '<div class="slist">' + hit.slice(0, 200).map(tile).join('') + '</div>' : '<p class="hint">No band by that name.</p>'; return; }
+    const top = concerts.slice().sort(function (a, b) { return b[1].length - a[1].length; }).slice(0, 18);
+    $('#coBody').innerHTML = '<h2>Most shows</h2><div class="cotop">' + top.map(function (b) { return '<button type="button" data-band="' + esc(b[0]) + '">' + esc(b[0]) + ' <small>' + b[1].length + '</small></button>'; }).join('') + '</div><h2>All bands</h2><div class="slist">' + concerts.map(tile).join('') + '</div>';
+  }
+  // play the tapped show, then carry on through the rest of that year in date order
+  function playConcert(at) {
+    const band = concerts.find(function (x) { return x[0] === coBand; }); if (!band) return;
+    const tracks = [];
+    for (let i = at; i < band[1].length && tracks.length < 200; i++) {
+      const s = band[1][i]; if (s[0].slice(0, 4) !== coYear) break;
+      s[3].forEach(function (vid, n) { tracks.push({ artist: band[0], title: coDate(s[0]) + (s[1] ? ' · ' + s[1] : '') + (s[3].length > 1 ? ' (part ' + (n + 1) + ' of ' + s[3].length + ')' : ''), art: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg', vid: vid }); });
+    }
+    openList({ id: 'tmp_pod_c_' + tracks[0].vid, name: band[0] + ' · ' + coYear, source: 'Full Concerts', tracks: tracks }, false, 0);
+  }
+  $('#coSearch').addEventListener('input', function () { if (concerts) renderCoBands(); });
+  $('#coBack').addEventListener('click', appBack);
+  $('#coBody').addEventListener('click', function (e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.band !== undefined) { openConcerts(b.dataset.band); window.scrollTo(0, 0); }
+    else if (b.dataset.year) { coYear = b.dataset.year; renderConcerts(); }
+    else if (b.dataset.show) playConcert(Number(b.dataset.show));
+  });
+
   // ------------------------------------------------------------------ views
   function showHome() {
     viewStack = []; if (!inPop) goHomeClean();
@@ -941,11 +997,12 @@
     $('#viewArtist').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     if (player && playerReady && playerState === YT_STATE.PLAYING) { /* keep playing in background */ }
     renderStations();
+    if (lastTab === 'concerts') { coBand = ''; renderConcerts(); }
   }
   function showPlayer() { pushView('player', 'p', function () { showPlayer(); }); document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewBrowse').hidden = true; $('#viewArtist').hidden = true; $('#viewPlayer').hidden = false; }
   function setTab(t) {
     if (t === 'now') { if (!mode) { toast('Start a station or playlist first.'); return; } showPlayer(); return; }
-    lastTab = t; showHome();
+    lastTab = t; showHome(); if (t === 'concerts') window.scrollTo(0, 0);
     if (t === 'search') setTimeout(function () { const i = $('#seedInput'); if (i) { if (!i.value) showRecent(); i.focus(); } }, 50);
   }
 
@@ -1266,13 +1323,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=144').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=145').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=144').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=145').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1818,7 +1875,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=144')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=145')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -1984,6 +2041,7 @@
   }
   // Podcast history is kept apart from music: episodes you played (newest first), used by the Podcasts tab only.
   function podRecord(t) {
+    if (concertNow()) return;
     const sh = podShowNow(), l = mode && mode.list, tr = l && l.tracks.find(function (x) { return x.vid === t.videoId; });
     const sid = (sh && sh.id) || (tr && tr.sid) || (l && String(l.id || '').indexOf('tmp_pod_') === 0 ? l.id.slice(8) : ''); if (!sid || !t.videoId) return;
     let r = LS.get('podRecent', []).filter(function (x) { return x.vid !== t.videoId; }); r.unshift({ vid: t.videoId, sid: sid, title: t.title, l: Date.now() }); LS.set('podRecent', r.slice(0, 40));
@@ -2104,7 +2162,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=144').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=145').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2250,7 +2308,7 @@
   $('#podAbout').addEventListener('toggle', function (e) { const d = e.target; if (d.dataset && d.dataset.k) { const o = LS.get('npOpen', {}); o[d.dataset.k] = d.open; LS.set('npOpen', o); } }, true);
   $('#songInfo').addEventListener('toggle', function (e) { const d = e.target; if (d.dataset && d.dataset.k) { const o = LS.get('npOpen', {}); o[d.dataset.k] = d.open; LS.set('npOpen', o); } }, true);
   async function loadSongInfo(t) {
-    const box = $('#songInfo'); infoFor = t; if (podShowNow()) { box.innerHTML = ''; return; }   // episodes have no album or lyrics
+    const box = $('#songInfo'); infoFor = t; if (podShowNow() || concertNow()) { box.innerHTML = ''; return; }   // episodes have no album or lyrics
     box.innerHTML = '<details class="infosec" data-k="info"' + (npOpen('info', true) ? ' open' : '') + '><summary>Song info</summary><p class="hint">Loading…</p></details>';
     await sleep(1200); if (infoFor !== t) return;           // skipping quickly should not hammer Apple's search
     const got = await Promise.all([findApple(t).catch(function () { return null; }), findLyrics(t).catch(function () { return null; })]);
@@ -2277,7 +2335,7 @@
     } catch (e) { toast('Could not reach the album right now.'); }
   }
   $('#btnAlbum').addEventListener('click', goToAlbum);
-  $('#btnBand').addEventListener('click', function () { if (!current) { toast('Play a song first.'); return; } const sh = podShowNow(); if (sh) { openPodcast(sh.id); return; } artistStack = []; openArtist(current.artist); });
+  $('#btnBand').addEventListener('click', function () { if (!current) { toast('Play a song first.'); return; } const sh = podShowNow(); if (sh) { openPodcast(sh.id); return; } if (concertNow()) { coYear = ''; openConcerts(current.artist); return; } artistStack = []; openArtist(current.artist); });
 
   // an Apple album lookup -> its songs in album order (disc 1 first, then disc 2...)
   function albumYear(j) { const c = (j.results || []).find(function (x) { return x.wrapperType === 'collection'; }), y = c && String(c.releaseDate || '').slice(0, 4); return y ? ' · ' + y : ''; }
@@ -2293,13 +2351,13 @@
   function addToList(l, t) {
     const k = C.trackKey(t.artist, t.title);
     if (l.tracks.some(function (x) { return C.trackKey(x.artist, x.title) === k; })) { toast('That ' + (l.pod ? 'episode' : 'song') + ' is already in “' + l.name + '”.'); return false; }
-    const ep = { artist: t.artist, title: t.title, art: t.art || '' }; if (l.pod) { ep.vid = t.videoId || t.vid; ep.sid = podShowNow() ? podShowNow().id : ''; if (!ep.vid || !ep.sid) { toast('I could not tell which podcast that is.'); return false; } ep.art = 'https://i.ytimg.com/vi/' + ep.vid + '/mqdefault.jpg'; }
+    const ep = { artist: t.artist, title: t.title, art: t.art || '' }; if (concertNow()) ep.vid = t.videoId || t.vid; if (l.pod) { ep.vid = t.videoId || t.vid; ep.sid = podShowNow() ? podShowNow().id : ''; if (!ep.vid || !ep.sid) { toast('I could not tell which podcast that is.'); return false; } ep.art = 'https://i.ytimg.com/vi/' + ep.vid + '/mqdefault.jpg'; }
     l.tracks.push(ep); l.touched = Date.now(); saveLists();
     toast('Added to “' + l.name + '”.'); return true;
   }
   function openAddDialog(t) {
     if (!t) { toast('Play a song first.'); return; }
-    plTarget = t; plPod = podListNow(); $('#plDlgSong').textContent = t.title + ' – ' + t.artist;
+    plTarget = t; plPod = podListNow() && !concertNow(); $('#plDlgSong').textContent = t.title + ' – ' + t.artist;
     const seen = {};   // most recently used playlist first
     $('#plDlgList').innerHTML = '<button type="button" class="srow" data-newpl="1"><span><b>' + (plPod ? '+ New podcast playlist' : '+ New playlist') + '</b></span></button>' + lists.filter(function (l) { return !!l.pod === plPod; }).sort(function (a, b) { return listTouched(b) - listTouched(a); }).map(function (l) {
       return '<button type="button" class="srow" data-addto="' + esc(l.id) + '"><span><b>' + esc(l.name) + '</b><small>' + l.tracks.length + (plPod ? (l.tracks.length === 1 ? ' episode' : ' episodes') : ' songs') + '</small></span></button>';
