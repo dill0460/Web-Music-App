@@ -16,7 +16,7 @@
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"system";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=154">
+<link rel="stylesheet" href="style.css?v=155">
 </head>
 <body class="skin-radio">
 <div id="aura" aria-hidden="true"><img id="auraImg" alt=""></div>
@@ -123,22 +123,22 @@
         <div class="tlabels"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
         <!-- five fixed places: music shows thumbs at the ends, podcasts show the 15/30 second jumps there -->
         <div class="controls">
-        <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+        <button id="btnDown" class="ctl sm" aria-label="Thumbs down: never play this song again" title="Never play this again">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
         </button>
         <button type="button" id="btnBack15" class="ctl sm" aria-label="Back 15 seconds" title="Back 15 seconds" hidden>&minus;15</button>
-        <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
+        <button id="btnPrev" class="ctl" aria-label="Back to previous song" title="Back">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M18 5v14l-9-7zM5 5h2v14H5z"/></svg>
         </button>
-        <button id="btnPlay" class="ctl big" aria-label="Play or pause">
-          <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        <button id="btnPlay" class="ctl big" aria-label="Play or pause">
+          <svg id="icoPlay" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icoPause" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
         </button>
-        <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
+        <button id="btnNext" class="ctl" aria-label="Skip to next song" title="Skip">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 5v14l9-7zM17 5h2v14h-2z"/></svg>
         </button>
-        <button id="btnLike" class="ctl sm" aria-label="Like this song" title="Like" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        <button id="btnLike" class="ctl sm" aria-label="Like this song" title="Like" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
         </button>
         <button type="button" id="btnFwd30" class="ctl sm" aria-label="Forward 30 seconds" title="Forward 30 seconds" hidden>+30</button>
         </div>
@@ -436,12 +436,12 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=154"></script>
-<script src="playlist-io.js?v=154"></script>
-<script src="sync-config.js?v=154"></script>
-<script src="sync.js?v=154"></script>
-<script src="partner.js?v=154"></script>
-<script src="vimeo.js?v=154"></script>
-<script src="app.js?v=154"></script>
+<script src="radio-core.js?v=155"></script>
+<script src="playlist-io.js?v=155"></script>
+<script src="sync-config.js?v=155"></script>
+<script src="sync.js?v=155"></script>
+<script src="partner.js?v=155"></script>
+<script src="vimeo.js?v=155"></script>
+<script src="app.js?v=155"></script>
 </body>
 </html>
