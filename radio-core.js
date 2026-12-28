@@ -98,6 +98,16 @@
     adventurous: { seedP: 0.12, alpha: 0.6, topN: 30, recent: 5, rest: 80 }   // rest: how many other songs play before a song you liked may return
   };
   const MAX_ARTISTS = 160;
+  const cfgOf = function (v) { return v && typeof v === 'object' ? v : VARIETY[v] || VARIETY.balanced; };   // a setting's name, or settings already adjusted by lean()
+
+  // Your variety setting is the centre; how this listening session is going moves it. x runs from -1 (you keep skipping: stay close to
+  // your starting artists and their best-known songs) to +1 (you keep listening: reach further). At most 60% of the way to Familiar or Adventurous.
+  function lean(variety, x) {
+    const b = cfgOf(variety), to = x < 0 ? VARIETY.familiar : VARIETY.adventurous, f = Math.min(1, Math.abs(x || 0)) * 0.6;
+    return { seedP: b.seedP + (to.seedP - b.seedP) * f, alpha: b.alpha + (to.alpha - b.alpha) * f, topN: Math.round(b.topN + (to.topN - b.topN) * f), recent: b.recent, rest: b.rest };
+  }
+  // An early skip cancels any reaching and pulls back half way (two in a row: all the way); each song heard to the end moves a quarter step out again.
+  function nudge(x, kind) { x = x || 0; return kind === 'skip' ? Math.max(-1, Math.min(x, 0) - 0.5) : kind === 'finish' ? Math.min(1, x + 0.25) : x; }
 
   function newArtist(name, mbid, weight, isSeed) {
     return { key: norm(name), name: name, mbid: mbid || '', weight: weight, seed: !!isSeed,
@@ -187,7 +197,7 @@
 
   function pickNextArtist(st, rng, variety, tasteMap) {
     rng = rng || Math.random;
-    const cfg = VARIETY[variety] || VARIETY.balanced;
+    const cfg = cfgOf(variety);
     const all = Object.values(st.artists).filter(function (a) { return a.weight > 0 && !a.exhausted && !a.banned; });
     if (!all.length) return null;
     const win = Math.min(cfg.recent, Math.max(0, all.length - 1));
@@ -229,7 +239,7 @@
   // tracks: [{title, art, key, y?, o?}] for that artist. Returns a track that has not played, or a liked one that has rested, or null.
   function pickTrack(st, tracks, rng, variety, artist) {
     rng = rng || Math.random;
-    const cfg = VARIETY[variety] || VARIETY.balanced;
+    const cfg = cfgOf(variety);
     learnSeed(artist, tracks);
     const played = new Set(st.played), banned = new Set(st.banned), keep = mem(st), era = stationEra(st), isSeed = !!(artist && artist.seed);
     const avail = (tracks || []).filter(function (t) { return !banned.has(t.key) && (!played.has(t.key) || (keep[t.key] != null && st.n - keep[t.key] >= cfg.rest)); });
@@ -285,7 +295,7 @@
     norm: norm, cleanTitle: cleanTitle, trackKey: trackKey, cleanTrackList: cleanTrackList,
     scoreCandidate: scoreCandidate, rankCandidates: rankCandidates,
     VARIETY: VARIETY, newStation: newStation, addSeed: addSeed, setSeeds: setSeeds, seedNames: seedNames, addSimilar: addSimilar,
-    pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed, taste: taste, learnSeed: learnSeed,
+    pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed, taste: taste, learnSeed: learnSeed, lean: lean, nudge: nudge,
     feedback: feedback, pickExpansionCandidate: pickExpansionCandidate,
     // ListenBrainz "similar artists" recipe names (found in other open-source apps; names can change)
     LB_ALGORITHMS: [

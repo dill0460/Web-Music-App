@@ -67,4 +67,17 @@ s = mk('Beck'); const bt = C.cleanTrackList('Beck', rows); assert.strictEqual(bt
 const et = C.cleanTrackList('Eels', [{ title: 'New One', artist: 'Eels', year: '2022', genre: 'Alternative' }, { title: 'Xmas', artist: 'Eels', year: '1998', genre: 'Holiday' }, { title: 'Old One', artist: 'Eels', year: '1996', genre: 'Alternative' }]);
 assert.ok(et[1].o && !et[0].o); let old = 0; for (let i = 0; i < 300; i++) if (C.pickTrack(s, et, rnd, 'balanced', { key: 'eels' }).title === 'Old One') old++;
 assert.ok(old > 150, 'the in-era song wins most of the time: ' + old);
+// self-adjusting variety: your setting is the centre; skips pull toward familiar, listening through reaches further, never all the way
+const B = C.VARIETY.balanced, F = C.VARIETY.familiar, A = C.VARIETY.adventurous;
+assert.deepStrictEqual(C.lean('balanced', 0), B); assert.deepStrictEqual(C.lean('familiar', -1), F); assert.deepStrictEqual(C.lean('adventurous', 1), A);
+const lo = C.lean('balanced', -1), hi = C.lean('balanced', 1);
+assert.ok(lo.seedP > B.seedP && lo.seedP < F.seedP && lo.topN < B.topN && lo.topN > F.topN && hi.seedP < B.seedP && hi.seedP > A.seedP && hi.topN > B.topN && hi.topN < A.topN);
+assert.ok(lo.rest === B.rest && lo.recent === B.recent);
+// two early skips in a row is as familiar as it gets; a skip cancels any reaching; finishes climb back slowly
+assert.strictEqual(C.nudge(C.nudge(0, 'skip'), 'skip'), -1); assert.strictEqual(C.nudge(0.75, 'skip'), -0.5); assert.strictEqual(C.nudge(undefined, 'finish'), 0.25);
+let x = -1; for (let i = 0; i < 4; i++) x = C.nudge(x, 'finish'); assert.strictEqual(x, 0); for (let i = 0; i < 9; i++) x = C.nudge(x, 'finish'); assert.strictEqual(x, 1); assert.strictEqual(C.nudge(0.5, ''), 0.5);
+// the pickers take the adjusted settings: after skips the starting artist plays more often
+s = mk('Beck'); sim(s, 'beck', 'Eels', 'Ween'); const seedShare = cfg => { let n = 0; for (let i = 0; i < 400; i++) { s.recent = []; if (C.pickNextArtist(s, rnd, cfg).seed) n++; } return n; };
+const calm = seedShare(C.lean('balanced', 0)), wary = seedShare(C.lean('balanced', -1)); assert.ok(wary > calm + 40, 'after skips: ' + wary + ' vs ' + calm);
+assert.ok(C.pickTrack(s, trk('Beck', 'Loser'), first, C.lean('balanced', 1)).title === 'Loser');
 console.log('station tests ok');
