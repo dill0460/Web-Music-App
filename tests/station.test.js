@@ -19,4 +19,12 @@ assert.strictEqual(s.name, 'Jam Band Radio'); assert.deepStrictEqual(Object.keys
 C.setSeeds(s, [{ name: 'Phish' }, { name: 'Goose' }]); assert.ok(!s.artists.goose.banned && s.artists.goose.seed);
 // "(2)" was added by the app, so it still counts as automatic
 s = mk('Beck'); s.name = 'Beck Radio (2)'; C.setSeeds(s, [{ name: 'Beck' }, { name: 'Eels' }]); assert.strictEqual(s.name, 'Beck + Eels Radio');
+// video picker: the official upload wins; covers, karaoke and videos already known to be broken are dropped; a title that really contains "live" is not punished
+const pick = C.rankCandidates([
+  { id: 'cover', title: 'Live Forever (Oasis cover)', channel: 'Some Guy' }, { id: 'karaoke', title: 'Oasis - Live Forever (Karaoke Version)', channel: 'KaraFun' },
+  { id: 'official', title: 'Oasis - Live Forever (Official Video)', channel: 'OasisVEVO' }, { id: 'broken', title: 'Oasis - Live Forever', channel: 'Oasis' }], { artist: 'Oasis', title: 'Live Forever' }, { broken: 1 });
+assert.deepStrictEqual(pick.map(c => c.id), ['official']);
+// song lists: live takes, repeats (a remaster of the same song) and other artists are left out
+const songs = C.cleanTrackList('Radiohead', [{ title: 'Creep', artist: 'Radiohead' }, { title: 'Creep (Live)', artist: 'Radiohead' }, { title: 'Creep (Remastered)', artist: 'Radiohead' }, { title: 'Karma Police', artist: 'Vitamin String Quartet' }, { title: 'No Surprises', artist: 'The Radiohead' }]);
+assert.deepStrictEqual(songs.map(s => s.title), ['Creep', 'No Surprises']);
 console.log('station tests ok');

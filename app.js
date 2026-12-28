@@ -43,7 +43,7 @@
       localStorage.setItem('sr.slim1', '1');
     } catch (e) { /* try again next time */ }
   })();
-  const DEFAULTS = { theme: 'system', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, follow: true, publicUrl: '' };
+  const DEFAULTS = { theme: 'system', ytKey: '', lfKey: '', lbAlg: '', variety: 'balanced', wakeLock: true, publicUrl: '' };
   let settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   let lastTab = 'home';
   // Back works like a real app: every screen you open adds a browser-history step, so the phone's back button and our Back button agree
@@ -334,7 +334,7 @@
   // ------------------------------------------------------------------ station engine
   let stations = LS.get('stations', []);
   let st = null;               // the station that is playing (station mode only)
-  let mode = null;             // null | {kind:'station'} | {kind:'list',...} | {kind:'bridge',...}
+  let mode = null;             // null | {kind:'station'} | {kind:'list',...}
   let epoch = 0;               // bumps every time we switch what is playing, so stale look-ups are thrown away
   let queue = [], current = null, historyList = [];
   let consecutiveErrors = 0;
@@ -397,24 +397,10 @@
     }
     const e = new Error('resolve'); e.noVideo = true; throw e;
   }
-  // bridge mode: songs arrive from the Pandora tab; we turn each into a YouTube video
-  async function buildBridgeTrack() {
-    const m = mode; let misses = 0;
-    while (m.next < m.items.length && misses < 6) {
-      const idx = m.next++; const it = m.items[idx];
-      idleStatus('Finding “' + it.title + '” on YouTube…');
-      const v = await resolveVideo(it.artist, it.title, 'station');
-      if (!v) { misses++; continue; }
-      return { key: it.key, artistKey: '', artist: it.artist, title: it.title, art: it.art || '', videoId: v.id, alts: v.alts || [], q: it.artist + ' ' + it.title, idx: idx };
-    }
-    if (misses >= 6) { const e = new Error('resolve'); e.noVideo = true; throw e; }
-    return null;
-  }
   function shuffled(n) { const a = []; for (let i = 0; i < n; i++) a.push(i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 
   async function buildNextTrack() {
     if (mode && mode.kind === 'list') return buildListTrack();
-    if (mode && mode.kind === 'bridge') return buildBridgeTrack();
     return buildStationTrack();
   }
   async function buildStationTrack() {
@@ -534,7 +520,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 140, silentEl = null;
+  var APP_VER = 141, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -578,7 +564,7 @@
       if (current && altIdx > 0 && ytCache[current.key] && ytCache[current.key].id !== current.videoId) { ytCache[current.key] = { id: current.videoId, alts: current.alts.slice(altIdx), t: Date.now() }; saveYtCache(); if (window.SRSync && SRSync.cachePut) SRSync.cachePut(current.key, current.videoId, ytCache[current.key].alts); }
       consecutiveErrors = 0; clearTimeout(watchdog); setPlayIcon(true); userPaused = false; setStatus(''); requestWake(); lastPlayingAt = Date.now(); dropBigResume(); intr.on = false;
     } else if (e.data === YT_STATE.PAUSED) { setPlayIcon(false); if (!intr.on) userPaused = true; }   // a pause from the phone's lock screen or another app must always win (an interruption we are handling is not a pause by you)
-    else if (e.data === YT_STATE.ENDED) { if (mode && mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
+    else if (e.data === YT_STATE.ENDED) advance();
   }
 
   function onPlayerError(e) {
@@ -611,16 +597,11 @@
       let t = queue.shift();
       if (!t) { setStatus('Finding the next song…'); await fillQueue(1); if (ep !== epoch) return; t = queue.shift(); }
       if (!t) {
-        if (mode.kind === 'bridge' && mode.wantSuggest) { setStatus('Pandora has nothing queued yet, so here is a similar song…'); t = await suggestTrack(); if (ep !== epoch) return; }
-      }
-      if (!t) {
-        if (mode.kind === 'bridge') { mode.waiting = true; setStatus('Waiting for Pandora’s next song…'); return; }
         if (mode.kind === 'list') { if (!$('#status').classList.contains('err')) setStatus('That was the end of the playlist.'); return; }
         if (!$('#status').classList.contains('err')) setStatus('I could not find another song. Tap Edit station to add an artist.', true); return;
       }
-      if (mode.kind === 'bridge' && t.idx !== undefined) mode.playIdx = t.idx;
       await playTrack(t);
-    } finally { advancing = false; if (mode) mode.wantSuggest = false; }
+    } finally { advancing = false; }
     lookAhead();
   }
 
@@ -753,11 +734,11 @@
   function renderNow(t) {
     $('#npTitle').textContent = t.title; $('#npArtist').textContent = t.artist; updateFavBtn(); updateLikeBtn(t); { const al = $('#npAlbum'); if (al) al.textContent = t.album || ''; } podNowUi(t);
     paintSong(t.title, t.artist, t.art || ytThumb(t.videoId)); { const rc = $('#dcResume'); if (rc) rc.innerHTML = ''; }
-    $('#npStation').textContent = modeName() + (t.sug ? ' · suggested while Pandora catches up' : '');
+    $('#npStation').textContent = modeName();
     const img = $('#art'), a0 = t.art || ytThumb(t.videoId); if (a0) img.src = a0; else img.removeAttribute('src');
     document.title = t.title + ' – ' + t.artist;
   }
-  function modeName() { return !mode ? '' : mode.kind === 'station' ? (st ? st.name : '') : mode.kind === 'list' ? mode.list.name : 'Live from Pandora'; }
+  function modeName() { return !mode ? '' : mode.kind === 'station' ? (st ? st.name : '') : mode.list.name; }
   var podDescMap = { id: '', m: {} };
   async function podDescs(sh) {     // episode descriptions already fetched for this show (no new YouTube calls)
     if (podDescMap.id === sh.id) return;
@@ -767,17 +748,16 @@
   function upCards(rows, pod) {      // Up next as cards: art, title, and a second line (a podcast's short description, or the artist), 2 lines max
     $('#nextUp').innerHTML = rows.map(function (r) {
       const t = r.t || {}, vid = t.vid || t.videoId || '', title = t.title || r.s;
-      const img = t.art || (vid ? ytThumb(vid) : '') || (!pod && t.artist ? artCache[t.artist] || thumbForArtist(t.artist) : ''), sub = pod ? (function (d) { return d.length > 110 ? d.slice(0, 110).replace(/\s+\S*$/, '') + '…' : d; })(podDescMap.m[vid] || '') : [t.artist, t.sug ? 'suggested' : ''].filter(Boolean).join(' · ');
+      const img = t.art || (vid ? ytThumb(vid) : '') || (!pod && t.artist ? artCache[t.artist] || thumbForArtist(t.artist) : ''), sub = pod ? (function (d) { return d.length > 110 ? d.slice(0, 110).replace(/\s+\S*$/, '') + '…' : d; })(podDescMap.m[vid] || '') : (t.artist || '');
       const attr = (pod || !t.artist ? '' : 'data-art-for="' + esc(t.artist) + '" ') + (r.q !== undefined ? 'data-q="' + r.q + '"' : r.p !== undefined ? 'data-p="' + r.p + '"' : r.sp !== undefined ? 'data-sp="' + r.sp + '"' : '');
       const inner = (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : dface(title)) + '<span><b>' + esc(title) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span>';
       return '<li>' + (r.q !== undefined || r.p !== undefined || r.sp !== undefined ? '<button type="button" class="uprow upcard" ' + attr + '>' + inner + '</button>' : '<div class="upcard" ' + attr + '>' + inner + '</div>') + '</li>';
     }).join(''); lazyArt($('#nextUp'));
   }
   function renderNextUp() {
-    const rows = queue.map(function (t, i) { return { s: t.title + ' – ' + t.artist + (t.sug ? ' (suggested)' : ''), q: i, t: t }; });
+    const rows = queue.map(function (t, i) { return { s: t.title + ' – ' + t.artist, q: i, t: t }; });
     const m = mode;   // songs not looked up yet cost nothing to show
-    if (m && m.kind === 'bridge') m.items.slice(m.next).forEach(function (x) { rows.push({ s: x.title + ' – ' + x.artist, t: x }); });
-    else if (m && m.kind === 'station' && m.plan) m.plan.forEach(function (x, i) { if (rows.length < 10) rows.push({ s: x.title + ' – ' + x.artist, sp: i, t: x }); });
+    if (m && m.kind === 'station' && m.plan) m.plan.forEach(function (x, i) { if (rows.length < 10) rows.push({ s: x.title + ' – ' + x.artist, sp: i, t: x }); });
     else if (m && m.kind === 'list') for (let i = m.pos; i < m.order.length && rows.length < 10; i++) { const t = m.list.tracks[m.order[i]]; rows.push({ s: t.title + ' – ' + t.artist, p: i, t: t }); }
     const psh = podShowNow(); $('#nextUp').classList.add('cards');
     upCards(rows.slice(0, 10), !!psh);
@@ -905,7 +885,7 @@
   }, 500);
 
   // ------------------------------------------------------------------ controls
-  function skip() { if (!mode) return; clearTimeout(watchdog); if (mode.kind === 'bridge') mode.wantSuggest = true; advance(); }
+  function skip() { if (!mode) return; clearTimeout(watchdog); advance(); }
   // Back: restart the song if it has played a few seconds, otherwise return to the previous one
   function prev() {
     if (!mode || !current || advancing || !player || !playerReady) return;
@@ -914,30 +894,7 @@
     clearTimeout(watchdog);
     const back = historyList[1];
     queue.unshift(current); historyList = historyList.slice(2);
-    if (mode.kind === 'bridge' && back.idx !== undefined) mode.playIdx = back.idx;
     playTrack(back);
-  }
-  // Pandora has nothing queued: borrow songs from artists like the one that just played (a hidden station, never saved)
-  async function suggestTrack() {
-    const m = mode;
-    try {
-      if (!m.sug || m.sugFor !== C.norm(current.artist)) {
-        let a = null, err = null;
-        for (let i = 0; i < 3 && !a; i++) { try { a = await artistToMb(current.artist); break; } catch (e) { err = e; await sleep(2000); } }   // MusicBrainz is often busy
-        if (err && !a) throw new Error('artist directory (MusicBrainz) is busy');
-        if (!a) throw new Error('could not match the artist “' + current.artist + '”');
-        m.sug = C.newStation({ name: a.name, mbid: a.mbid }); m.sug.temp = true; m.sugFor = C.norm(current.artist);
-      }
-      st = m.sug;
-      const t = await buildStationTrack();
-      if (!t) throw new Error('no similar songs found');
-      t.sug = true;
-      return t;
-    } catch (e) {
-      toast('No suggestion yet: ' + (e.noVideo ? 'found similar songs but YouTube would not give me a video (check Settings → Test connections and today’s look-up count)' : (e.message || e)) + '. Press Skip to try again.', 9000);
-      console.warn('suggestion failed', e); return null;
-    }
-    finally { if (st === m.sug) st = null; }
   }
   function playPause() {
     if (!player || !playerReady) return;
@@ -997,14 +954,13 @@
     if (artHooks.lazy) artHooks.lazy(ul);
   }
 
-  // switching to something new: forget the old queue, stop old look-ups from landing, tell the extension
+  // switching to something new: forget the old queue, stop old look-ups from landing
   function resetPlayback(newMode) {
     epoch++; filling = null; advancing = false; st = null; mode = newMode; queue = []; current = null; historyList = []; consecutiveErrors = 0; altIdx = 0;
     if (player && playerReady) { try { player.stopVideo(); } catch (e) { /* ignore */ } }
     $('#btnDown').hidden = newMode.kind !== 'station';
     $('#btnTune').hidden = newMode.kind !== 'station';
-    $('#bridgeBar').hidden = newMode.kind !== 'bridge'; $('#miniBar').classList.remove('on');
-    ext.send({ type: 'bridge', active: newMode.kind === 'bridge' });
+    $('#miniBar').classList.remove('on');
   }
 
   async function openStation(s, first) {
@@ -1097,7 +1053,7 @@
     }
     const live = st && st.id === old.id, s = live ? st : stations.find(function (x) { return x.id === old.id; }) || old;   // a sync may have replaced the copy we opened
     C.setSeeds(s, seeds); s.name = freeName(s.name, s);
-    if (live) saveStations(); else LS.set('stations', stations);
+    if (live) { if (s.temp) { delete s.temp; stations.unshift(s); } saveStations(); } else LS.set('stations', stations);   // saving the editor is how a song's radio becomes a kept station
     $('#stDlg').close(); renderStations(); toast('Saved ' + s.name + '.');
     if (!live) return;
     $('#npStation').textContent = s.name; queue = []; if (mode) mode.plan = []; renderNextUp();
@@ -1107,18 +1063,17 @@
 
   // ------------------------------------------------------------------ talking to the Brave extension (computer only)
   const ext = {
-    ready: false, version: '', state: null,
+    ready: false, version: '',
     send: function (msg) { try { window.postMessage(Object.assign({ __seedRadioApp: 1 }, msg), location.origin); } catch (e) { /* ignore */ } }
   };
   window.addEventListener('message', function (ev) {
     if (ev.source !== window || !ev.data || !ev.data.__seedRadioExt) return;
     const d = ev.data;
-    if (d.type === 'ready') { ext.ready = true; ext.version = d.version || ''; ext.send({ type: 'bridge', active: !!(mode && mode.kind === 'bridge') }); renderBridgeCard(); }
+    if (d.type === 'ready') { ext.ready = true; ext.version = d.version || ''; }
     else if (d.type === 'playlist' && d.list) {
       const l = upsertList({ name: d.list.name, source: 'Pandora', tracks: d.list.tracks }, true);
       if (l) toast('Saved “' + l.name + '” from Pandora (' + l.tracks.length + ' songs). Find it under Your playlists.', 7000);
     }
-    else if (d.type === 'state') { ext.ready = true; ext.state = d; bridgeIngest(d); renderBridgeCard(); }
   });
   ext.send({ type: 'hello' });
   let helloTries = 0; const helloTimer = setInterval(function () { if (ext.ready || ++helloTries > 8) return clearInterval(helloTimer); ext.send({ type: 'hello' }); }, 1500);
@@ -1286,13 +1241,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=140').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=141').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=140').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=141').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1393,59 +1348,6 @@
     if (link.length > 60000) { $('#expMsg').textContent = 'This playlist is too big for a link (' + link.length + ' characters). Use “Save as file” instead.'; return; }
     await copyText(link, 'Link copied. On your iPhone, open Brave, paste it into the address bar, and go.', 'Copy this link:');
   }
-
-  // ------------------------------------------------------------------ Pandora live bridge
-  async function startBridge() {
-    resetPlayback({ kind: 'bridge', items: [], next: 0, playIdx: -1, pandoraIdx: -1, lastKey: '', waiting: true, follow: settings.follow !== false });
-    $('#bridgeFollow').checked = mode.follow;
-    showPlayer(); $('#npTitle').textContent = 'Waiting for Pandora…'; $('#npArtist').textContent = ''; $('#npStation').textContent = 'Live from Pandora';
-    $('#art').removeAttribute('src'); $('#nextUp').textContent = ''; $('#history').innerHTML = '';
-    setStatus('Open pandora.com in this browser and press play on a station. I will follow along.');
-    try { await ensurePlayer(); } catch (e) { setStatus(e.message, true); return; }
-    if (ext.state) bridgeIngest(ext.state);
-    renderBridgeCard();
-  }
-  function bridgeIngest(d) {
-    const m = mode; if (!m || m.kind !== 'bridge') return;
-    let added = false;
-    const np = d.np;
-    if (np && !np.isAd && np.title && np.artist) {
-      const key = C.trackKey(np.artist, np.title);
-      if (key !== m.lastKey) {
-        m.lastKey = key;
-        let i = -1;
-        for (let k = m.items.length - 1; k >= Math.max(0, m.pandoraIdx); k--) if (m.items[k].key === key) { i = k; break; }   // only look at songs we predicted to come next; an older match is a genuine repeat
-        if (i < 0) { m.items.length = Math.max(m.next, m.pandoraIdx + 1, 0); i = m.items.length; m.items.push({ key: key, artist: np.artist, title: np.title, art: np.art || '' }); added = true; }
-        m.pandoraIdx = i;
-        if (m.follow && m.playIdx >= 0 && i >= m.playIdx + 2) { m.next = i; queue = []; advancing = false; epoch++; filling = null; toast('Following you: jumped to what Pandora is playing.'); advance(); return; }
-      }
-    }
-    if (d.upcoming && d.upcoming.length) {
-      const base = Math.max(m.next, m.pandoraIdx + 1, 0);
-      const have = new Set(m.items.slice(Math.max(0, m.pandoraIdx), base).map(function (x) { return x.key; }));   // only songs we are keeping; the not-yet-looked-up tail gets replaced
-      const fresh = [];
-      d.upcoming.forEach(function (u) {
-        if (!u || !u.artist || !u.title) return; const key = C.trackKey(u.artist, u.title);
-        if (have.has(key)) return; have.add(key); fresh.push({ key: key, artist: u.artist, title: u.title, art: u.art || '' });
-      });
-      if (fresh.length) { m.items.length = base; fresh.forEach(function (f) { m.items.push(f); }); added = true; }
-    }
-    if (!added) return;
-    renderNextUp();
-    if (m.waiting) { m.waiting = false; advance(); } else fillQueue(2);
-  }
-  function renderBridgeCard() {
-    if (!$('#bridgeCard')) return;                      // the Pandora card was removed from the page; the genre rows replaced it
-    const card = $('#bridgeCard'), btn = $('#btnBridge'), info = $('#bridgeInfo'), bar = $('#bridgeInfo2');
-    const s = ext.state; let line;
-    if (!ext.ready) line = 'Pandora bridge not detected. It needs the Brave extension on your computer (see the setup guide). On a phone, use playlists instead.';
-    else if (!s || !s.connected) line = 'Bridge is installed. Now open pandora.com in this browser and press play on one of your stations.';
-    else if (s.np) line = 'Pandora tab found: ' + (s.np.isAd ? 'an ad is playing (ignored)' : 'playing “' + s.np.title + '” by ' + s.np.artist) + (s.stationName ? ' · ' + s.stationName : '');
-    else line = 'Pandora tab found. Press play on a station there.';
-    info.textContent = line; if (bar) bar.textContent = line;
-    btn.disabled = !ext.ready; card.hidden = !ext.ready;   // only offer it where the Brave helper exists
-  }
-
 
   // ------------------------------------------------------------------ discover: suggestions, genres, moods
   const GENRES = [['Rock', 21], ['Pop', 14], ['Hip-Hop/Rap', 18], ['Country', 6], ['Alternative', 20], ['R&B/Soul', 15], ['Electronic', 7], ['Dance', 17], ['Jazz', 11], ['Blues', 2], ['Metal', 1153], ['Classical', 5], ['Latin', 12], ['Reggae', 24], ['Singer/Songwriter', 10], ['Soundtrack', 16], ['Christian & Gospel', 22]];
@@ -1891,7 +1793,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=140')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=141')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2177,7 +2079,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=140').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=141').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2474,7 +2376,7 @@
     toast('Starting “' + t.title + '”…');
     const lead = String(t.artist).split(/\s*(?:,|&|\bfeat\.?|\bft\.?)\s*/i)[0] || t.artist;   // collaborations: the first artist leads the radio
     let m = null; try { m = await artistToMb(lead); } catch (e) { /* artist directory busy: just play the song */ }
-    if (m) { let s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; { const nk = s.name.trim().toLowerCase(), clash = stations.find(function (x) { return x.name.trim().toLowerCase() === nk; }); if (clash && !clash.artists[C.norm(m.name)]) s.name = t.title + ' – ' + m.name + ' Radio'; /* another artist's song has this title: keep the two radios apart */ } s = adopt(s); await openStation(s, t); }
+    if (m) { let s = C.newStation({ name: m.name, mbid: m.mbid }); s.name = t.title + ' Radio'; { const nk = s.name.trim().toLowerCase(), ak = C.norm(m.name), ex = stations.find(function (x) { return x.name.trim().toLowerCase() === nk && x.artists[ak]; }); if (ex) s = ex; else s.temp = true; /* not saved by itself (these piled up in My Collection); "Edit station" then Save keeps it */ } await openStation(s, t); }
     else await openList({ id: 'tmp_' + Date.now(), name: t.title, source: 'Search', tracks: [t] }, false);
   }
   async function songsFromArtists(names, per) {
@@ -2698,12 +2600,12 @@
   // ------------------------------------------------------------------ pick up where you left off
   var pendingResume = null, lastResumeSave = 0, resumeMem = null;   // var: used before this line runs
   const idb = {
-    open: function () { return new Promise(function (res, rej) { const r = indexedDB.open('seedradio', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); },
+    open: function () { return idb.p || (idb.p = new Promise(function (res, rej) { const r = indexedDB.open('seedradio', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { r.result.onclose = function () { idb.p = null; }; res(r.result); }; r.onerror = function () { idb.p = null; rej(r.error); }; })); },   // one connection, reused (it used to open a new one every few seconds while playing)
     set: async function (k, v) { try { const db = await idb.open(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { /* ignore */ } },
     get: async function (k) { try { const db = await idb.open(); return await new Promise(function (res) { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); }; }); } catch (e) { return null; } }
   };
   function saveResume() {
-    if (!current || !mode || mode.kind === 'bridge') return;
+    if (!current || !mode) return;
     let t = 0; try { t = player && playerReady ? player.getCurrentTime() : 0; } catch (e) { /* ignore */ }
     const r = { saved: Date.now(), t: Math.floor(t || 0), song: { artist: current.artist, title: current.title, art: current.art || '', key: current.key, videoId: current.videoId } };
     if (mode.kind === 'station' && st) r.station = st.id;
@@ -2996,8 +2898,6 @@
     f.text().then(function (t) { return importFromText(t, '', detectSource(t, f.name), f.name.replace(/\.[^.]+$/, '')); }).then(importDone).catch(function () { toast('Could not read that file.'); });
     e.target.value = '';
   });
-  if ($('#btnBridge')) $('#btnBridge').addEventListener('click', startBridge);
-  $('#bridgeFollow').addEventListener('change', function (e) { settings.follow = e.target.checked; LS.set('settings', settings); if (mode && mode.kind === 'bridge') mode.follow = settings.follow; });
   $('#expLink').addEventListener('click', exportLink);
   $('#expJson').addEventListener('click', function () { download(exportList.name, PIO.toJSON(exportList), 'application/json'); });
   $('#expTxt').addEventListener('click', function () { download(exportList.name, PIO.toText(exportList), 'text/plain'); });
@@ -3046,7 +2946,7 @@
   $('#btnPlay').addEventListener('click', playPause);
   $('#btnDown').addEventListener('click', function () { thumbs('down'); });
 
-  renderStations(); renderLists(); renderBridgeCard(); renderUsage();
+  renderStations(); renderLists(); renderUsage();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline shell is optional */ });
   }

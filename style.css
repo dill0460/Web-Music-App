@@ -66,12 +66,11 @@ button:disabled{opacity:.5;cursor:default}
 .filebtn{display:inline-block;margin:0;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 16px;color:var(--text)}
 .lists .go{padding:8px 0}
 .stations .mini{background:var(--panel2);padding:6px 10px;font-size:.8rem;border-radius:8px}
-.bridgebar{margin-top:6px;text-align:center}.bridgebar .chk{justify-content:center;text-align:left;margin:6px 0}
 /* ---------- optional "radio style" layout (Settings > Layout) ---------- */
 #tabs,#miniBar,#chips,.tile{display:none}
 body.skin-radio[data-tab=now] #miniBar{display:none}
 body.skin-radio #chips{display:flex;gap:8px;margin:18px 0 0}
-body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices,body.skin-radio[data-tab=collection] #bridgeCard{display:none}
+body.skin-radio[data-tab=collection] #seedForm,body.skin-radio[data-tab=collection] #choices{display:none}
 body.skin-radio[data-tab=home] #chips,body.skin-radio[data-tab=home] #listList,body.skin-radio[data-tab=home] #listsHeading{display:none}
 body.skin-radio[data-tab=collection][data-filter=stations] #builtinList,body.skin-radio[data-tab=collection][data-filter=stations] #builtinHeading,body.skin-radio[data-tab=collection][data-filter=stations] #listList,body.skin-radio[data-tab=collection][data-filter=stations] #listsHeading,body.skin-radio[data-tab=collection][data-filter=lists] #stationList,body.skin-radio[data-tab=collection][data-filter=lists] #stationsHeading{display:none}
 body.skin-radio .stations{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
@@ -124,7 +123,7 @@ body.skin-radio[data-tab=collection] #discover{display:none}
 /* ---------- Home like a radio app: picks grid, category cards, graphics ---------- */
 .dtile,.tile{position:relative;overflow:hidden}
 body.skin-radio[data-tab=home] #seedForm,body.skin-radio[data-tab=home] #choices,body.skin-radio[data-tab=home] #stationList,body.skin-radio[data-tab=home] #stationsHeading{display:none}
-body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #bridgeCard,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
+body.skin-radio[data-tab=search] #stationsHeading,body.skin-radio[data-tab=search] #stationList,body.skin-radio[data-tab=search] #listsHeading,body.skin-radio[data-tab=search] #listList,body.skin-radio[data-tab=search] #chips,body.skin-radio[data-tab=search] #setupNudge{display:none}
 /* search shows only the category cards, whichever Home tab was last open; on Home the row titles lead to those pages instead */
 body:not([data-tab=search]) #dcCats{display:none}
 body[data-tab=search] .hometabs,body[data-tab=search] #homePod,body[data-tab=search] #homeMusic>div:not(#dcCats){display:none}body[data-tab=search] #homeMusic{display:block!important}

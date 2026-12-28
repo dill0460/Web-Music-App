@@ -101,7 +101,8 @@
           ok = !res.error && res.data && res.data.length > 0;     // someone else wrote first: look again
         }
         if (ok) {
-          hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
+          // hand the library back (which rewrites storage and redraws Home) only when the merge changed something on this device
+          if (swap || KINDS.some(function (k) { return JSON.stringify(merged[k]) !== JSON.stringify(cur[k] || []); })) hooks.apply({ lists: merged.lists, stations: merged.stations, favs: merged.favs });
           if (swap) { if (hooks.applyKeys) hooks.applyKeys(merged.keys || { yt: '', lf: '', alg: '', u: 0 }); if (hooks.applyHist) hooks.applyHist({}); try { localStorage.removeItem('sr.syncSnap'); } catch (e) { /* ignore */ } }
           if (merged.keys && hooks.applyKeys) hooks.applyKeys(merged.keys);
           // if this device could not save the library (storage full), do not write the snapshot: after a reload the unsaved items would look deleted here and be removed everywhere

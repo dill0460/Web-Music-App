@@ -64,5 +64,8 @@ const remoteB = () => ({ seed_radio_data: [{ user_id: 'B', data: { lists: [L('pl
   const rows = []; for (let i = 0; i < 2300; i++) rows.push({ key: 'k' + String(i).padStart(5, '0'), video_id: 'v' + i, alts: [], updated_at: i >= 900 && i < 1300 ? 't0900' : 't' + String(i).padStart(4, '0') });
   r = await boot({ user: 'B', tables: Object.assign(remoteB(), { yt_cache: rows }), store: { 'sr.syncUser': 'B', 'sr.cacheSeeded': '1' } });
   assert.strictEqual(r.cache, 2300); assert.strictEqual(r.store['sr.cacheSince'], 't2299');
-  console.log('sync live: 5 scenarios passed'); process.exit(0);
+  // 6. nothing differs between this device and the cloud: the library is not handed back, so Home is not redrawn
+  r = await boot({ user: 'B', tables: remoteB(), lists: [L('pl_b', 'B list')], store: { 'sr.syncUser': 'B' } });
+  assert.strictEqual(r.applied, null); assert.deepStrictEqual(r.row.data.lists.map(x => x.id), ['pl_b']);
+  console.log('sync live: 6 scenarios passed'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
