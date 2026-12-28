@@ -357,6 +357,10 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .cotop,.coyears{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .cotop button,.coyears button{width:auto;border-radius:999px;padding:8px 14px;font-size:.88rem}
 .cotop small{color:var(--muted)}.coyears button.on{background:var(--grad);color:#1f0b07}
+.coaz{position:sticky;top:env(safe-area-inset-top);z-index:7;display:flex;flex-wrap:wrap;gap:2px;padding:6px;margin:8px 0;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.coaz button{flex:1 0 30px;width:auto;min-height:34px;padding:4px 0;background:none;border-radius:10px;font-weight:700;font-size:.9rem}
+.coletter{margin:14px 0 2px;color:var(--accent);scroll-margin-top:130px}
+@media (min-width:1040px){.coaz{top:74px}.coletter{scroll-margin-top:170px}}
 .slist .corow img{width:96px;height:54px;border-radius:10px;object-fit:cover;flex:none}
 .slist .corow b{white-space:normal;overflow-wrap:anywhere}
 #miniBar.on{display:flex}
