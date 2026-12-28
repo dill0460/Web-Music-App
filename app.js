@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 155, silentEl = null;
+  var APP_VER = 156, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -954,7 +954,7 @@
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=155').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=156').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1190,10 +1190,13 @@
   const savedShows = function () { return shows.filter(function (x) { return x.saved; }).sort(function (a, b) { return b.saved - a.saved; }); };
   let bandIdx = null;
   const findBand = function (name) { const k = coName(name); if (!k) return null; if (!bandIdx) { bandIdx = new Map(); concerts.forEach(function (b) { if (!bandIdx.has(coName(b[0]))) bandIdx.set(coName(b[0]), b); }); } return bandIdx.get(k) || null; };
-  // the artists you follow first, then the ones you play most
+  // what you are playing lately and the artists you follow, taking turns. Plays older than 30 days count a tenth.
   function myArtists() {
-    const n = {}; Object.keys(hist).forEach(function (k) { const a = hist[k].a; if (a) n[a] = (n[a] || 0) + (hist[k].n || 1); });
-    return favs.map(function (f) { return f.name; }).concat(Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 20));
+    const n = {}, since = Date.now() - 30 * 864e5;
+    Object.keys(hist).forEach(function (k) { const h = hist[k]; if (h.a) n[h.a] = (n[h.a] || 0) + (h.n || 1) * (h.l > since ? 1 : 0.1); });
+    const top = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 20), fav = favs.map(function (f) { return f.name; }), out = [];
+    for (let i = 0; i < Math.max(top.length, fav.length); i++) [top[i], fav[i]].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
+    return out;
   }
   function onThisDay() {
     const md = new Date().toLocaleDateString('en-CA').slice(4), mine = {}, out = [];
@@ -1207,9 +1210,9 @@
   function forYou() {
     const day = Math.floor(Date.now() / 864e5), seen = {}, bands = [], out = [];
     myArtists().forEach(function (name) { const b = findBand(name); if (b && !seen[b[0]] && bands.length < 12) { seen[b[0]] = 1; bands.push(b); } });
-    for (let round = 0; round < 3 && out.length < 12; round++) bands.forEach(function (b) {
-      if (out.length < 12 && round < b[1].length) out.push(showRec(b[0], b[1][(day * 7 + hue(b[0]) + round * 13) % b[1].length]));
-    });
+    const pick = function (b, round) { if (out.length < 12 && round < b[1].length) out.push(showRec(b[0], b[1][(day * 7 + hue(b[0]) + round * 13) % b[1].length])); };
+    bands.forEach(function (b, i) { pick(b, 0); if (i < 3) pick(b, 1); });
+    for (let round = 1; round < 3; round++) bands.forEach(function (b, i) { if (round > 1 || i >= 3) pick(b, round); });
     return out.filter(function (r, i) { return out.findIndex(function (x) { return x.id === r.id; }) === i; });
   }
   // ---- the app finds concerts for your artists by itself (YouTube key). Each artist costs one look-up, at most 3 a day, remembered 30 days.
@@ -1249,7 +1252,7 @@
       await loadConcerts();
       const day = LS.get('coFoundDay', {}), today = ptDate(); let n = day.d === today ? day.n : 0, added = false;
       const plays = {}; Object.keys(hist).forEach(function (k) { const a = hist[k].a; if (a) plays[coName(a)] = (plays[coName(a)] || 0) + (hist[k].n || 1); });
-      const names = favs.map(function (f) { return f.name; }).concat(myArtists().filter(function (a) { return plays[coName(a)] >= 5; }));
+      const names = myArtists().filter(function (a) { return isFav(a) || plays[coName(a)] >= 5; });
       for (let i = 0; i < names.length && n < 3 && usage().n < 70; i++) {   // leave the day's look-ups for music
         const k = coName(names[i]), found = coFound(), b = findBand(names[i]);
         if (!k || (found[k] && Date.now() - found[k].t < 30 * 864e5) || (b && b[1].length >= 5)) continue;
@@ -1672,13 +1675,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=155').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=156').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=155').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=156').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2281,7 +2284,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=155')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=156')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2572,7 +2575,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=155').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=156').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
