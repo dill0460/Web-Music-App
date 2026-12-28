@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wavelength: install guide</title>
+<style>
+  body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1a17;background:#fff;max-width:720px;margin:0 auto;padding:24px 20px}
+  h1{font-size:30px;margin:0 0 4px}
+  h2{font-size:21px;margin:34px 0 8px;padding-bottom:4px;border-bottom:3px solid #f08a4b}
+  h3{font-size:17px;margin:20px 0 6px;break-after:avoid}
+  h2{break-after:avoid}
+  li{margin:5px 0;break-inside:avoid}
+  code{background:#f3eee9;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+  .note{background:#fdf3e7;border-left:4px solid #f0a54b;padding:10px 14px;margin:12px 0;break-inside:avoid}
+  table{border-collapse:collapse;width:100%}
+  td,th{border:1px solid #ddd4cc;padding:7px 9px;text-align:left;vertical-align:top}
+  tr{break-inside:avoid}
+  @page{margin:16mm}
+  @media print{body{padding:0;font-size:12.5px;max-width:none}a{color:#1d1a17}}
+</style>
+</head>
+<body>
+
+<p><a href="./">&larr; Back to Wavelength</a></p>
+<h1>Wavelength: install guide</h1>
+<p>Endless radio built from the artists you like. About 15 minutes, no computer skills needed.</p>
+<p>The app's address: <a href="https://dill0460.github.io/Web-Music-App/"><code>https://dill0460.github.io/Web-Music-App/</code></a></p>
+<p><b>Order:</b> 1. Get Brave &rarr; 2. Change its settings &rarr; 3. Get your key &rarr; 4. Sign in &rarr; 5. Home Screen icon &rarr; 6. Export playlists.</p>
+<div class="note">Button names change a little between versions. If one is not exactly as written, pick the closest one, or type the name into the Settings search box.</div>
+
+<h2>1. Download Brave</h2>
+<p>Use Brave on every device. It blocks the YouTube ads. Other browsers will not.</p>
+<h3>Computer (Windows or Mac)</h3>
+<ol>
+  <li>Go to <a href="https://brave.com/download/">brave.com/download</a> and click <b>Download Brave</b>.</li>
+  <li>Open the downloaded file and follow the installer.</li>
+</ol>
+<h3>iPhone or iPad</h3>
+<ol><li>Open the <b>App Store</b>, search <b>Brave Private Web Browser</b>, tap <b>Get</b>, then open it once.</li></ol>
+<h3>Android</h3>
+<ol><li>Open the <b>Play Store</b>, search <b>Brave Private Web Browser</b>, tap <b>Install</b>, then open it once.</li></ol>
+
+<h2>2. Settings that keep the music playing</h2>
+<p>Open the app's address (above) in Brave first, so the settings for "this site" can be found.</p>
+
+<h3>Computer</h3>
+<ol>
+  <li><b>Allow autoplay.</b> Click the icon just left of the address > <b>Site settings</b> > <b>Autoplay</b> (or <b>Sound</b>) > <b>Allow</b>.</li>
+  <li><b>Stop Brave putting the tab to sleep.</b> Menu &#8801; > <b>Settings</b> > <b>System</b>. Under <b>Memory Saver</b>, find <b>Always keep these sites active</b> > <b>Add</b> > type <code>dill0460.github.io</code>. If there is no Add button, turn Memory Saver off.</li>
+  <li><b>Check Shields.</b> Click the orange lion beside the address. Leave Shields <b>Up</b>. Only if the player will not load, set it to Down for this site (ads will come back).</li>
+  <li><b>Reload the page.</b> Keep the computer from sleeping while you listen (Windows: Settings > System > Power).</li>
+</ol>
+
+<h3>iPhone or iPad</h3>
+<ol>
+  <li>Brave menu > <b>Settings</b> > <b>Media</b> > turn on <b>Enable Background Audio</b> (also called Background Play).</li>
+  <li>Brave <b>Settings</b> > <b>Shields &amp; Privacy</b> > <b>Content Filtering</b> > <b>Update Lists</b>. Leave Shields on.</li>
+  <li>iPhone <b>Settings</b> > <b>Battery</b>: turn <b>Low Power Mode</b> off while listening.</li>
+  <li>Close Brave completely (swipe it away) and open it again.</li>
+</ol>
+
+<h3>Android</h3>
+<ol>
+  <li>Brave <b>&#8942;</b> > <b>Settings</b> > <b>Media</b> > turn on <b>Background video playback</b>. (On some versions it is under Site settings > Media.)</li>
+  <li>Brave <b>&#8942;</b> > <b>Settings</b> > <b>Site settings</b> > <b>Autoplay</b> > <b>On</b>.</li>
+  <li>Phone <b>Settings</b> > <b>Apps</b> > <b>Brave</b> > <b>Battery</b> > <b>Unrestricted</b>. This uses more battery, but stops the phone shutting the music off.</li>
+  <li>Close Brave completely and open it again.</li>
+</ol>
+
+<div class="note"><b>Screen locked:</b> playing with the screen off may not work on every phone, even with these settings. If it stops, leave <b>Keep the screen on while playing</b> turned on in the app (gear > <b>Music &amp; playback</b>).</div>
+
+<h2>3. Make your free YouTube key</h2>
+<p>This lets the app find songs. It is free and needs a Google account. It is easiest on a computer.</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/">console.cloud.google.com</a> and sign in. Accept the terms if asked. You do not need to add a payment card or start a free trial.</li>
+  <li>Click the project picker at the top > <b>New Project</b> > name it <code>Wavelength</code> > <b>Create</b>. Make sure it is now selected.</li>
+  <li>Menu &#8801; > <b>APIs &amp; Services</b> > <b>Library</b>. Search <b>YouTube Data API v3</b>, open it, click <b>Enable</b>.</li>
+  <li><b>APIs &amp; Services</b> > <b>Credentials</b> > <b>Create credentials</b> > <b>API key</b>. Copy the key.</li>
+  <li>Lock the key to this app. Click <b>Edit API key</b> (or the key's name):
+    <ul>
+      <li><b>Application restrictions</b> > <b>Websites</b> > <b>Add</b> > <code>https://dill0460.github.io/*</code></li>
+      <li><b>API restrictions</b> > <b>Restrict key</b> > tick <b>YouTube Data API v3</b></li>
+      <li>Click <b>Save</b>. It can take 5 minutes to start working.</li>
+    </ul>
+  </li>
+</ol>
+<div class="note">Treat the key like a password. A free key allows about <b>100 new song look-ups a day</b> and resets at midnight Pacific time. Songs already found cost nothing.</div>
+
+<h2>4. Sign in and add the key</h2>
+<ol>
+  <li>In the app, tap the <b>gear</b>. Type your email and a password (6 characters or more), then <b>Create account</b>. If it is refused, ask the person who sent you this guide to switch new accounts on.</li>
+  <li>Gear > <b>Song look-ups (YouTube key)</b> > paste your key.</li>
+  <li>Tap <b>Test connections</b>. <b>YouTube key</b> should be green. A red "Piped" line is fine.</li>
+  <li>Tap <b>Done</b>. Go to <b>Home</b> > <b>New station</b>, tap a few artists, <b>Start station</b>. If it says to tap play, tap it once.</li>
+  <li>On your other devices, open the app and <b>Sign in</b> with the same email and password. The key, playlists and stations follow you.</li>
+</ol>
+
+<h2>5. Put the icon on your Home Screen</h2>
+<h3>iPhone or iPad</h3>
+<p>Do <b>not</b> use Safari's "Add to Home Screen". That runs the app without Brave's ad blocking. Make a Shortcut instead:</p>
+<ol>
+  <li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
+  <li>Tap <b>Add Action</b>, search <b>Open URLs</b>, and add it.</li>
+  <li>Tap the URL box and paste this, all one line:<br><code>brave://open-url?url=https%3A%2F%2Fdill0460.github.io%2FWeb-Music-App%2F</code></li>
+  <li>Tap the name at the top > <b>Rename</b> > <code>Wavelength</code>.</li>
+  <li>Tap the name again > <b>Add to Home Screen</b>. To use the app's own picture, first open <code>https://dill0460.github.io/Web-Music-App/icons/icon-512.png</code>, hold the picture, save it to Photos, then tap the small icon here > <b>Choose Photo</b>.</li>
+  <li>Tap <b>Add</b>.</li>
+</ol>
+<p>The app's gear > <b>Shortcuts (iPhone)</b> page also has ready-made sentences for this, for starting music in the car, and for asking Siri what is playing.</p>
+<h3>Android</h3>
+<ol>
+  <li>Open the app in Brave.</li>
+  <li>Tap <b>&#8942;</b> > <b>Add to Home screen</b> (or <b>Install app</b>) > <b>Add</b>.</li>
+</ol>
+<h3>Computer</h3>
+<ol>
+  <li>Open the app in Brave.</li>
+  <li>Menu &#8801; > <b>Save and share</b> > <b>Install page as app</b> (or <b>Create shortcut</b>, with <b>Open as window</b> ticked).</li>
+  <li>Windows: right-click its taskbar icon > <b>Pin to taskbar</b>.</li>
+</ol>
+
+<h2>6. Export your playlists</h2>
+<h3>To move them to Spotify, Apple Music or YouTube Music</h3>
+<ol>
+  <li>Gear > <b>Export my playlists</b>.</li>
+  <li>Choose what to export, then tap <b>Download CSV</b>.</li>
+  <li>Find the file in <b>Downloads</b> (iPhone: the <b>Files</b> app, under Downloads or Brave).</li>
+  <li>Go to <a href="https://www.tunemymusic.com/">tunemymusic.com</a>, choose <b>from a file</b>, pick the CSV, then pick the service to send it to.</li>
+</ol>
+<h3>To send one playlist to someone, or to your own phone</h3>
+<ol>
+  <li>Open the playlist in <b>My Collection</b> and tap <b>Share</b>.</li>
+  <li>Choose <b>Copy phone link</b>, <b>Save as file</b>, <b>Save as text</b>, or <b>Copy list</b>.</li>
+  <li>For a link on an iPhone: copy it, open <b>Brave</b>, and paste it into the address bar. Tapping it in Messages opens Safari.</li>
+</ol>
+<p><b>Bringing playlists in:</b> gear > <b>Add a playlist</b> takes a CSV, text or JSON file, or pasted lines like <code>Radiohead - Creep</code>.</p>
+
+<h2>If something is wrong</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>"To find songs I need a free YouTube key"</td><td>Gear > Song look-ups > paste the key.</td></tr>
+  <tr><td><code>keyInvalid</code></td><td>The key was mistyped. Copy it again.</td></tr>
+  <tr><td><code>referrerNotAllowed</code></td><td>Add <code>https://dill0460.github.io/*</code> to the key's Websites list (step 3).</td></tr>
+  <tr><td><code>quotaExceeded</code></td><td>Today's look-ups are used up. Songs already found still play.</td></tr>
+  <tr><td>Nothing plays</td><td>Tap play once, then check the autoplay setting (step 2).</td></tr>
+  <tr><td>"Could not load the YouTube player"</td><td>Lower Brave Shields for this site only.</td></tr>
+  <tr><td>Wrong version of a song (cover, live)</td><td>Thumbs-down it. It will not play again.</td></tr>
+</table>
+
+</body>
+</html>
