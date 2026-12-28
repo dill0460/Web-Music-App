@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 148, silentEl = null;
+  var APP_VER = 149, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -953,7 +953,7 @@
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=148').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=149').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1210,8 +1210,8 @@
     $('#miniBar').classList.remove('on');
   }
 
-  async function openStation(s, first) {
-    resetPlayback({ kind: 'station' }); st = s; s.lastPlayed = Date.now(); saveStations();
+  async function openStation(s, first, plan) {
+    resetPlayback({ kind: 'station' }); if (plan) mode.plan = plan.slice(); st = s; s.lastPlayed = Date.now(); saveStations();
     showPlayer(); $('#npTitle').textContent = 'Tuning in…'; $('#npArtist').textContent = ''; $('#npStation').textContent = st.name;
     $('#art').removeAttribute('src'); $('#nextUp').textContent = ''; $('#history').innerHTML = '';
     setStatus('Starting ' + st.name + '…');
@@ -1457,7 +1457,7 @@
   // ---- built-in Pandora genre playlists: shipped with the app (pandora-genres.json), same for every user, never saved or synced.
   // They appear inside Genres / Moods & Activities; a switch picks Wavelength, Pandora or both.
   let builtin = [];
-  const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏', 'Happy': '☀️', 'Workout': '💪', 'Cleaning': '🧼', 'Focus': '🎯', 'Lazy Day': '🛋️', 'Driving': '🚗', 'BBQ': '🍔', 'Chill': '🌊', 'Gaming': '🎮', 'Fall Chill': '🍂', 'Brunch': '🥞', 'Family Time': '👨‍👩‍👧', 'Love Songs': '❤️' };
+  const PAN_ICON = { 'Holiday': '🎄', 'Comedy': '😂', 'Pop': '🎤', 'Oldies': '📼', 'Alternative': '⚡', 'Folk': '🪕', 'K-Pop': '💖', 'Easy Listening': '☕', 'Hip Hop/Rap': '🎧', 'R&B': '💜', 'Latin': '💃', 'Country': '🤠', 'Rock': '🎸', 'Indie': '🎧', 'Dance/Electronic': '🪩', 'Blues': '🎹', 'International': '🌍', 'Soul/Funk': '🕺', 'Jazz': '🎺', 'Classical': '🎻', 'New Age': '🌿', 'Movies & TV Shows': '🎬', 'Metal': '🤘', 'African': '🥁', 'Reggae & Caribbean': '🌴', 'Family & Kids': '🧸', 'Christian/Gospel': '🙏', 'Happy': '☀️', 'Workout': '💪', 'Cleaning': '🧼', 'Focus': '🎯', 'Lazy Day': '🛋️', 'Driving': '🚗', 'BBQ': '🍔', 'Chill': '🌊', 'Gaming': '🎮', 'Fall Chill': '🍂', 'Brunch': '🥞', 'Family Time': '👨‍👩‍👧', 'Love Songs': '❤️', 'Cooking': '🍳' };
   // the stations inside each Pandora genre or mood (pandora-stations.json): {cats:[{k,n,s:[ids]}], st:{id:{n,t:[[artist,title]]}}}
   let panStn = null;
   const panCat = function (l) { return panStn && panStn.cats.find(function (c) { return c.k === l.kind && c.n === panName(l); }); };
@@ -1471,9 +1471,9 @@
   // the tiles for the genres page (kind 'genres') or the moods page (kind 'moods'), following the switch
   function sourceTiles(kind) {
     const g = kind === 'genres', out = [];
-    if (srcPref !== 'pandora') out.push(g ? GENRES.map(function (x) { return tileBtn('data-act="genre" data-gid="' + x[1] + '" data-name="' + esc(x[0]) + '"', x[0], 'Top songs', '', { icon: GENRE_ICON[x[0]] }); }).join('')
-      : MOODS.map(function (m, i) { return tileBtn('data-act="mood" data-i="' + i + '"', m.n, 'Radio', '', { icon: MOOD_ICON[m.n] }); }).join(''));
-    if (srcPref !== 'seed') out.push(builtin.filter(function (l) { return (l.kind === 'mood') !== g; }).map(function (l) {
+    if (!g) return moodNames().map(function (n) { const c = moodStationIds(n).length; return tileBtn('data-act="mood" data-name="' + esc(n) + '"', n, c ? c + ' playlists' : 'Radio', '', { icon: MOOD_ICON[n] || PAN_ICON[n] || '📻' }); }).join('');
+    if (srcPref !== 'pandora') out.push(GENRES.map(function (x) { return tileBtn('data-act="genre" data-gid="' + x[1] + '" data-name="' + esc(x[0]) + '"', x[0], 'Top songs', '', { icon: GENRE_ICON[x[0]] }); }).join(''));
+    if (srcPref !== 'seed') out.push(builtin.filter(function (l) { return l.kind !== 'mood'; }).map(function (l) {
       const pc = panCat(l);
       return tileBtn('data-act="pgenre" data-id="' + esc(l.id) + '"', panName(l), 'Pandora · ' + (pc ? pc.s.length + ' stations' : l.tracks.length + ' songs'), '', { icon: PAN_ICON[panName(l)] || '📻' });
     }).join(''));
@@ -1488,13 +1488,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=148').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=149').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=148').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=149').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -1629,6 +1629,61 @@
     songMood('Fourth of July', ['Bruce Springsteen - Born in the U.S.A.', 'Creedence Clearwater Revival - Fortunate Son', 'Lee Greenwood - God Bless the U.S.A.', 'Neil Diamond - America', 'The Beach Boys - Surfin\' U.S.A.', 'Lynyrd Skynyrd - Sweet Home Alabama', 'John Mellencamp - Pink Houses', 'Katy Perry - Firework', 'Ray Charles - America the Beautiful', 'Toby Keith - Courtesy of the Red, White and Blue']),
     songMood('New Year\'s Eve', ['Prince - 1999', 'Kool & The Gang - Celebration', 'Lady Gaga - Just Dance', 'Daft Punk - One More Time', 'Jay-Z - Empire State of Mind', 'Journey - Don\'t Stop Believin\'', 'Queen - Don\'t Stop Me Now', 'Robyn - Dancing on My Own', 'ABBA - Dancing Queen', 'Calvin Harris - Feel So Close', 'Whitney Houston - I Wanna Dance with Somebody'])
   );
+  // the playlists inside each mood: a string is a whole Pandora category, a list is hand-picked station names (tests/moods.test.js checks them)
+  const MOOD_STATIONS = {
+    'Chill': 'Chill', 'Workout': 'Workout', 'Road Trip': 'Driving', 'Feel Good': 'Happy', 'Dinner Party': 'Dinner Party', 'Holiday': 'Holiday',
+    'Focus': ['Classical for Studying', 'Lofi Study', 'Jazz for Studying', 'Classical For Work', 'Instrumental', 'Instrumental Chill', 'Instrumental Hip Hop', 'Lofi Chill', 'Ambient', 'Post-Rock', 'Solo Piano', 'Peace and Quiet'],
+    'Party': ['Dance Party Now', 'Club Dance Party', 'Rap and Hip Hop Pregame', 'Field Party', 'Afrobeats Party', 'Oldies Party', 'Classic Rock Party', 'Summer Island Party', 'Club Night', 'Vegas Night Out', 'Pump: 80s Dance', 'Connected: 90s Dance'],
+    'Sleep': ['Sleep', 'Sleep: Classical', 'Sleep: Jazz', 'Sleep It Off', 'Lullaby', 'White Noise', 'Ocean', 'Nature', 'Meditation', 'Peace and Quiet'],
+    'Romance': ['Love Songs', 'R&B Love Songs', 'Pop Love Songs', 'Classic Rock Love Songs', 'Country Love Songs', '80s Love Songs', '90s Love Songs', '2000s Love Songs', 'Alt/Indie Love Songs', 'Slow Jams', 'Romance ', 'Wedding Songs'],
+    'Heartbreak': ['Heartbreak', 'Love Stinks', 'Sad Songs', 'Sad Indie', 'Sad Country Songs', 'Country Break-Up Songs', 'Break Ups to Make Ups', 'Classic Emo', 'Sad'],
+    'Jam Band': ['Jam Bands', 'Progressive Bluegrass', 'Southern Rock', 'Southern Rock Revival', 'Blues Rock'],
+    '90s Throwback': ['90s Pop', '90s Alternative', 'LOUDER: 90s Rock', 'Slanted: 90s Indie', 'Grunge', '90s Hip Hop', '90s R&B', 'Connected: 90s Dance', 'Neon Country: The 90s', '90s Love Songs'],
+    'Acoustic Coffeehouse': ['Coffee House', 'Coffee House: Unplugged', 'Coffeehouse Covers', 'Acoustic Pop', 'Acoustic Indie', 'Acoustic Country', 'Country Coffee House', 'Coffeehouse Christian', 'Bonfire Folk', 'Singer-Songwriters'],
+    'Summer': ['Beach Bar Chill', 'Laid Back Beach Music', 'Carolina Beach Music', 'Summer Island Party', 'Lake Life', 'Surf Rock', 'Reggae Rock', 'Poolside: Miami Chill', 'Coastline', 'Yacht Rock'],
+    'Morning': ['Laid Back Morning', 'Morning Hits', 'Morning Motown', 'Morning Country', 'Morning Classic Rock', 'Morning Reggae', 'Upbeat Indie Morning', 'Morning Hip Hop: Rise and Grind', 'Break of Dawn R&B', 'Morning Comedy'],
+    'Late Night': ['Beats Between The Sheets', 'CLIMAX: Slow Jams', 'Trip Hop', 'Downtempo', 'Alternative R&B', 'Cae La Noche', 'Night Ragas', 'Wine Down'],
+    'Halloween': ['Halloween Rocks', 'Disney Halloween Party', 'Goth', 'Dark Wave'],
+    'Valentine\'s': ['Love Songs', 'R&B Love Songs', 'Classic Rock Love Songs', 'Country Love Songs', 'Classical Romance', 'Heart Emoji: Love'],
+    'St. Patrick\'s Day': ['Irish Pub Rock', 'Irish Pop', 'Celtic'],
+    'Fourth of July': ['Patriotic Country', 'Country BBQ', 'Classic Rock BBQ', 'Southern Rock BBQ', 'Americana BBQ'],
+    'New Year\'s Eve': ['Dance Party Now', 'Club Dance Party', 'Oldies Party', '90s, 2000s, Today\'s Hits', 'Disco'],
+    'Brunch': ['Jazzy Brunch', 'Laid Back Morning', 'Bossa Nova', 'Coffeehouse Covers', 'Acoustic Pop', 'Morning Motown']
+  };
+  // every mood on the page: ours, then the Pandora ones we have no equivalent for
+  function moodNames() {
+    const used = Object.values(MOOD_STATIONS).filter(function (v) { return typeof v === 'string'; });
+    const out = MOODS.map(function (m) { return m.n; }).concat('Brunch');
+    ((panStn && panStn.cats) || []).forEach(function (c) { if (c.k === 'mood' && used.indexOf(c.n) < 0 && out.indexOf(c.n) < 0) out.push(c.n); });
+    return out;
+  }
+  function moodStationIds(name) {
+    if (!panStn) return [];
+    const v = MOOD_STATIONS[name] || name;
+    if (typeof v === 'string') { const c = panStn.cats.find(function (x) { return x.k === 'mood' && x.n === v; }); return c ? c.s.filter(function (id) { return panStn.st[id]; }) : []; }
+    return v.map(function (n) { return Object.keys(panStn.st).find(function (id) { return panStn.st[id].n === n; }); }).filter(Boolean);
+  }
+  // a taste of the whole mood: top songs from each of its playlists in turn, up to 40 different artists
+  function moodSongs(name) {
+    const sts = moodStationIds(name).map(function (id) { return panStn.st[id]; }), seen = {}, out = [];
+    for (let i = sts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = sts[i]; sts[i] = sts[j]; sts[j] = x; }
+    for (let i = 0; i < 10 && out.length < 40; i++) sts.forEach(function (st0) { const t = st0.t[i]; if (t && !seen[C.norm(t[0])] && out.length < 40) { seen[C.norm(t[0])] = 1; out.push({ artist: t[0], title: t[1] }); } });
+    return out;
+  }
+  // a radio built from a playlist: its songs play first, then it carries on with only its artists, so it stays on the mood
+  function seededRadio(title, songs, artists) {
+    const names = (artists || []).concat(songs.map(function (t) { return t.artist; }));
+    if (!names.length) return;
+    let s = C.newStation({ name: names[0] }); s.pool = true;
+    names.forEach(function (n) { C.addSeed(s, { name: n }); });
+    Object.values(s.artists).forEach(function (a) { a.expanded = true; });
+    s.name = title + ' Radio';
+    const ex = stations.find(function (x) { return x.pool && x.name === s.name; });
+    if (ex) s = ex; else s.temp = true;   // not saved by itself; "Edit station" then Save keeps it
+    const plan = songs.map(function (t) { return { key: C.trackKey(t.artist, t.title), artistKey: C.norm(t.artist), title: t.title, art: '' }; }).filter(function (p) { return s.artists[p.artistKey]; });
+    toast('Starting ' + s.name + '…', 5000);
+    return openStation(s, null, plan);
+  }
   const dcGet = function (k, ttl) { const v = LS.get('dc_' + k, null); return v && Date.now() - v.t < ttl ? v.d : null; };
   const dcSet = function (k, d) {
     LS.set('dc_' + k, { t: Date.now(), d: d });
@@ -1917,6 +1972,7 @@
     } catch (e) { toast('The artist directory is busy. Try again in a moment.'); }
   }
   async function startMood(m) {
+    if (!m.songs && !m.pool) { const songs = moodSongs(m.n); if (songs.length) return seededRadio(m.n, songs); if (m.a) return startSeeded(m.n, m.a); return; }
     if (!m.songs) return startSeeded(m.n, m.a, m.pool);
     toast('Building your ' + m.n + ' mix…', 5000);
     const l = upsertList({ name: m.n + ' Mix', source: 'Made for you', tracks: m.songs }, true);
@@ -2040,7 +2096,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=148')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=149')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2121,11 +2177,11 @@
     if (lists.indexOf(l) >= 0) { l.touched = Date.now(); LS.set('lists', lists); }
     browseKey = 'pl' + l.id; showBrowse(l.name, '', '▶ Play'); browseTracks = null;
     plPage = l; plAll = !!all;
-    browseStart = function () { const p = plPage || l; if (!p.tracks.length) { toast('Add some songs first.'); return; } openList(p, false); };
+    browseStart = function () { const p = plPage || l; if (!p.tracks.length) { toast('Add some songs first.'); return; } if (p.station) seededRadio(p.name.trim(), p.tracks, p.artists); else openList(p, false); };
     browseMakeFn = function () { const p = plPage || l; if (!p.tracks.length) { toast('Add some songs first.'); return; } openList(p, true); };
     $('#brMake').textContent = 'Shuffle'; $('#brGrid').className = 'slist';
     if (l.artists && l.artists.length) $('#brChips').innerHTML = '<h3 class="sglabel">Artists on this station</h3><div class="rowscroll">' + l.artists.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist', '', { artFor: a, thumb: thumbForArtist(a) }); }).join('') + '</div>'; lazyArt($('#brChips'));
-    if (l.builtin) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="keep">Keep a copy</button><button type="button" data-pt="radio">Start a radio</button></div>';
+    if (l.builtin) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="keep">Keep a copy</button>' + (l.station ? '' : '<button type="button" data-pt="radio">Start a radio</button>') + '</div>';
     if (l.mine) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="add" class="primary">+ Add songs</button><button type="button" data-pt="rename">Rename</button><button type="button" data-pt="del">Delete</button></div><div id="plSearch" class="plsearch" hidden><input id="plQ" type="text" placeholder="Search for a song or artist to add" autocomplete="off" spellcheck="false"><div id="plRes" class="slist"></div></div>';
     if (l.pod || l.show) $('#plTools').innerHTML = '<div class="btnrow"><button type="button" data-pt="rename">Rename</button><button type="button" data-pt="del">Delete</button></div>';
     renderPlaylistRows(l);
@@ -2147,11 +2203,15 @@
     return '<div class="albinfo"><h3>About this album</h3><div id="albBio" class="wpbox">' + (i.bio ? wpHtml(i.bio) : '') + '</div>' + row('Artist', i.artist) + row('Released', i.released + (i.age ? ' (' + i.age + ')' : '')) + row('Genre', i.genre) + row('Songs', i.n ? String(i.n) : '') + row('Length', i.length) + row('Discs', i.discs > 1 ? String(i.discs) : '') + row('Longest', i.longest) + row('Shortest', i.shortest) + row('Label', i.label) + (i.explicit ? row('Rating', 'Explicit') : '') +
       '<button type="button" class="plain" data-act="artist" data-name="' + esc(i.artist) + '" style="margin-top:8px">More from ' + esc(i.artist) + '</button></div>';
   }
-  function openMood(i) {
-    pushView('browse', 'm' + i, function () { openMood(i); });
-    const m = MOODS[i]; browseKey = 'm' + i; showBrowse(m.n, 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + m.n + ' Radio'); browseTracks = m.songs ? m.songs.slice() : null;
-    $('#brGrid').innerHTML = m.a.map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist'); }).join('');
-    browseStart = function () { startMood(m); };
+  function stationTile(id, icon) { const s = panStn.st[id]; return tileBtn('data-act="pstation" data-id="' + esc(id) + '"', s.n.trim(), (s.a || []).slice(0, 3).join(', '), '', { icon: icon }); }
+  function openMood(name) {
+    pushView('browse', 'm' + name, function () { openMood(name); });
+    const m = MOODS[moodIdx(name)], ids = moodStationIds(name);
+    browseKey = 'm' + name; showBrowse(name, ids.length ? 'Pick a playlist, or start the whole mood.' : 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + name + ' Radio');
+    browseTracks = m && m.songs ? m.songs.slice() : ids.length ? moodSongs(name) : null;
+    $('#brGrid').innerHTML = ids.length ? ids.map(function (id) { return stationTile(id, MOOD_ICON[name] || PAN_ICON[name] || '📻'); }).join('')
+      : (m ? m.a : []).map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist'); }).join('');
+    browseStart = function () { startMood(m || { n: name }); };
   }
   // ------------------------------------------------------------------ podcasts (Home, under Trending now)
   // podcasts.json: {genres:[{id,n,i}] most popular first, shows:[{id: YouTube channel id, n, g:[genre ids], img, d}] most popular first}
@@ -2327,7 +2387,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=148').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=149').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2349,9 +2409,9 @@
     else if (act === 'ycper') { if (ytcSt && ytcSt.per !== b.dataset.p) { ytcSt.per = b.dataset.p; ytcSt.date = ytcDates(ytcSt.id, ytcSt.per)[0] || ''; ytcSt.sort = 'pop'; renderYtChart(); } }
     else if (act === 'ycplay') ycPlay(Number(b.dataset.i));
     else if (act === 'pgenre') { const l = builtin.find(function (x) { return x.id === b.dataset.id; }); if (l) { const pc = panCat(l); if (pc) openPandoraCat(l, pc); else openPlaylistPage(l); } }
-    else if (act === 'pstation') { const s = panStn && panStn.st[b.dataset.id]; if (s) openPlaylistPage({ id: 'pst_' + b.dataset.id, name: s.n, source: 'Pandora station', tracks: PIO.clean(s.t.map(function (x) { return { artist: x[0], title: x[1] }; })), builtin: true, artists: s.a || [] }); }
+    else if (act === 'pstation') { const s = panStn && panStn.st[b.dataset.id]; if (s) openPlaylistPage({ id: 'pst_' + b.dataset.id, name: s.n, source: 'Pandora station', tracks: PIO.clean(s.t.map(function (x) { return { artist: x[0], title: x[1] }; })), builtin: true, station: true, artists: s.a || [] }); }
     else if (act === 'genre') openGenre(b.dataset.gid, b.dataset.name);
-    else if (act === 'mood') openMood(Number(b.dataset.i));
+    else if (act === 'mood') openMood(b.dataset.name);
     else if (act === 'radio') startArtist(b.dataset.name, '');
     else if (act === 'mix') playMix(b.dataset.k);
     else if (act === 'resume') doResume();
@@ -2360,7 +2420,7 @@
     else if (act === 'newstation') openBuilder(null);
     else if (act === 'mystation') { const st0 = stations.find(function (x) { return x.id === b.dataset.id; }); if (st0) openStation(st0); }
     else if (act === 'cat') openCat(b.dataset.c);
-    else if (act === 'plsong') { if (plPage) openList(plPage, false, Number(b.dataset.i)); }
+    else if (act === 'plsong') { if (plPage && plPage.station) seededRadio(plPage.name.trim(), plPage.tracks.slice(Number(b.dataset.i)), plPage.artists); else if (plPage) openList(plPage, false, Number(b.dataset.i)); }
     else if (act === 'plrm') { if (plPage && plPage.mine) { plPage.tracks.splice(Number(b.dataset.i), 1); plPage.touched = Date.now(); saveLists(); renderPlaylistRows(plPage); } }
     else if (act === 'plmore') { if (plPage) openPlaylistPage(plPage, true); }
     else if (act === 'album') playAlbum({ cid: b.dataset.cid, name: b.dataset.name, artist: b.dataset.artist, fallback: true });
@@ -2382,7 +2442,7 @@
     fillCat(c);
   }
   function fillCat(c) {
-    $('#brChips').innerHTML = srcSwitch();
+    $('#brChips').innerHTML = c === 'genres' ? srcSwitch() : '';
     $('#brGrid').innerHTML = sourceTiles(c) || '<p class="hint">Nothing here yet.</p>';
   }
 
@@ -2643,7 +2703,7 @@
     try {
       const g = matchGenre(q), mi = matchMood(q);
       if (g) { title = g[0]; tracks = (await loadChart(g[1], 60)).map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; }); }
-      else if (mi >= 0) { title = MOODS[mi].n; tracks = MOODS[mi].songs ? MOODS[mi].songs.slice() : await songsFromArtists(MOODS[mi].a, 12); }
+      else if (mi >= 0) { title = MOODS[mi].n; tracks = MOODS[mi].songs ? MOODS[mi].songs.slice() : moodSongs(title); if (!tracks.length) tracks = await songsFromArtists(MOODS[mi].a, 12); }
       else {
         const tag = q.toLowerCase(), j = await mbGet('/artist?query=' + enc('tag:"' + tag + '"') + '&limit=25');
         const names = (j.artists || []).filter(function (a) { return a.name !== 'Various Artists'; }).map(function (a) { return { n: a.name, c: ((a.tags || []).find(function (t) { return t.name === tag; }) || {}).count || 0, s: a.score || 0 }; })
@@ -2670,7 +2730,7 @@
     else if (r.kind === 'artistradio') startArtist(r.artist, '');
     else if (r.kind === 'album') playAlbum(r);
     else if (r.kind === 'genre') openGenre(r.gid, r.name);
-    else if (r.kind === 'mood') openMood(r.i);
+    else if (r.kind === 'mood') openMood(MOODS[r.i].n);
     else if (r.kind === 'mystation') { const s = stations.find(function (x) { return x.id === r.id; }); if (s) openStation(s); }
     else if (r.kind === 'mylist') { const l = lists.find(function (x) { return x.id === r.id; }); if (l) openPlaylistPage(l); }
   });
