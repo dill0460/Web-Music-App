@@ -80,4 +80,10 @@ let x = -1; for (let i = 0; i < 4; i++) x = C.nudge(x, 'finish'); assert.strictE
 s = mk('Beck'); sim(s, 'beck', 'Eels', 'Ween'); const seedShare = cfg => { let n = 0; for (let i = 0; i < 400; i++) { s.recent = []; if (C.pickNextArtist(s, rnd, cfg).seed) n++; } return n; };
 const calm = seedShare(C.lean('balanced', 0)), wary = seedShare(C.lean('balanced', -1)); assert.ok(wary > calm + 40, 'after skips: ' + wary + ' vs ' + calm);
 assert.ok(C.pickTrack(s, trk('Beck', 'Loser'), first, C.lean('balanced', 1)).title === 'Loser');
+// two "Because you listen to" rows never share an artist
+const shown = {}, names = (...n) => n.map(x => ({ name: x })), got = r => r.map(x => x.name);
+assert.strictEqual(C.freshRow(shown, 'King Gizzard', names('Pond', 'A', 'B', 'C', 'D')).length, 5);
+assert.deepStrictEqual(C.freshRow(shown, 'Justice, Tame Impala & King Gizzard', names('E', 'F', 'G', 'H', 'I')), []);
+assert.deepStrictEqual(C.freshRow(shown, 'Phish', names('pond', 'A', 'E', 'F', 'G', 'H')), []);
+assert.deepStrictEqual(got(C.freshRow(shown, 'Phish', names('Pond', 'E', 'F', 'G', 'H', 'I'))), ['E', 'F', 'G', 'H', 'I']);
 console.log('station tests ok');

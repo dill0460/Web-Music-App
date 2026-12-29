@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 179, silentEl = null;
+  var APP_VER = 180, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -980,7 +980,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=179').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=180').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -2002,13 +2002,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=179').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=180').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=179').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=180').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2234,7 +2234,7 @@
     Object.values(counts).sort(function (a, b) { return b.n - a.n; }).slice(0, 4).forEach(function (c) { if (!seen[C.norm(c.name)]) pool.push({ name: c.name, w: 0.8 }); });
     favs.forEach(function (f) { if (!seen[C.norm(f.name)]) { seen[C.norm(f.name)] = 1; pool.push({ name: f.name, w: 1.5 }); } });   // favorites count most
     const rnd = seededRand(hashStr('seeds' + dayN() + Math.floor(new Date().getHours() / 6)));
-    return pickWeighted(pool, 2, rnd).map(function (a) { return { name: a.name, mbid: '' }; });
+    return pickWeighted(pool, 8, rnd).map(function (a) { return { name: a.name, mbid: '' }; });
   }
   async function similarFor(a) {
     const k = 'sim_' + C.norm(a.name), hit = dcGet(k, 3 * 864e5); if (hit) return hit;
@@ -2362,12 +2362,14 @@
     renderGenreRows();
     const groups = []; lastGroups = groups;
     try {
-      const seeds = topArtists();
-      for (const a of seeds) {
-        const sims = await similarFor(a); if (gen !== discoverGen) return;
+      const shown = {};
+      for (const a of topArtists()) {
+        const all = await similarFor(a); if (gen !== discoverGen) return;
+        const sims = C.freshRow(shown, a.name, all); if (!sims.length) continue;
         groups.push({ from: a.name, names: sims.map(function (x) { return x.name; }) });
         $('#dcMade').insertAdjacentHTML('beforeend', rowHtml('Because you listen to ' + a.name, sims.map(function (x) { return tileBtn('data-act="artist" data-name="' + esc(x.name) + '" data-mbid="' + esc(x.mbid) + '"', x.name, 'Artist', '', { artFor: x.name, thumb: thumbForArtist(x.name) }); }).join(''))); lazyArt($('#dcMade'));
         renderPicks(groups);
+        if (groups.length === 2) break;
       }
     } catch (e) { console.warn('suggestions', e); }
     buildMixes(groups, false);
@@ -2611,7 +2613,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=179')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=180')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2902,7 +2904,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=179').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=180').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;

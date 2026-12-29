@@ -291,8 +291,19 @@
     return weighted(c, function (a) { return a.weight * (1 + a.ups * 2); }, rng);
   }
 
+  // "Because you listen to" rows: drop artists an earlier row already showed; too few left means no row
+  function freshRow(shown, seed, sims) {
+    const k = norm(seed);
+    if (Object.keys(shown).some(function (s) { return (' ' + k + ' ').indexOf(' ' + s + ' ') >= 0; })) return [];   // same artist, or a team-up that includes one
+    const taken = Object.assign({}, shown); taken[k] = 1;
+    const out = sims.filter(function (x) { const n = norm(x.name); if (taken[n]) return false; taken[n] = 1; return true; });
+    if (out.length < 5) return [];
+    Object.assign(shown, taken);
+    return out;
+  }
+
   const api = {
-    norm: norm, cleanTitle: cleanTitle, trackKey: trackKey, cleanTrackList: cleanTrackList,
+    freshRow: freshRow, norm: norm, cleanTitle: cleanTitle, trackKey: trackKey, cleanTrackList: cleanTrackList,
     scoreCandidate: scoreCandidate, rankCandidates: rankCandidates,
     VARIETY: VARIETY, newStation: newStation, addSeed: addSeed, setSeeds: setSeeds, seedNames: seedNames, addSimilar: addSimilar,
     pickNextArtist: pickNextArtist, pickTrack: pickTrack, markPlayed: markPlayed, taste: taste, learnSeed: learnSeed, lean: lean, nudge: nudge,
