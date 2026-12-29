@@ -364,6 +364,7 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .coseg button{flex:0 1 auto;width:auto;min-width:0;padding:8px 13px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:.86rem;white-space:nowrap}
 .coseg button[aria-pressed=true]{background:var(--grad);color:#1f0b07}
 .coseg button:disabled{opacity:.3}
+.cotop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.cotop .coseg{margin:0}.cotop>button{width:auto;flex:none;padding:10px 16px;font-size:.88rem;border:1px solid var(--line)}
 .cochips,.coyears{gap:8px;margin:6px 0 4px;padding-bottom:4px}
 .cochips button,.coyears button,.coparts button{flex:0 0 auto;width:auto;border-radius:999px;padding:8px 15px;font-size:.88rem;white-space:nowrap}
 .cochips button.on{background:var(--text);color:var(--bg)}
