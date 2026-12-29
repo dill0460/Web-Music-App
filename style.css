@@ -401,7 +401,7 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .ctwho i{display:block;overflow:hidden;white-space:nowrap;font-style:normal;font-size:.6rem;font-weight:700;line-height:1.5;padding:0 2px;border-radius:4px;background:rgba(0,0,0,.28)}
 .ctwho i:nth-child(n+4){display:none}
 .cttile em{font-style:normal;font-size:.58rem;opacity:.8;padding-left:2px}.cttile em.n6{display:none}
-@media (min-width:700px){.ctgrid.d{gap:6px}.ctgrid.d .cttile{min-height:96px;padding:5px}.ctwho{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.ctwho i{font-size:.74rem;text-overflow:ellipsis;padding:1px 5px}.ctwho i:nth-child(n+4){display:block}.ctgrid.d .cttile b{font-size:.7rem}.cttile em{font-size:.68rem}.cttile em.n3{display:none}.cttile em.n6{display:block}}
+@media (min-width:700px){.ctgrid.d{gap:6px}.ctgrid.d .cttile{min-height:96px;padding:5px}.ctwho{gap:3px}.ctwho.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ctwho i{font-size:.74rem;text-overflow:ellipsis;padding:1px 5px}.ctwho i:nth-child(n+4){display:block}.ctgrid.d .cttile b{font-size:.7rem}.cttile em{font-size:.68rem}.cttile em.n3{display:none}.cttile em.n6{display:block}}
 .cttile b{font-size:1.02rem}.cttile small{font-size:.72rem;opacity:.85;font-variant-numeric:tabular-nums}
 .ctbars{display:flex;align-items:flex-end;gap:1px;width:100%;height:22px;margin-top:4px}
 .ctbars i{flex:1;background:currentColor;opacity:.75;border-radius:1px}
@@ -411,7 +411,17 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .ctnav button.on{background:var(--grad);color:#1f0b07}
 .ctnav small{margin-left:auto;color:var(--muted)}
 .cofilter button.on{background:var(--text);color:var(--bg)}
-#ctBand{max-width:420px}
+.ctpick{position:relative;flex:1;min-width:0;max-width:420px}.ctpick input{width:100%;box-sizing:border-box}
+.ctlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:9;max-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--shadow)}
+.ctlist[hidden]{display:none}
+.ctlist label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 8px;border-radius:8px;cursor:pointer}
+.ctlist input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.ctlist span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctlist small{color:var(--muted)}
+.ctlist button{width:100%;margin-bottom:4px}
+.cttags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.cttags:empty{display:none}
+.cttags button{display:flex;align-items:center;gap:8px;width:auto;max-width:100%;padding:7px 12px;border-radius:10px;font-size:.86rem;background:var(--text);color:var(--bg)}
+.cttags span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cttags i{font-style:normal;opacity:.7}
 .ctin{animation:ctin .25s ease-out}.ctout{animation:ctout .25s ease-out}.ctnext{animation:ctnext .22s ease-out}.ctprev{animation:ctprev .22s ease-out}
 @keyframes ctin{from{opacity:0;transform:scale(.82)}}
 @keyframes ctout{from{opacity:0;transform:scale(1.18)}}
