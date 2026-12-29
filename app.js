@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 158, silentEl = null;
+  var APP_VER = 159, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -710,7 +710,19 @@
   function seekBy(d) { try { const c = player.getCurrentTime(), t = player.getDuration(); player.seekTo(Math.max(0, Math.min((t || 1e9) - 1, c + d)), true); } catch (e) { /* ignore */ } }
   $('#btnBack15').addEventListener('click', function () { seekBy(-15); });
   $('#btnFwd30').addEventListener('click', function () { seekBy(30); });
-  $('#seekBar').addEventListener('click', function (e) { const r = e.currentTarget.getBoundingClientRect(); try { const d = player.getDuration(); if (d > 0 && r.width) player.seekTo(d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), true); } catch (er) { /* ignore */ } });
+  // drag or tap the bar. The bar and time follow the finger; the video jumps when you let go (also while paused).
+  let seekAt = null;
+  const seekFrac = function (e) { const r = $('#seekBar').getBoundingClientRect(); return r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0; };
+  function seekPaint(f) {
+    let d = 0; try { d = player.getDuration(); } catch (e) { /* ignore */ }
+    if (!(d > 0)) return 0;
+    $('#barFill').style.width = f * 100 + '%'; $('#miniBar').style.setProperty('--p', f * 100 + '%'); $('#tCur').textContent = chTime(Math.floor(d * f));
+    return d;
+  }
+  $('#seekBar').addEventListener('pointerdown', function (e) { if (!player || !playerReady || !e.isPrimary) return; seekAt = seekFrac(e); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } seekPaint(seekAt); });
+  $('#seekBar').addEventListener('pointermove', function (e) { if (seekAt !== null) seekPaint(seekAt = seekFrac(e)); });
+  $('#seekBar').addEventListener('pointercancel', function () { seekAt = null; });
+  $('#seekBar').addEventListener('pointerup', function (e) { if (seekAt === null) return; const f = seekFrac(e), d = seekPaint(f); seekAt = null; if (d) try { player.seekTo(d * f, true); } catch (er) { /* ignore */ } });
   function podToolsUi(t, pod) {
     $('#podOnly').hidden = !pod; $('#spdCol').hidden = !pod || concertNow(); chNow = []; chState = 'Looking for chapters…'; chView();
     if (!pod || !t || !t.videoId) return;
@@ -879,7 +891,7 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && playerState === YT_STATE.PLAYING) requestWake(); });
 
   setInterval(function () {
-    if (!player || !playerReady || playerState !== YT_STATE.PLAYING) return;
+    if (!player || !playerReady || playerState !== YT_STATE.PLAYING || seekAt !== null) return;
     try { const d = player.getDuration(), c = player.getCurrentTime(); if (d > 0) { const w = Math.min(100, (c / d) * 100) + '%'; $('#barFill').style.width = w; $('#miniBar').style.setProperty('--p', w); $('#tCur').textContent = chTime(Math.floor(c)); $('#tDur').textContent = chTime(Math.floor(d)); } } catch (e) { /* ignore */ }
   }, 500);
 
@@ -954,7 +966,7 @@
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=158').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=159').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1695,13 +1707,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=158').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=159').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=158').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=159').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2304,7 +2316,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=158')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=159')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2595,7 +2607,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=158').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=159').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;

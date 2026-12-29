@@ -461,7 +461,7 @@ body.skin-radio[data-tab=collection] .stations .mini{border-radius:999px;padding
 @keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 
 .playcard{padding:20px 20px 18px;border-radius:26px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4)}
-.bar{position:relative;height:6px;border-radius:6px;background:color-mix(in srgb,var(--text) 18%,transparent);cursor:pointer}
+.bar{position:relative;height:6px;border-radius:6px;background:color-mix(in srgb,var(--text) 18%,transparent);cursor:pointer;touch-action:none}
 .bar::before{content:"";position:absolute;inset:-12px 0}   /* easier to tap than a 6px line */
 #barFill{position:relative;height:100%;width:0;min-width:6px;border-radius:6px;background:var(--grad);transition:width .4s linear;pointer-events:none}
 #barFill::after{content:"";position:absolute;right:-7px;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0006}
