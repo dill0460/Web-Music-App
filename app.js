@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 164, silentEl = null;
+  var APP_VER = 165, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -964,14 +964,15 @@
     document.querySelectorAll('.hometabs button').forEach(function (x) { const on = x.dataset.t === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     if (t === 'concerts') { renderConcerts(); findMyConcerts(); loadNugs(); }
   }
-  let concertsP = null, coAll = null, coAudio = !!LS.get('coAudio', false);
+  let concertsP = null, coAll = null, coAudio = !!LS.get('coAudio', false), coFan = !!LS.get('coFan', false);
+  const ofKind = function (s) { return !!s[6] === coAudio && !(coFan && s[5]); };   // fan cam = video that isn't pro shot
   // video shows or audio-only recordings (show[6]): everything on the tab reads "concerts", so picking here covers it all
   function pickKind() {
-    concerts = coAll.map(function (b) { return [b[0], b[1].filter(function (s) { return !!s[6] === coAudio; }), b[2]]; }).filter(function (b) { return b[1].length; });
+    concerts = coAll.map(function (b) { return [b[0], b[1].filter(ofKind), b[2]]; }).filter(function (b) { return b[1].length; });
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=164').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=165').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1036,8 +1037,10 @@
       (years.length > 1 ? '<div class="rowscroll coyears">' + ['all'].concat(years).map(function (y) { return '<button type="button" data-year="' + y + '"' + (y === coYear ? ' class="on"' : '') + '>' + (y === 'all' ? 'All years' : y === '0000' ? 'Undated' : y) + '</button>'; }).join('') + '</div>' : '') +
       (band[1].length > 8 ? '<div class="cofilter"><input id="coFind" type="text" placeholder="Find a venue or city" aria-label="Find a venue or city" autocomplete="off" value="' + esc(coFind) + '"><button type="button" data-co="sort">' + (coSort === 'new' ? 'Newest first' : 'Oldest first') + '</button></div>' : '') +
       '<div id="coShows" class="slist"></div>';
-    const whole = coAll.find(function (x) { return x[0] === band[0]; }), kinds = whole && whole[1].some(function (s) { return s[6]; }) && whole[1].some(function (s) { return !s[6]; });
-    const own = (band[1].some(function (s) { return s[5]; }) ? proChip() : '') + (kinds ? audioChip() : '');
+    // only offer the kinds this artist has (and whichever is on, so it can be turned off)
+    const whole = (coAll.find(function (x) { return x[0] === band[0]; }) || band)[1];
+    const has = [whole.some(function (s) { return !s[6] && s[5]; }), whole.some(function (s) { return !s[6] && !s[5]; }), whole.some(function (s) { return s[6]; })];
+    const own = [proChip, fanChip, audioChip].filter(function (c, i) { return [coPro, coFan, coAudio][i] || (has[i] && has.filter(Boolean).length > 1); }).map(function (c) { return c(); }).join('');
     if (own) $('#coShows').insertAdjacentHTML('beforebegin', '<div class="rowscroll cochips">' + own + '</div>');
     renderCoShows(band);
   }
@@ -1048,7 +1051,8 @@
     $('#coShows').innerHTML = list.slice(0, 250).map(function (s) { return showRow(showRec(band[0], s), false); }).join('') +
       (list.length > 250 ? '<p class="hint">Showing 250 of ' + list.length + '. Pick a year or search to narrow it.</p>' : '') || '<p class="hint">No shows match.</p>';
   }
-  const proChip = function () { return '<button type="button" data-co="pro"' + (coPro ? ' class="on"' : '') + ' aria-pressed="' + coPro + '">★ Pro shot only</button>'; };
+  const proChip = function () { return '<button type="button" data-co="pro"' + (coPro ? ' class="on"' : '') + ' aria-pressed="' + coPro + '">★ Pro shot</button>'; };
+  const fanChip = function () { return '<button type="button" data-co="fan"' + (coFan ? ' class="on"' : '') + ' aria-pressed="' + coFan + '">📹 Fan cam</button>'; };
   const audioChip = function () { return '<button type="button" data-co="audio"' + (coAudio ? ' class="on"' : '') + ' aria-pressed="' + coAudio + '">🎧 Audio only</button>'; };
   const hasPro = function (b) { return b[1].some(function (s) { return s[5]; }); };
   const isPro = function (rec) { if (rec.pro !== undefined) return !!rec.pro; const b = concerts && findBand(rec.b), s = b && b[1].find(function (x) { return x[3][0] === rec.ids[0]; }); return !!(s && s[5]); };
@@ -1063,7 +1067,7 @@
     const pool = concerts.filter(function (b) { return (!coGenre || b[2] === coGenre) && (!coPro || hasPro(b)); });
     const only = function (recs) { return coPro ? recs.filter(isPro) : recs; };
     const have = CO_GENRES.filter(function (g) { return concerts.some(function (b) { return b[2] === g; }); });
-    const chips = '<div class="rowscroll cochips">' + proChip() + audioChip() + '<button type="button" data-genre=""' + (coGenre ? '' : ' class="on"') + '>All</button>' + have.map(function (g) { return '<button type="button" data-genre="' + esc(g) + '"' + (g === coGenre ? ' class="on"' : '') + '>' + esc(g) + '</button>'; }).join('') + '</div>';
+    const chips = '<div class="rowscroll cochips">' + proChip() + fanChip() + audioChip() + '<button type="button" data-genre=""' + (coGenre ? '' : ' class="on"') + '>All</button>' + have.map(function (g) { return '<button type="button" data-genre="' + esc(g) + '"' + (g === coGenre ? ' class="on"' : '') + '>' + esc(g) + '</button>'; }).join('') + '</div>';
     if (coTime) { renderTimeline(chips); return; }
     if (coAz) { $('#coBody').innerHTML = chips + azList(pool); return; }
     const mine = [], seen = {};
@@ -1389,7 +1393,7 @@
   function mergeFound() {
     const found = coFound();
     Object.keys(found).forEach(function (k) {
-      const f = found[k], own = f.s.filter(function (s) { return !!s[6] === coAudio; }); if (!own.length) return;
+      const f = found[k], own = f.s.filter(ofKind); if (!own.length) return;
       let b = findBand(f.n);
       if (!b) { b = [f.n, [], '']; concerts.push(b); bandIdx = null; }
       const have = {}; b[1].forEach(function (s) { s[3].forEach(function (id) { have[id] = 1; }); });
@@ -1557,8 +1561,11 @@
     else if (d.genre !== undefined) { if (d.genre === coGenre) return; openConcerts('', { genre: d.genre, az: coAz, time: coTime }); window.scrollTo(0, 0); }
     else if (d.co === 'az') { openConcerts('', { az: true }); window.scrollTo(0, 0); }
     else if (d.co === 'play') playBand(coBand);
-    else if (d.co === 'pro') { coPro = !coPro; LS.set('coPro', coPro); if (coPro && coAudio) { coAudio = false; LS.set('coAudio', false); pickKind(); } renderConcerts(); }
-    else if (d.co === 'audio') { coAudio = !coAudio; LS.set('coAudio', coAudio); if (coAudio) { coPro = false; LS.set('coPro', false); } pickKind(); coYear = ''; ctCap = 100; renderConcerts(); }
+    else if (d.co === 'pro' || d.co === 'fan' || d.co === 'audio') {   // one at a time; tap it again for all videos
+      const on = !{ pro: coPro, fan: coFan, audio: coAudio }[d.co];
+      coPro = on && d.co === 'pro'; coFan = on && d.co === 'fan'; coAudio = on && d.co === 'audio';
+      LS.set('coPro', coPro); LS.set('coFan', coFan); LS.set('coAudio', coAudio); pickKind(); coYear = ''; ctCap = 100; renderConcerts();
+    }
     else if (d.co === 'follow') { toggleFav(coBand); renderConcerts(); }
     else if (d.co === 'sort') { coSort = coSort === 'new' ? 'old' : 'new'; renderConcerts(); }
     else if (d.year) { coYear = d.year; coFind = ''; renderConcerts(); }
@@ -1905,13 +1912,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=164').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=165').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=164').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=165').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2514,7 +2521,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=164')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=165')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2805,7 +2812,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=164').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=165').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
