@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 180, silentEl = null;
+  var APP_VER = 181, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -980,7 +980,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=180').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=181').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -2002,13 +2002,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=180').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=181').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=180').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=181').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2613,7 +2613,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=180')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=181')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2686,7 +2686,7 @@
     pushView('browse', 'pc' + l.id, function () { openPandoraCat(l, c); });
     browseKey = 'pc' + l.id; showBrowse(panName(l), c.s.length + ' Pandora stations. Tap one to see its songs, or play everything here.', '▶ Play all'); browseTracks = null;
     browseStart = function () { openList(l, false); }; browseMakeFn = function () { openList(l, true); }; $('#brMake').textContent = 'Shuffle';
-    $('#brGrid').innerHTML = c.s.map(function (id) { const s = panStn.st[id]; return s ? tileBtn('data-act="pstation" data-id="' + esc(id) + '"', s.n, s.t.length + ' songs', '', { icon: PAN_ICON[panName(l)] || '📻' }) : ''; }).join('');
+    showStations(c.s);
   }
   // A playlist opens as a page listing every song; tap one to start the playlist from there
   function openPlaylistPage(l, all) {
@@ -2720,14 +2720,19 @@
     return '<div class="albinfo"><h3>About this album</h3><div id="albBio" class="wpbox">' + (i.bio ? wpHtml(i.bio) : '') + '</div>' + row('Artist', i.artist) + row('Released', i.released + (i.age ? ' (' + i.age + ')' : '')) + row('Genre', i.genre) + row('Songs', i.n ? String(i.n) : '') + row('Length', i.length) + row('Discs', i.discs > 1 ? String(i.discs) : '') + row('Longest', i.longest) + row('Shortest', i.shortest) + row('Label', i.label) + (i.explicit ? row('Rating', 'Explicit') : '') +
       '<button type="button" class="plain" data-act="artist" data-name="' + esc(i.artist) + '" style="margin-top:8px">More from ' + esc(i.artist) + '</button></div>';
   }
-  function stationTile(id, icon) { const s = panStn.st[id]; return tileBtn('data-act="pstation" data-id="' + esc(id) + '"', s.n.trim(), (s.a || []).slice(0, 3).join(', '), '', { icon: icon }); }
+  // a list row, not a tile: the lead artist's picture and the artist names tell stations apart
+  function stationRow(id) {
+    const s = panStn.st[id], a = (s.a || [])[0], img = a ? artCache[a] || thumbForArtist(a) : '';
+    return '<button class="srow" data-act="pstation" data-id="' + esc(id) + '"' + (a ? ' data-art-for="' + esc(a) + '"' : '') + '>' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : dface(s.n.trim())) + '<span><b>' + esc(s.n.trim()) + '</b><small>' + esc((s.a || []).slice(0, 3).join(', ') || s.t.length + ' songs') + '</small></span></button>';
+  }
+  function showStations(ids) { $('#brGrid').className = 'slist stlist'; $('#brGrid').innerHTML = ids.filter(function (id) { return panStn.st[id]; }).map(stationRow).join(''); lazyArt($('#brGrid')); }
   function openMood(name) {
     pushView('browse', 'm' + name, function () { openMood(name); });
     const m = MOODS[moodIdx(name)], ids = moodStationIds(name);
     browseKey = 'm' + name; showBrowse(name, ids.length ? 'Pick a playlist, or start the whole mood.' : 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + name + ' Radio');
     browseTracks = m && m.songs ? m.songs.slice() : ids.length ? moodSongs(name) : null;
-    $('#brGrid').innerHTML = ids.length ? ids.map(function (id) { return stationTile(id, MOOD_ICON[name] || PAN_ICON[name] || '📻'); }).join('')
-      : (m ? m.a : []).map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist'); }).join('');
+    if (ids.length) showStations(ids);
+    else { $('#brGrid').innerHTML = (m ? m.a : []).map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist', '', { artFor: a, thumb: thumbForArtist(a) }); }).join(''); lazyArt($('#brGrid')); }
     browseStart = function () { startMood(m || { n: name }); };
   }
   // ------------------------------------------------------------------ podcasts (Home, under Trending now)
@@ -2904,7 +2909,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=180').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=181').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
