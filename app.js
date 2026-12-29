@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 178, silentEl = null;
+  var APP_VER = 179, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -980,7 +980,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=178').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=179').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -2002,13 +2002,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=178').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=179').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=178').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=179').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2331,12 +2331,12 @@
     const taste = function (m) { return m.a.reduce(function (t, n) { return t + (likes[C.norm(n)] ? 1 : 0); }, 0); };
     const used = {};
     contextMoods().map(function (c) { const i = moodIdx(c[0]); return { i: i, why: c[1], score: c[2] + (i >= 0 ? taste(MOODS[i]) * 2 : 0) }; }).filter(function (c) { return c.i >= 0; })
-      .sort(function (a, b) { return b.score - a.score; }).forEach(function (c) { if (tiles.length >= 5 || used[c.i]) return; used[c.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + c.i + '"', label: MOODS[c.i].n + (MOODS[c.i].songs ? ' Mix' : ' Radio'), o: { artFor: MOODS[c.i].a[0], thumb: artCache[MOODS[c.i].a[0]], icon: MOOD_ICON[MOODS[c.i].n], why: c.why } }); });
+      .sort(function (a, b) { return b.score - a.score; }).forEach(function (c) { if (tiles.length >= 7 || used[c.i]) return; used[c.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + c.i + '"', label: MOODS[c.i].n + (MOODS[c.i].songs ? ' Mix' : ' Radio'), o: { artFor: MOODS[c.i].a[0], thumb: artCache[MOODS[c.i].a[0]], icon: MOOD_ICON[MOODS[c.i].n], why: c.why } }); });
     // 3) fill the rest with moods your taste points to (the best match first), then a daily rotation to keep it fresh
-    MOODS.map(function (m, i) { return { i: i, t: taste(m) }; }).filter(function (x) { return x.t > 0 && !used[x.i] && !MOODS[x.i].songs; }).sort(function (a, b) { return b.t - a.t; }).forEach(function (x) { if (tiles.length < 6) { used[x.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x.i + '"', label: MOODS[x.i].n + ' Radio', o: { artFor: MOODS[x.i].a[0], thumb: artCache[MOODS[x.i].a[0]], icon: MOOD_ICON[MOODS[x.i].n], why: 'Matches your taste' } }); } });
-    for (let i = 0; tiles.length < 6 && i < 40; i++) { const x = (seed * 3 + i) % MOODS.length; if (used[x] || MOODS[x].songs) continue; used[x] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x + '"', label: MOODS[x].n + ' Radio', o: { artFor: MOODS[x].a[0], thumb: artCache[MOODS[x].a[0]], icon: MOOD_ICON[MOODS[x].n], why: 'Something different' } }); }
+    MOODS.map(function (m, i) { return { i: i, t: taste(m) }; }).filter(function (x) { return x.t > 0 && !used[x.i] && !MOODS[x.i].songs; }).sort(function (a, b) { return b.t - a.t; }).forEach(function (x) { if (tiles.length < 9) { used[x.i] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x.i + '"', label: MOODS[x.i].n + ' Radio', o: { artFor: MOODS[x.i].a[0], thumb: artCache[MOODS[x.i].a[0]], icon: MOOD_ICON[MOODS[x.i].n], why: 'Matches your taste' } }); } });
+    for (let i = 0; tiles.length < 9 && i < 60; i++) { const x = (seed * 3 + i) % MOODS.length; if (used[x] || MOODS[x].songs) continue; used[x] = 1; tiles.push({ attrs: 'data-act="moodgo" data-i="' + x + '"', label: MOODS[x].n + ' Radio', o: { artFor: MOODS[x].a[0], thumb: artCache[MOODS[x].a[0]], icon: MOOD_ICON[MOODS[x].n], why: 'Something different' } }); }
     const day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    $('#dcPicks').innerHTML = '<h2 class="picktitle">' + day + ' picks</h2><div class="pickgrid">' + tiles.slice(0, 6).map(function (t) { return pickBtn(t.attrs, t.label, t.o); }).join('') + '</div>'; lazyArt($('#dcPicks'));
+    $('#dcPicks').innerHTML = '<h2 class="picktitle">' + day + ' picks</h2><div class="pickgrid">' + tiles.slice(0, 9).map(function (t) { return pickBtn(t.attrs, t.label, t.o); }).join('') + '</div>'; lazyArt($('#dcPicks'));
   }
 
   function renderMine() {
@@ -2611,7 +2611,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=178')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=179')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2902,7 +2902,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=178').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=179').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
