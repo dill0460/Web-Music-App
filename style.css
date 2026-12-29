@@ -374,9 +374,9 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .conow .corow b{color:var(--accent)}
 #coBody a.plain{display:inline-flex;align-items:center;color:var(--text);text-decoration:none}
 .copic em{position:absolute;left:4px;top:4px;font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:6px;background:var(--grad);color:#1f0b07}
-.coaz{position:fixed;right:max(2px,calc(50vw - 478px));top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none;user-select:none;-webkit-user-select:none}
-.coaz button{width:24px;height:min(19px,calc((100vh - 280px) / 27));min-height:12px;padding:0;border:0;background:none;border-radius:6px;font-size:.68rem;font-weight:800;line-height:1;color:var(--accent)}
-.coall{padding-right:24px}
+.coaz{position:fixed;right:max(2px,calc(50vw - 478px));top:calc(50% - 40px);transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.coaz button{width:34px;height:min(27px,calc((100vh - 260px) / 27));min-height:15px;padding:0;border:0;background:none;border-radius:6px;font-size:clamp(.7rem,2.3vh,1.05rem);font-weight:800;line-height:1;color:var(--accent)}
+.coall{padding-right:36px}
 .coall .corow{scroll-margin-top:12px}
 .coall .corow>span{flex:1;min-width:0;text-align:left}.coall .corow b{white-space:normal}
 .coall .corow small{flex:none;margin-left:10px;color:var(--muted);font-variant-numeric:tabular-nums}
