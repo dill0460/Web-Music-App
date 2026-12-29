@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 159, silentEl = null;
+  var APP_VER = 160, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -962,11 +962,11 @@
     LS.set('homeTab', t); document.body.dataset.ht = t;
     const m = $('#homeMusic'), p = $('#homePod'); if (m) m.hidden = t !== 'music'; if (p) p.hidden = t !== 'pod';
     document.querySelectorAll('.hometabs button').forEach(function (x) { const on = x.dataset.t === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-    if (t === 'concerts') { renderConcerts(); findMyConcerts(); }
+    if (t === 'concerts') { renderConcerts(); findMyConcerts(); loadNugs(); }
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=159').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=160').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1066,6 +1066,7 @@
       showTiles('Saved shows', only(savedShows().filter(inGenre)).slice(0, 30)) +
       artistRow('Your artists', mine) +
       showTiles('On this day', only(onThisDay().filter(inGenre))) +
+      (coGenre ? '' : nugsRow()) +
       rowHtml('Your concert playlists', pls.map(function (l) { return tileBtn('data-showpl="' + esc(l.id) + '"', l.name, l.tracks.length + ' parts', (l.tracks[0] || {}).art || ''); }).join('')) +
       artistRow('Popular artists', coGenre ? popular(pool, 30) : popular([].concat.apply([], have.map(function (g) { return popular(pool.filter(function (b) { return b[2] === g; }), 2); })), 22)) +
       (coGenre ? '' : have.map(function (g) { return artistRow(g, popular(pool.filter(function (b) { return b[2] === g; }), 14), g); }).join('')) +
@@ -1295,6 +1296,35 @@
   }
   setTimeout(findMyConcerts, 30000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') findMyConcerts(); });   // an app left open for days still looks
+
+  // nugs.net posts free shows and streams all the time, so this row asks YouTube directly (2 quota units, not look-ups, every 6 hours)
+  const NUGS = 'UU6HZBZbYlmUqTKFaXp6dRxP';   // the upload list of youtube.com/@nugsnet
+  let nugsBusy = false;
+  async function loadNugs() {
+    const c = LS.get('nugs', null);
+    if (nugsBusy || !settings.ytKey || usage().out || (c && Date.now() - c.t < 6 * 36e5)) return;
+    nugsBusy = true;
+    try {
+      bumpUsage('pod');
+      const j = await getJson(YT_API + 'playlistItems?part=contentDetails&maxResults=50&playlistId=' + NUGS + '&key=' + enc(settings.ytKey), { timeout: 12000 });
+      const ids = (j.items || []).map(function (i) { return i.contentDetails.videoId; });
+      bumpUsage('pod');
+      const v = await getJson(YT_API + 'videos?part=snippet,contentDetails&id=' + enc(ids.join(',')) + '&key=' + enc(settings.ytKey), { timeout: 12000 });
+      const list = (v.items || []).map(function (x) { return { id: x.id, title: x.snippet.title, live: x.snippet.liveBroadcastContent === 'live', sec: isoSec(x.contentDetails.duration) }; })
+        .filter(function (x) { return (x.live || x.sec >= 1800) && !/interview|dead air|preview|podcast|trailer/i.test(x.title); })
+        .sort(function (a, b) { return b.live - a.live; }).slice(0, 15);
+      LS.set('nugs', { t: Date.now(), list: list });
+      if (list.length && concerts) renderShowsEverywhere();
+    } catch (e) { if (/quota/i.test(String(e && (e.message || e)))) setQuotaOut(); /* otherwise next time */ } finally { nugsBusy = false; }
+  }
+  function nugsRow() {
+    const c = LS.get('nugs', null), list = (c && c.list) || [];
+    const cards = list.map(function (x) {
+      const r = { id: 'sh_' + x.id, b: 'nugs.net', d: '0000', v: x.title, s: 'nugs.net', ids: [x.id], pro: 1 }; coReg[r.id] = r;
+      return '<button type="button" class="tb cocard" data-play="' + esc(r.id) + '">' + coPic(r, x.sec) + '<b>' + (x.live ? '● LIVE NOW' : 'nugs.net') + '</b><small>' + esc(x.title) + '</small></button>';
+    }).join('');
+    return (cards ? rowHtml('Free on nugs', cards) : '<h2>Free on nugs</h2>') + '<div class="btnrow"><a class="plain" href="https://www.youtube.com/@nugsnet/streams" target="_blank" rel="noopener">All nugs.net streams on YouTube ↗</a></div>';
+  }
 
   // play a show from your spot, then carry on through the rest of that year in date order
   function playShow(id) {
@@ -1707,13 +1737,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=159').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=160').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=159').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=160').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2316,7 +2346,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=159')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=160')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2607,7 +2637,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=159').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=160').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
