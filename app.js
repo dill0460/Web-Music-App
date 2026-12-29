@@ -965,7 +965,7 @@
     document.querySelectorAll('.hometabs button').forEach(function (x) { const on = x.dataset.t === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     if (t === 'concerts') { renderConcerts(); findMyConcerts(); loadNugs(); }
   }
-  let concertsP = null, coAll = null;
+  let concertsP = null, coAll = null, coSl = {};
   // which show types are on (any mix). Fan cam = video that isn't pro shot; audio-only is show[6].
   const coKind = Object.assign({ pro: true, fan: true, audio: false }, LS.get('coKind', {}));
   const kindOf = function (s) { return s[6] ? 'audio' : s[5] ? 'pro' : 'fan'; };
@@ -980,7 +980,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=181').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=181').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; coSl = j.sl || {}; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1366,6 +1366,7 @@
       box.innerHTML = '<details class="infosec" data-k="about"' + (npOpen('about', true) ? ' open' : '') + '><summary>About this show <span class="abmeta">' + esc([isPro(r) ? '★ Pro shot' : '', coDate(r.d), len].filter(Boolean).join(' · ')) + '</span></summary>' +
         '<p class="abdesc open">' + esc([r.v, r.s ? 'Recording from ' + r.s : ''].filter(Boolean).join('\n')) + '</p>' +
         (r.ids.length > 1 ? '<div class="coparts">' + r.ids.map(function (vid, i) { return '<button type="button" data-part="' + esc(vid) + '"' + (vid === t.videoId ? ' class="on"' : '') + '>Part ' + (i + 1) + '</button>'; }).join('') + '</div>' : '') +
+        (coSl[r.ids[0]] ? '<p class="hint">' + (coSl[r.ids[0]][1] ? esc('Tour: ' + coSl[r.ids[0]][1]) + ' · ' : '') + 'Date from <a href="' + esc(coSl[r.ids[0]][0]) + '" target="_blank" rel="noopener">setlist.fm</a></p>' : '') +
         '</details><div id="slBox"></div>' + (same.length ? '<h3 class="sglabel">Other recordings of this night</h3><div class="slist">' + same.map(function (x) { return showRow(x, false); }).join('') + '</div>' : '') +
         showTiles('More from ' + r.b, near);
       setlistFor(r).then(function (x) { const s = $('#slBox'); if (x && s && current === t) s.innerHTML = setlistHtml(x); });
