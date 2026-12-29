@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 176, silentEl = null;
+  var APP_VER = 177, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -980,7 +980,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=176').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=177').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -1327,6 +1327,29 @@
     if (half) { playShow(half.id); return; }
     const r = showRec(b[0], b[1][b[1].length - 1]); coReg[r.id] = r; playShow(r.id);
   }
+  // venue, tour and setlist from setlist.fm, asked when you open a show. Their terms forbid keeping copies, so this is memory only.
+  const slSeen = new Map();
+  function setlistFor(r) {
+    const base = window.SR_SYNC && window.SR_SYNC.url, day = r.d.length === 10, venue = String(r.v || '').split(',')[0].trim();
+    if (!base || !(day || (r.d.length === 4 && r.d !== '0000' && venue))) return Promise.resolve(null);
+    if (!slSeen.has(r.id)) {
+      const q = 'artistName=' + enc(r.b) + (day ? '&date=' + r.d.slice(8) + '-' + r.d.slice(5, 7) + '-' + r.d.slice(0, 4) : '&year=' + r.d + '&venueName=' + enc(venue));
+      slSeen.set(r.id, fetchJson(base + '/functions/v1/music?u=' + enc('https://api.setlist.fm/rest/1.0/search/setlists?' + q), { timeout: 12000 }).then(function (j) {
+        const hit = (j.setlist || []).filter(function (x) { return coName(x.artist.name) === coName(r.b); });
+        return hit.length && (day || hit.length === 1) ? hit[0] : null;   // without a day, only a sure match
+      }).catch(function (e) { if (e.status !== 404) slSeen.delete(r.id); return null; }));
+    }
+    return slSeen.get(r.id);
+  }
+  function setlistHtml(x) {
+    const v = x.venue || {}, c = v.city || {}, d = x.eventDate.split('-');
+    const sets = ((x.sets && x.sets.set) || []).map(function (s) {
+      return '<b>' + esc(s.encore ? 'Encore' : s.name || 'Set') + '</b><ol>' + (s.song || []).map(function (g) { return '<li>' + esc(g.name || '?') + '</li>'; }).join('') + '</ol>';
+    }).join('');
+    return '<details class="infosec" open><summary>Setlist <span class="abmeta">' + esc(coDate(d[2] + '-' + d[1] + '-' + d[0])) + '</span></summary>' +
+      '<p class="abdesc open">' + esc([v.name, c.name, c.stateCode || (c.country && c.country.name)].filter(Boolean).join(', ') + (x.tour ? '\nTour: ' + x.tour.name : '')) + '</p>' +
+      (sets || '<p class="hint">No songs listed yet.</p>') + '<p class="hint">Source: <a href="' + esc(x.url) + '" target="_blank" rel="noopener">this setlist on setlist.fm</a></p></details>';
+  }
   // Now Playing for a concert: what this show is, its parts, other recordings of that night and nearby shows
   function concertAbout(t) {
     const box = $('#podAbout');
@@ -1343,8 +1366,9 @@
       box.innerHTML = '<details class="infosec" data-k="about"' + (npOpen('about', true) ? ' open' : '') + '><summary>About this show <span class="abmeta">' + esc([isPro(r) ? '★ Pro shot' : '', coDate(r.d), len].filter(Boolean).join(' · ')) + '</span></summary>' +
         '<p class="abdesc open">' + esc([r.v, r.s ? 'Recording from ' + r.s : ''].filter(Boolean).join('\n')) + '</p>' +
         (r.ids.length > 1 ? '<div class="coparts">' + r.ids.map(function (vid, i) { return '<button type="button" data-part="' + esc(vid) + '"' + (vid === t.videoId ? ' class="on"' : '') + '>Part ' + (i + 1) + '</button>'; }).join('') + '</div>' : '') +
-        '</details>' + (same.length ? '<h3 class="sglabel">Other recordings of this night</h3><div class="slist">' + same.map(function (x) { return showRow(x, false); }).join('') + '</div>' : '') +
+        '</details><div id="slBox"></div>' + (same.length ? '<h3 class="sglabel">Other recordings of this night</h3><div class="slist">' + same.map(function (x) { return showRow(x, false); }).join('') + '</div>' : '') +
         showTiles('More from ' + r.b, near);
+      setlistFor(r).then(function (x) { const s = $('#slBox'); if (x && s && current === t) s.innerHTML = setlistHtml(x); });
     });
   }
   $('#podAbout').addEventListener('click', function (e) {
@@ -1978,13 +2002,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=176').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=177').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=176').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=177').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2587,7 +2611,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=176')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=177')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2878,7 +2902,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=176').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=177').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
