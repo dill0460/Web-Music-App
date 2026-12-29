@@ -263,10 +263,12 @@ dialog#settings[open]{display:flex;flex-direction:column}
 .danger{color:var(--danger)}
 /* scroll arrows on rows that scroll sideways (mouse users; phones just swipe) */
 .rswrap{position:relative}
-.rsbtn{position:absolute;top:50%;transform:translateY(-60%);z-index:3;width:34px;height:64px;border-radius:10px;border:0;background:rgba(18,18,18,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;padding:0;display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.rsbtn{position:absolute;top:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;width:56px;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--text);cursor:pointer}
 .rsbtn[hidden]{display:none}
-.rsbtn.l{left:-8px}.rsbtn.r{right:-8px}
-.rsbtn:hover{background:rgba(18,18,18,.78)}
+.rsbtn.l{left:-10px;background:linear-gradient(90deg,var(--bg) 20%,transparent)}.rsbtn.r{right:-10px;background:linear-gradient(270deg,var(--bg) 20%,transparent)}
+.rsbtn svg{box-sizing:content-box;width:18px;height:18px;padding:11px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .15s,background .15s,color .15s}
+.rsbtn:active{transform:none}.rsbtn:active svg{transform:scale(.9)}
+.rsbtn:hover svg{background:var(--text);color:var(--bg)}
 @media (hover:none){.rsbtn{display:none}}
 
 /* podcasts: round show art, and episode rows with a few lines of description */
@@ -355,6 +357,13 @@ body[data-tab=home] #tabs [data-tab=home],body[data-tab=collection] #tabs [data-
 body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{display:none!important}
 #coSearch{width:100%;box-sizing:border-box;margin:8px 0}
 #coBody h2{margin-top:22px}
+.cohead{display:flex;align-items:center;gap:12px;margin:6px 0}.cohead .brtitle{margin:0}
+.cohead .back.link{position:static;flex:none;width:44px;min-height:44px;margin:0;padding:0;justify-content:center;border-radius:50%;font-size:0}
+.cohead .back.link::before{width:11px;height:11px}.cohead .back.link[hidden]{display:none}
+.coseg{display:flex;gap:4px;width:max-content;max-width:100%;margin:8px 0;padding:4px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.coseg button{flex:0 1 auto;width:auto;min-width:0;padding:8px 13px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:.86rem;white-space:nowrap}
+.coseg button[aria-pressed=true]{background:var(--grad);color:#1f0b07}
+.coseg button:disabled{opacity:.3}
 .cochips,.coyears{gap:8px;margin:6px 0 4px;padding-bottom:4px}
 .cochips button,.coyears button,.coparts button{flex:0 0 auto;width:auto;border-radius:999px;padding:8px 15px;font-size:.88rem;white-space:nowrap}
 .cochips button.on{background:var(--text);color:var(--bg)}
@@ -385,12 +394,19 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .ctgrid .cttile{width:auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) var(--heat),transparent);background:color-mix(in srgb,var(--accent) var(--heat),var(--panel2));color:var(--text);transition:transform .15s}
 .ctgrid .cttile:active:not(:disabled){transform:scale(.93)}
 .ctgrid .cttile:disabled{opacity:.28}
-.ctgrid.d .cttile{justify-content:center;padding:0;min-height:52px;aspect-ratio:1;border-radius:12px}
+.ctgrid.d{max-width:none;gap:3px}
+.ctgrid.d .cttile{justify-content:flex-start;align-items:stretch;gap:1px;padding:3px 2px;min-height:76px;border-radius:9px;text-align:left;overflow:hidden}
+.ctgrid.d .cttile b{font-size:.62rem;opacity:.75;padding-left:2px}
+.ctwho{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.ctwho i{display:block;overflow:hidden;white-space:nowrap;font-style:normal;font-size:.6rem;font-weight:700;line-height:1.5;padding:0 2px;border-radius:4px;background:rgba(0,0,0,.28)}
+.ctwho i:nth-child(n+4){display:none}
+.cttile em{font-style:normal;font-size:.58rem;opacity:.8;padding-left:2px}.cttile em.n6{display:none}
+@media (min-width:700px){.ctgrid.d{gap:6px}.ctgrid.d .cttile{min-height:96px;padding:5px}.ctwho{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.ctwho i{font-size:.74rem;text-overflow:ellipsis;padding:1px 5px}.ctwho i:nth-child(n+4){display:block}.ctgrid.d .cttile b{font-size:.7rem}.cttile em{font-size:.68rem}.cttile em.n3{display:none}.cttile em.n6{display:block}}
 .cttile b{font-size:1.02rem}.cttile small{font-size:.72rem;opacity:.85;font-variant-numeric:tabular-nums}
 .ctbars{display:flex;align-items:flex-end;gap:1px;width:100%;height:22px;margin-top:4px}
 .ctbars i{flex:1;background:currentColor;opacity:.75;border-radius:1px}
 .ctdow{text-align:center;font-size:.72rem;color:var(--muted)}
-.ctnav{scroll-margin-top:84px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.ctnav{scroll-margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
 .ctnav button{width:auto;flex:none;border-radius:999px;padding:8px 14px;font-size:.88rem}
 .ctnav button.on{background:var(--grad);color:#1f0b07}
 .ctnav small{margin-left:auto;color:var(--muted)}
