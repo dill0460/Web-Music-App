@@ -524,7 +524,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 162, silentEl = null;
+  var APP_VER = 163, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -966,7 +966,7 @@
   }
   let concertsP = null;
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=162').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=163').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { concerts = j.bands; vimeoArt = j.art || {}; bandIdx = null; mergeFound(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -986,13 +986,13 @@
     }).catch(function () { /* no list, no button */ });
   }
   // where you are on the Concerts page: home (maybe one genre), the A–Z list, or one artist
-  let coGenre = '', coAz = false, coSort = 'new', coFind = '', coPro = !!LS.get('coPro', false);
-  const CO_GENRES = ['Jam', 'Bluegrass', 'Rock', 'Hard Rock', 'Metal', 'Punk', 'Alternative', 'Pop', 'Electronic', 'Hip Hop', 'R&B', 'Funk', 'Jazz', 'Blues', 'Country', 'Folk', 'Reggae', 'Latin', 'World', 'Other'];
+  let coGenre = '', coAz = false, coSort = 'new', coFind = '', coTime = '', coPro = !!LS.get('coPro', false);
+  const CO_GENRES = ['Jam', 'Bluegrass', 'Rock', 'Hard Rock', 'Metal', 'Punk', 'Alternative', 'Pop', 'Electronic', 'Hip Hop', 'R&B', 'Funk', 'Jazz', 'Blues', 'Country', 'Folk', 'Reggae', 'Latin', 'World', 'Uncategorized'];
   function openConcerts(band, o) {
     if (band !== undefined) { if (band !== coBand) { coYear = ''; coFind = ''; } coBand = band; }
-    if (o) { coGenre = o.genre !== undefined ? o.genre : coGenre; coAz = !!o.az; }
-    const b = coBand, g = coGenre, z = coAz;
-    if (b || g || z) pushView('concerts', 'c|' + b + '|' + g + '|' + z, function () { coGenre = g; coAz = z; openConcerts(b); });
+    if (o) { coGenre = o.genre !== undefined ? o.genre : coGenre; coAz = !!o.az; coTime = o.time || ''; }
+    const b = coBand, g = coGenre, z = coAz, t = coTime;
+    if (b || g || z || t) pushView('concerts', 'c|' + b + '|' + g + '|' + z + '|' + t, function () { coGenre = g; coAz = z; coTime = t; openConcerts(b); });
     lastTab = 'home'; document.body.dataset.tab = 'home';
     $('#viewArtist').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     setHomeTab('concerts');
@@ -1017,8 +1017,8 @@
     }
     const band = concerts.find(function (x) { return x[0] === coBand; });
     if (!band) coBand = '';
-    $('#coSearch').hidden = !!band; $('#coBack').hidden = !(band || coGenre || coAz);
-    $('#coTitle').textContent = !band && coAz ? (coGenre || 'All artists') : ''; $('#coTitle').hidden = !$('#coTitle').textContent;
+    $('#coSearch').hidden = !!(band || coTime); $('#coBack').hidden = !(band || coGenre || coAz || coTime);
+    $('#coTitle').textContent = band ? '' : coTime ? 'Timeline' : coAz ? (coGenre || 'All artists') : ''; $('#coTitle').hidden = !$('#coTitle').textContent;
     if (band) renderCoArtist(band); else renderCoHome();
   }
   function renderCoArtist(band) {
@@ -1027,7 +1027,7 @@
     if (coYear !== 'all' && years.indexOf(coYear) < 0) coYear = band[1].length <= 30 ? 'all' : years[0];
     const img = coThumb(band), span = years.length > 1 ? years[years.length - 1].replace('0000', '') + '–' + years[0] : years[0];
     $('#coBody').innerHTML = '<div class="cohero">' + (img ? '<img src="' + esc(img) + '" alt="">' : dface(band[0])) + '<div><h2 class="brtitle">' + esc(band[0]) + '</h2><p class="hint">' + esc([band[2], band[1].length + (band[1].length === 1 ? ' show' : ' shows'), span === '0000' ? '' : span].filter(Boolean).join(' · ')) + '</p></div></div>' +
-      '<div class="btnrow"><button type="button" class="primary" data-co="play">▶ Play</button><button type="button" data-co="follow" aria-pressed="' + isFav(band[0]) + '">' + (isFav(band[0]) ? '♥ Following' : '♡ Follow') + '</button><a class="plain" href="https://fullsets.fm/search?q=' + enc(band[0]) + '" target="_blank" rel="noopener">More on fullsets.fm ↗</a></div>' +
+      '<div class="btnrow"><button type="button" class="primary" data-co="play">▶ Play</button><button type="button" data-co="time">🕰 Timeline</button><button type="button" data-co="follow" aria-pressed="' + isFav(band[0]) + '">' + (isFav(band[0]) ? '♥ Following' : '♡ Follow') + '</button><a class="plain" href="https://fullsets.fm/search?q=' + enc(band[0]) + '" target="_blank" rel="noopener">More on fullsets.fm ↗</a></div>' +
       (years.length > 1 ? '<div class="rowscroll coyears">' + ['all'].concat(years).map(function (y) { return '<button type="button" data-year="' + y + '"' + (y === coYear ? ' class="on"' : '') + '>' + (y === 'all' ? 'All years' : y === '0000' ? 'Undated' : y) + '</button>'; }).join('') + '</div>' : '') +
       (band[1].length > 8 ? '<div class="cofilter"><input id="coFind" type="text" placeholder="Find a venue or city" aria-label="Find a venue or city" autocomplete="off" value="' + esc(coFind) + '"><button type="button" data-co="sort">' + (coSort === 'new' ? 'Newest first' : 'Oldest first') + '</button></div>' : '') +
       '<div id="coShows" class="slist"></div>';
@@ -1045,7 +1045,7 @@
   const hasPro = function (b) { return b[1].some(function (s) { return s[5]; }); };
   const isPro = function (rec) { if (rec.pro !== undefined) return !!rec.pro; const b = concerts && findBand(rec.b), s = b && b[1].find(function (x) { return x[3][0] === rec.ids[0]; }); return !!(s && s[5]); };
   function renderCoHome() {
-    const q = $('#coSearch').value.trim(), key = coKey(q);
+    const q = coTime ? '' : $('#coSearch').value.trim(), key = coKey(q);
     if (key) {
       const hit = popular(concerts.filter(function (b) { return coKey(b[0]).indexOf(key) >= 0; }), 40);
       const found = searchShows(q);
@@ -1056,6 +1056,7 @@
     const only = function (recs) { return coPro ? recs.filter(isPro) : recs; };
     const have = CO_GENRES.filter(function (g) { return concerts.some(function (b) { return b[2] === g; }); });
     const chips = '<div class="rowscroll cochips">' + proChip() + '<button type="button" data-genre=""' + (coGenre ? '' : ' class="on"') + '>All</button>' + have.map(function (g) { return '<button type="button" data-genre="' + esc(g) + '"' + (g === coGenre ? ' class="on"' : '') + '>' + esc(g) + '</button>'; }).join('') + '</div>';
+    if (coTime) { renderTimeline(chips); return; }
     if (coAz) { $('#coBody').innerHTML = chips + azList(pool); return; }
     const mine = [], seen = {};
     myArtists().forEach(function (n) { const b = findBand(n); if (b && !seen[b[0]] && (!coGenre || b[2] === coGenre) && mine.length < 20) { seen[b[0]] = 1; mine.push(b); } });
@@ -1070,7 +1071,7 @@
       rowHtml('Your concert playlists', pls.map(function (l) { return tileBtn('data-showpl="' + esc(l.id) + '"', l.name, l.tracks.length + ' parts', (l.tracks[0] || {}).art || ''); }).join('')) +
       artistRow('Popular artists', coGenre ? popular(pool, 30) : popular([].concat.apply([], have.map(function (g) { return popular(pool.filter(function (b) { return b[2] === g; }), 2); })), 22)) +
       (coGenre ? '' : have.map(function (g) { return artistRow(g, popular(pool.filter(function (b) { return b[2] === g; }), 14), g); }).join('')) +
-      '<div class="btnrow"><button type="button" data-co="az">Browse ' + (coGenre ? esc(coGenre) : 'all') + ' artists A–Z</button></div>';
+      '<div class="btnrow"><button type="button" data-co="az">Browse ' + (coGenre ? esc(coGenre) : 'all') + ' artists A–Z</button><button type="button" data-co="time">🕰 Timeline of shows</button></div>';
   }
   // every artist in one list, show count on the right, with an alphabet down the side to slide through
   function azList(pool) {
@@ -1091,6 +1092,153 @@
   };
   $('#coBody').addEventListener('pointerdown', function (e) { const n = e.target.closest('.coaz'); if (n && e.target.releasePointerCapture) { try { e.target.releasePointerCapture(e.pointerId); } catch (er) { /* not captured */ } } coSlide(e); });
   $('#coBody').addEventListener('pointermove', coSlide);
+  // ---- Timeline: years > months > days > shows. Only one screenful of tiles is ever drawn, so 17,000 shows stay quick.
+  const CT_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let ctBand = '', ctFav = false, ctCap = 100, ctAnim = '', ctAt = null, ctSwiped = false;
+  const ctTitle = function (t) {
+    if (t === 'all') return 'All years';
+    if (t === '0000') return 'No date';
+    const y = t.slice(0, 4), m = CT_MON[+t.slice(5, 7) - 1];
+    if (t.length === 4) return y;
+    if (t.slice(-1) === 'u') return t.length === 6 ? y + ', month unknown' : m + ' ' + y + ', day unknown';
+    return t.length === 7 ? m + ' ' + y : coDate(t);
+  };
+  // every show that passes the genre, pro, band and favorites filters
+  function ctShows() {
+    const key = coKey(ctBand), exact = key && concerts.find(function (b) { return coKey(b[0]) === key; });
+    let mine = null, saved = null;
+    if (ctFav) {
+      mine = new Set(myArtists().concat(favs.map(function (f) { return f.name; })).map(findBand));
+      saved = new Set(savedShows().map(function (r) { return r.ids[0]; }));
+    }
+    const out = [];
+    concerts.forEach(function (b) {
+      if (coGenre && b[2] !== coGenre) return;
+      if (key && (exact ? b !== exact : coKey(b[0]).indexOf(key) < 0)) return;
+      b[1].forEach(function (s) { if ((!coPro || s[5]) && (!mine || mine.has(b) || saved.has(s[3][0]))) out.push([b[0], s]); });
+    });
+    return out;
+  }
+  const ctCount = function (list, from, to) { const n = {}; list.forEach(function (x) { const k = x[1][0].slice(from, to); n[k] = (n[k] || 0) + 1; }); return n; };
+  const ctTile = function (time, label, n, max, bars) {
+    const peak = bars ? Math.max(1, Math.max.apply(null, bars)) : 0;
+    return '<button type="button" class="cttile" data-time="' + time + '" style="--heat:' + (n ? Math.round(10 + 60 * Math.sqrt(n / max)) : 0) + '%"' + (n ? '' : ' disabled') + ' aria-label="' + esc(ctTitle(time)) + ', ' + n + (n === 1 ? ' show' : ' shows') + '"><b>' + label + '</b><small>' + (n || '') + '</small>' +
+      (bars ? '<span class="ctbars" aria-hidden="true">' + bars.map(function (v) { return '<i style="height:' + Math.round(100 * v / peak) + '%"></i>'; }).join('') + '</span>' : '') + '</button>';
+  };
+  function ctView(all) {
+    const t = coTime, list = all.filter(function (x) { return SRTime.inTime(x[1][0], t); });
+    if (!list.length) return '<p class="hint">No shows here with these filters.</p>';
+    const extra = function (time, n, label) { return n ? '<div class="btnrow"><button type="button" data-time="' + time + '">' + label + ' (' + n + ')</button></div>' : ''; };
+    if (t === 'all') {
+      const byY = ctCount(list, 0, 4), byM = ctCount(list, 0, 7), years = Object.keys(byY).filter(function (y) { return y !== '0000'; }).sort().reverse();
+      const max = Math.max.apply(null, years.map(function (y) { return byY[y]; }).concat(1));
+      let html = '', dec = '';
+      years.forEach(function (y) {
+        const d = y.slice(0, 3) + '0s';
+        if (d !== dec) { html += (dec ? '</div>' : '') + '<h2>' + d + '</h2><div class="ctgrid y">'; dec = d; }
+        html += ctTile(y, y, byY[y], max, CT_MON.map(function (m, i) { return byM[y + '-' + String(i + 101).slice(1)] || 0; }));
+      });
+      return html + (dec ? '</div>' : '') + extra('0000', byY['0000'], 'Shows with no date');
+    }
+    if (t.length === 4 && t !== '0000') {
+      const byM = ctCount(list, 5, 7), byD = ctCount(list, 5, 10), max = Math.max.apply(null, CT_MON.map(function (m, i) { return byM[String(i + 101).slice(1)] || 0; }).concat(1));
+      return '<div class="ctgrid m">' + CT_MON.map(function (m, i) {
+        const mm = String(i + 101).slice(1), bars = [];
+        for (let d = 1; d <= 31; d++) bars.push(byD[mm + '-' + String(d + 100).slice(1)] || 0);
+        return ctTile(t + '-' + mm, m, byM[mm] || 0, max, bars);
+      }).join('') + '</div>' + extra(t + '-u', byM[''], 'Month not known');
+    }
+    if (t.length === 7 && t.slice(-1) !== 'u') {
+      const byD = ctCount(list, 8, 10), y = +t.slice(0, 4), m = +t.slice(5, 7), max = Math.max.apply(null, Object.keys(byD).map(function (k) { return k ? byD[k] : 0; }).concat(1));
+      let cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (d) { return '<span class="ctdow" aria-hidden="true">' + d + '</span>'; }).join('');
+      for (let i = new Date(y, m - 1, 1).getDay(); i > 0; i--) cells += '<span></span>';
+      for (let d = 1, last = new Date(y, m, 0).getDate(); d <= last; d++) { const dd = String(d + 100).slice(1); cells += ctTile(t + '-' + dd, d, byD[dd] || 0, max); }
+      return '<div class="ctgrid d">' + cells + '</div>' + extra(t + '-u', byD[''], 'Day not known');
+    }
+    list.sort(function (a, b) { return a[1][0].localeCompare(b[1][0]) || a[0].localeCompare(b[0]); });
+    return '<div class="slist">' + list.slice(0, ctCap).map(function (x) { return showRow(showRec(x[0], x[1]), true); }).join('') + '</div>' +
+      (list.length > ctCap ? '<div class="btnrow"><button type="button" data-co="more">Show more (' + (list.length - ctCap) + ' left)</button></div>' : '');
+  }
+  function ctDraw() {
+    const all = ctShows(), body = $('#ctBody');
+    body.innerHTML = ctView(all);
+    const n = all.filter(function (x) { return SRTime.inTime(x[1][0], coTime); }).length;
+    $('#ctCount').textContent = n.toLocaleString() + (n === 1 ? ' show' : ' shows');
+    if (ctAnim) { body.className = ''; void body.offsetWidth; body.className = ctAnim; ctAnim = ''; }
+  }
+  function renderTimeline(chips) {
+    const crumbs = [coTime];
+    while (crumbs[0] !== 'all') crumbs.unshift(SRTime.upTime(crumbs[0]));
+    $('#coBody').innerHTML = chips +
+      '<div class="cofilter"><input id="ctBand" type="text" list="ctBands" placeholder="Narrow to a band" aria-label="Narrow to a band" autocomplete="off" value="' + esc(ctBand) + '"><button type="button" data-co="fav" aria-pressed="' + ctFav + '"' + (ctFav ? ' class="on"' : '') + '>♥ My favorites</button></div>' +
+      '<datalist id="ctBands">' + concerts.map(function (b) { return '<option value="' + esc(b[0]) + '">'; }).join('') + '</datalist>' +
+      '<nav class="ctnav" aria-label="Timeline zoom">' + crumbs.map(function (c, i) { return '<button type="button" data-time="' + c + '"' + (i === crumbs.length - 1 ? ' class="on" aria-current="true"' : '') + '>' + esc(i && c.length > 4 && c.slice(-1) !== 'u' ? (c.length === 7 ? CT_MON[+c.slice(5) - 1] : String(+c.slice(8))) : ctTitle(c)) + '</button>'; }).join('<span aria-hidden="true">›</span>') + '</nav>' +
+      '<div class="ctnav">' + (coTime === 'all' ? '' : '<button type="button" data-co="prev" aria-label="Earlier">‹</button><button type="button" data-co="next" aria-label="Later">›</button><button type="button" data-time="' + SRTime.upTime(coTime) + '" aria-label="Zoom out">− Zoom out</button>') + '<button type="button" data-co="dice">🎲 Surprise me</button><small id="ctCount"></small></div>' +
+      '<div id="ctBody"></div>';
+    ctDraw();
+  }
+  function ctGo(time) {
+    if (!time || time === coTime) return;
+    ctAnim = time.length > coTime.length || coTime === 'all' ? 'ctin' : 'ctout'; ctCap = 100;
+    openConcerts('', { time: time, genre: coGenre }); $('.ctnav').scrollIntoView();
+  }
+  // earlier or later at the same zoom, skipping empty stretches. Back still zooms out, so this swaps the screen instead of adding one.
+  function ctStep(dir) {
+    if (coTime === 'all' || coTime === '0000' || coTime.slice(-1) === 'u') return;
+    const len = coTime.length, keys = Array.from(new Set(ctShows().map(function (x) { return x[1][0].slice(0, len); }).filter(function (k) { return k.length === len && k !== '0000'; }))).sort();
+    const next = dir > 0 ? keys.find(function (k) { return k > coTime; }) : keys.filter(function (k) { return k < coTime; }).pop();
+    if (!next) { toast(dir > 0 ? 'Nothing later.' : 'Nothing earlier.'); return; }
+    coTime = next; ctCap = 100; ctAnim = dir > 0 ? 'ctnext' : 'ctprev';
+    const top = viewStack[viewStack.length - 1], g = coGenre;
+    if (top && top.t === 'concerts') { top.k = 'c||' + g + '|false|' + next; top.fn = function () { coGenre = g; coAz = false; coTime = next; openConcerts(''); }; }
+    renderConcerts();
+  }
+  function ctDice() {
+    const days = ctShows().filter(function (x) { return x[1][0].length === 10; });
+    if (!days.length) { toast('No dated shows with these filters.'); return; }
+    ctGo(days[Math.floor(Math.random() * days.length)][1][0]);
+  }
+  $('#coBody').addEventListener('input', function (e) { if (e.target.id === 'ctBand') { ctBand = e.target.value; ctCap = 100; ctDraw(); } });
+  // pinch (or trackpad pinch) zooms, a sideways swipe moves earlier or later
+  const ctPts = new Map();
+  const ctZoom = function (into, x, y) {
+    if (!into) { if (coTime !== 'all') ctGo(SRTime.upTime(coTime)); return; }
+    const at = document.elementFromPoint(x, y), tile = at && at.closest('.cttile:not(:disabled)');
+    if (tile) ctGo(tile.dataset.time);
+  };
+  const ctSpread = function () { const p = Array.from(ctPts.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
+  $('#coBody').addEventListener('pointerdown', function (e) {
+    if (!coTime || !e.target.closest('#ctBody')) return;
+    if (e.isPrimary) { ctPts.clear(); ctSwiped = false; }
+    ctPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    ctAt = ctPts.size === 2 ? ctSpread() : { x: e.clientX, y: e.clientY };
+  });
+  $('#coBody').addEventListener('pointermove', function (e) {
+    if (!ctAt || !ctPts.has(e.pointerId)) return;
+    ctPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ctPts.size === 2 && ctAt.d) {
+      const now = ctSpread(), r = now.d / ctAt.d;
+      if (r > 1.35 || r < 0.72) { ctSwiped = true; ctAt = null; ctZoom(r > 1, now.x, now.y); }
+    }
+  });
+  const ctUp = function (e) {
+    const p = ctPts.get(e.pointerId);
+    if (p && ctAt && !ctAt.d && ctPts.size === 1 && e.type === 'pointerup') {
+      const dx = e.clientX - ctAt.x, dy = e.clientY - ctAt.y;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) { ctSwiped = true; ctStep(dx < 0 ? 1 : -1); }
+    }
+    ctPts.delete(e.pointerId); ctAt = null;
+  };
+  $('#coBody').addEventListener('pointerup', ctUp);
+  $('#coBody').addEventListener('pointercancel', ctUp);
+  $('#coBody').addEventListener('click', function (e) { if (ctSwiped && e.target.closest('#ctBody')) { ctSwiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  let ctWheel = 0;
+  $('#coBody').addEventListener('wheel', function (e) {
+    if (!coTime || !e.ctrlKey) return;
+    e.preventDefault();
+    if (Date.now() - ctWheel < 450) return;
+    ctWheel = Date.now(); ctZoom(e.deltaY < 0, e.clientX, e.clientY);
+  }, { passive: false });
   // the artist page's Play button: pick up an unfinished show of theirs, else the newest one
   function playBand(name) {
     const b = findBand(name); if (!b) return;
@@ -1393,12 +1541,12 @@
   });
   $('#coSearch').addEventListener('input', function () { if (concerts) renderConcerts(); });
   $('#coBack').addEventListener('click', appBack);
-  $('#btnLive').addEventListener('click', function () { const n = this.dataset.band; if (!n) return; coYear = ''; coAz = false; openConcerts(n); window.scrollTo(0, 0); });
+  $('#btnLive').addEventListener('click', function () { const n = this.dataset.band; if (!n) return; coYear = ''; coAz = false; coTime = ''; openConcerts(n); window.scrollTo(0, 0); });
   $('#coBody').addEventListener('click', function (e) {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.band !== undefined) { $('#coSearch').value = ''; openConcerts(d.band); window.scrollTo(0, 0); }
-    else if (d.genre !== undefined) { if (d.genre === coGenre) return; openConcerts('', { genre: d.genre, az: coAz }); window.scrollTo(0, 0); }
+    else if (d.genre !== undefined) { if (d.genre === coGenre) return; openConcerts('', { genre: d.genre, az: coAz, time: coTime }); window.scrollTo(0, 0); }
     else if (d.co === 'az') { openConcerts('', { az: true }); window.scrollTo(0, 0); }
     else if (d.co === 'play') playBand(coBand);
     else if (d.co === 'pro') { coPro = !coPro; LS.set('coPro', coPro); renderConcerts(); }
@@ -1406,6 +1554,13 @@
     else if (d.co === 'sort') { coSort = coSort === 'new' ? 'old' : 'new'; renderConcerts(); }
     else if (d.year) { coYear = d.year; coFind = ''; renderConcerts(); }
     else if (d.jump) coJump(d.jump);
+    else if (d.time) ctGo(d.time);
+    else if (d.co === 'time') { ctBand = coBand; ctFav = false; ctCap = 100; ctAnim = 'ctin'; openConcerts('', { time: 'all' }); window.scrollTo(0, 0); }
+    else if (d.co === 'fav') { ctFav = !ctFav; ctCap = 100; renderConcerts(); }
+    else if (d.co === 'prev') ctStep(-1);
+    else if (d.co === 'next') ctStep(1);
+    else if (d.co === 'dice') ctDice();
+    else if (d.co === 'more') { ctCap += 100; ctDraw(); }
   });
 
   // ------------------------------------------------------------------ views
@@ -1415,7 +1570,7 @@
     $('#viewArtist').hidden = true; $('#viewBrowse').hidden = true; $('#viewPlayer').hidden = true; $('#viewHome').hidden = false;
     if (player && playerReady && playerState === YT_STATE.PLAYING) { /* keep playing in background */ }
     renderStations();
-    if (lastTab === 'home' && homeTab() === 'concerts') { coBand = ''; coGenre = ''; coAz = false; renderConcerts(); }
+    if (lastTab === 'home' && homeTab() === 'concerts') { coBand = ''; coGenre = ''; coAz = false; coTime = ''; renderConcerts(); }
   }
   function showPlayer() { pushView('player', 'p', function () { showPlayer(); }); document.body.dataset.tab = 'now'; $('#viewHome').hidden = true; $('#viewBrowse').hidden = true; $('#viewArtist').hidden = true; $('#viewPlayer').hidden = false; }
   function setTab(t) {
@@ -1741,13 +1896,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=162').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=163').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=162').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=163').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2350,7 +2505,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=162')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=163')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2641,7 +2796,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=162').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=163').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
