@@ -533,7 +533,7 @@
   }
 
   // A silent sound played by the page itself, so the phone's lock screen shows OUR next/previous buttons instead of YouTube's 10-second skips.
-  var APP_VER = 194, silentEl = null;
+  var APP_VER = 195, silentEl = null;
   function silentAudio() {
     if (silentEl) return silentEl;
     try {
@@ -992,7 +992,7 @@
     bandIdx = null; mergeFound();
   }
   function loadConcerts() {
-    if (!concertsP) concertsP = fetch('concerts.json?v=194').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; coSl = j.sl || {}; coPics = j.pics || {}; coKeep = new Set(j.keep || []); coSize = new Map(coAll.map(function (b) { return [b[0], b[1].length]; })); vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
+    if (!concertsP) concertsP = fetch('concerts.json?v=195').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { coAll = j.bands; coSl = j.sl || {}; coPics = j.pics || {}; coKeep = new Set(j.keep || []); coSize = new Map(coAll.map(function (b) { return [b[0], b[1].length]; })); vimeoArt = j.art || {}; pickKind(); return concerts; }).catch(function (e) { concertsP = null; throw e; });
     return concertsP;
   }
   // the name a band is filed under: "The Disco Biscuits" sits under D
@@ -2075,13 +2075,13 @@
     srcPref = v; LS.set('srcpref', v); renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }
-  fetch('pandora-genres.json?v=194').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('pandora-genres.json?v=195').then(function (r) { return r.json(); }).then(function (j) {
     builtin = (j.lists || []).map(function (l, i) { return { id: 'builtin_' + i, name: l.name, source: 'Pandora', kind: l.kind, tracks: PIO.clean(l.tracks), builtin: true }; });
     renderGenreRows();
     if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3));
   }).catch(function () { /* offline first run: Pandora tiles just do not show yet */ });
 
-  fetch('pandora-stations.json?v=194').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
+  fetch('pandora-stations.json?v=195').then(function (r) { return r.json(); }).then(function (j) { panStn = j; renderGenreRows(); if (!$('#viewBrowse').hidden && /^cat(genres|moods)$/.test(browseKey)) fillCat(browseKey.slice(3)); }).catch(function () { /* stations are optional: genres still open as one song list */ });
 
   async function openList(l, shuffle, startAt, orderOverride) {
     if (lists.indexOf(l) >= 0) { l.lastPlayed = Date.now(); LS.set('lists', lists); }
@@ -2598,7 +2598,7 @@
   let browseStart = null, browseTracks = null, browseKey = '', genreTrail = [], chartState = { i: 0, gid: 0 };
   function showBrowse(title, sub, startLabel) {
     $('#viewHome').hidden = true; $('#viewPlayer').hidden = true; $('#viewArtist').hidden = true; $('#viewBrowse').hidden = false;
-    $('#brTitle').textContent = title; $('#brSub').textContent = sub; $('#brStart').textContent = startLabel; $('#brStart').parentElement.hidden = false; $('#brMake').hidden = false; $('#brGrid').innerHTML = ''; $('#brGrid').className = 'dgrid'; $('#brMake').textContent = 'Make a playlist'; browseMakeFn = null; plPage = null; $('#brChips').innerHTML = ''; $('#brCrumb').textContent = ''; $('#plTools').innerHTML = '';
+    $('#brTitle').textContent = title; $('#brSub').textContent = sub; $('#brStart').textContent = startLabel; $('#brStart').parentElement.hidden = false; $('#brMake').hidden = false; $('#brGrid').innerHTML = ''; $('#brGrid').className = 'dgrid'; $('#brMake').textContent = 'Save playlist'; browseMakeFn = null; plPage = null; $('#brChips').innerHTML = ''; $('#brCrumb').textContent = ''; $('#plTools').innerHTML = '';
     window.scrollTo(0, 0);
   }
   // ---- rank sub-genres: ones you open or play from, then ones whose top songs are by artists you like
@@ -2641,11 +2641,13 @@
     if (kids.length) dcSet(k, kids);
     return kids;
   }
+  // plays exactly the songs on the page, in order, without saving anything
+  const playShown = function (name) { if (browseTracks && browseTracks.length) openList({ id: 'tmp_page', name: name, source: 'Top songs', tracks: browseTracks }, false); };
   async function openGenre(gid, name, trail) {
     gid = Number(gid) || 0; if (!gid) { openCharts(); return; }
     trail = trail || [{ id: gid, name: name }]; genreTrail = trail;
     pushView('browse', 'g' + gid, function () { openGenre(gid, name, trail); });
-    browseKey = 'g' + gid; showBrowse(name, 'Loading the top songs…', 'Start ' + name + ' Radio'); browseStart = null; browseTracks = null;
+    browseKey = 'g' + gid; showBrowse(name, 'Loading the top songs…', '▶ Play all'); browseStart = null; browseTracks = null;
     $('#brCrumb').textContent = trail.length > 1 ? trail.map(function (t) { return t.name; }).join(' › ') : '';
     bumpGenre(gid, 1);
     genreKids(gid).then(function (kids) {
@@ -2655,12 +2657,13 @@
     }).catch(function () { /* chips are a bonus */ });
     try {
       const top = await loadChart(gid, 30); if (browseKey !== 'g' + gid) return;
-      if (!top.length) { $('#brSub').textContent = 'Apple has no chart for this one yet. Try another sub-genre above, or start a radio.'; }
+      if (!top.length) { $('#brSub').textContent = 'Apple has no chart for this one yet. Try another sub-genre above.'; }
       else $('#brSub').textContent = 'Top songs right now. Tap one to play it, or pick a sub-genre above.';
       $('#brGrid').innerHTML = top.map(function (t) { return tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art); }).join('');
       const artists = []; top.forEach(function (t) { if (artists.indexOf(t.artist) < 0) artists.push(t.artist); });
       browseTracks = top.map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; });
-      browseStart = function () { bumpGenre(gid, 3); if (artists.length) startSeeded(name, artists.slice(0, 6)); else toast('No songs to start from yet.'); };
+      browseStart = function () { bumpGenre(gid, 3); playShown(name); };
+      $('#brStart').parentElement.hidden = !top.length;
     } catch (e) { $('#brSub').textContent = 'Could not load the list right now. Check your connection and go back to try again.'; }
   }
   // Charts: switch between song/album charts and other countries, and filter by genre
@@ -2689,7 +2692,7 @@
     const c = YTC[id]; if (!c) return;
     pushView('browse', 'yt' + id, function () { openYtChart(id); });
     browseKey = 'yt' + id; showBrowse(c.n + ' · YouTube Charts', 'Loading…', ''); browseTracks = null; browseStart = null; $('#brStart').parentElement.hidden = true; $('#brGrid').className = 'slist';
-    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=194')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
+    if (!ytc) { try { ytc = await (await fetch('charts-yt.json?v=195')).json(); } catch (e) { if (browseKey === 'yt' + id) $('#brSub').textContent = 'Could not load the charts right now. Go back and try again.'; return; } }
     if (browseKey !== 'yt' + id) return;
     const per = c.per[0];
     ytcSt = { id: id, per: per, date: (ytcDates(id, per)[0] || ''), sort: 'pop' };
@@ -2737,7 +2740,7 @@
   async function renderCharts() {
     const st = chartState, ct = CHART_TYPES[st.i], g = GENRES.find(function (x) { return x[1] === st.gid; }), key = 'c' + st.i + '_' + st.gid + '_' + Date.now();
     browseKey = key; browseStart = null; browseTracks = null;
-    showBrowse('Top Charts', 'Loading…', 'Start radio from this chart');
+    showBrowse('Top Charts', 'Loading…', '▶ Play all');
     $('#brCrumb').textContent = ct[0] + (g ? ' › ' + g[0] : '');
     renderChips([
       CHART_TYPES.map(function (c, i) { return { label: c[0], on: i === st.i, attrs: 'data-ck="chart" data-i="' + i + '"' }; }),
@@ -2752,9 +2755,9 @@
         return albums ? tileBtn('data-act="album" data-cid="' + esc(t.cid) + '" data-name="' + esc(t.title) + '" data-artist="' + esc(t.artist) + '"', t.title, t.artist, t.art)
           : tileBtn('data-act="song" data-artist="' + esc(t.artist) + '" data-title="' + esc(t.title) + '" data-art="' + esc(t.art) + '"', t.title, t.artist, t.art);
       }).join('');
-      const artists = []; rows.forEach(function (t) { if (artists.indexOf(t.artist) < 0) artists.push(t.artist); });
-      if (!albums) browseTracks = rows.map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; }); else $('#brMake').hidden = true;
-      browseStart = function () { if (artists.length) startSeeded('Top Charts', artists.slice(0, 6)); };
+      if (!albums) browseTracks = rows.map(function (t) { return { artist: t.artist, title: t.title, art: t.art }; });
+      $('#brStart').parentElement.hidden = !browseTracks || !rows.length;   // an album chart is just albums to tap
+      browseStart = function () { playShown('Top Charts'); };
     } catch (e) { if (browseKey === key) $('#brSub').textContent = 'Could not load that chart right now. Try another one above.'; }
   }
   // a Pandora genre or mood opens as a page of its stations; a station then opens as a song list
@@ -2805,7 +2808,7 @@
   function openMood(name) {
     pushView('browse', 'm' + name, function () { openMood(name); });
     const m = MOODS[moodIdx(name)], ids = moodStationIds(name);
-    browseKey = 'm' + name; showBrowse(name, ids.length ? 'Pick a playlist, or start the whole mood.' : 'A mix of artists. Tap one for just their radio, or start the whole mix.', 'Start ' + name + ' Radio');
+    browseKey = 'm' + name; showBrowse(name, ids.length ? 'Pick a station, or play the whole mood.' : 'A mix of artists. Tap one for just their radio, or play them all.', '▶ Play ' + name + ' radio');
     browseTracks = m && m.songs ? m.songs.slice() : ids.length ? moodSongs(name) : null;
     if (ids.length) showStations(ids);
     else { $('#brGrid').innerHTML = (m ? m.a : []).map(function (a) { return tileBtn('data-act="artist" data-name="' + esc(a) + '"', a, 'Artist', '', { artFor: a, thumb: thumbForArtist(a) }); }).join(''); lazyArt($('#brGrid')); }
@@ -2985,7 +2988,7 @@
     openList({ id: 'tmp_pod_' + p.show.id, name: p.show.n, source: 'Podcast', tracks: p.eps.map(function (e) { return { artist: p.show.n, title: e.title, art: 'https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg', vid: e.id }; }) }, false, i);   // each track carries its video, so playing costs no look-up
   }
   $('#brGrid').addEventListener('input', function (e) { if (e.target.id === 'podFind') { podQ = e.target.value; podShown = 25; renderPodEps(); } });
-  fetch('podcasts.json?v=194').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
+  fetch('podcasts.json?v=195').then(function (r) { return r.json(); }).then(function (j) { pods = j; renderPodRows(); }).catch(function () { /* podcasts are optional */ });
 
   function discoverClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -3338,7 +3341,7 @@
   $('#brMake').addEventListener('click', function () {
     if (browseMakeFn) { browseMakeFn(); return; }
     const t = $('#brTitle').textContent;
-    if (browseTracks && browseTracks.length >= 5) { const l = upsertList({ name: t + ' Mix', source: 'Made for you', tracks: browseTracks }, true); if (l) { toast('Made “' + l.name + '” (' + l.tracks.length + ' songs).', 5000); openList(l, false); } }
+    if (browseTracks && browseTracks.length >= 5) { const l = upsertList({ name: t + ' Mix', source: 'Made for you', tracks: browseTracks }, true); if (l) toast('Saved “' + l.name + '” (' + l.tracks.length + ' songs) to your Collection.', 5000); }
     else makePlaylistFor(t);
   });
 
