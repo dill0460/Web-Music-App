@@ -609,3 +609,7 @@ body.skin-radio[data-tab=collection] .colhead{margin:0 46px 4px;gap:8px}
   body.skin-radio[data-tab=collection] .colhead{margin:0 42px 4px;flex-wrap:nowrap}.colhead h2{font-size:1.15rem!important;white-space:nowrap}.colhead button{flex:none;width:auto;white-space:nowrap;padding:8px 11px!important;font-size:.84rem}
   body[data-tab=search] #seedGo{padding-left:14px;padding-right:14px}
 }
+/* Home keeps the full header: logo, name and tagline */
+body[data-tab=home] .top{height:auto;margin-top:0;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
+body[data-tab=home] .top h1,body[data-tab=home] .top #btnSettings{position:static}body[data-tab=home] .top h1 a>:not(.logo){display:revert}body[data-tab=home] .top .logo{width:38px;height:38px}
+body[data-tab=home] .hometabs{margin:4px 0 18px}body[data-tab=home] #setupNudge{margin-left:0;margin-right:0}body[data-tab=home] .back{margin-left:0}
