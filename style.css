@@ -581,3 +581,4 @@ dialog{border-radius:26px}
 @media (max-width:560px){#stDlg{width:100vw;max-width:none;margin:auto 0 0;border-radius:26px 26px 0 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 #miniBar{transition:opacity .4s,translate .4s,visibility .4s}#miniBar.nap{opacity:0;translate:0 24px;visibility:hidden;pointer-events:none}
+.ctnav:empty{display:none}
