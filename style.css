@@ -356,7 +356,11 @@ input[type=text],input[type=password],input[type=email],select,textarea{width:10
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:20px;background:none;color:var(--muted);font-size:.74rem}
 body[data-tab=home] #tabs [data-tab=home],body[data-tab=collection] #tabs [data-tab=collection],body[data-tab=search] #tabs [data-tab=search],body[data-tab=now] #tabs [data-tab=now]{color:var(--accent)}
 body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{display:none!important}
-#coSearch{width:100%;box-sizing:border-box;margin:8px 0}
+/* one search, three kinds */
+.skinds{display:none;gap:4px;padding:4px;margin:0 auto 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+.skinds button{background:none;font-size:.95rem;padding:8px 20px}.skinds button.on{background:var(--text);color:var(--bg)}
+body[data-tab=search] .skinds{display:flex;align-self:center}
+body:not([data-tab=search]) #searchAlt,body[data-tab=search][data-sk]:not([data-sk=music]) :is(#choices,#setupNudge,#dcCats){display:none!important}
 #coBody h2{margin-top:22px}
 .cohead{display:flex;align-items:center;gap:12px;margin:6px 0}.cohead .brtitle{margin:0}
 .cohead .back.link{position:static;flex:none;width:44px;min-height:44px;margin:0;padding:0;justify-content:center;border-radius:50%;font-size:0}

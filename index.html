@@ -16,7 +16,7 @@
 <script>try{var _s=JSON.parse(localStorage.getItem("sr.settings")||"{}"),_t=_s.theme||"system";document.documentElement.dataset.theme=_t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=200">
+<link rel="stylesheet" href="style.css?v=201">
 </head>
 <body class="skin-radio">
 <div id="aura" aria-hidden="true"><img id="auraImg" alt=""></div>
@@ -31,6 +31,7 @@
   <main>
     <!-- HOME -->
     <section id="viewHome">
+      <div id="skinds" class="skinds" role="group" aria-label="What to search"><button type="button" data-sk="music" class="on" aria-pressed="true">Music</button><button type="button" data-sk="pod" aria-pressed="false">Podcasts</button><button type="button" data-sk="concerts" aria-pressed="false">Concerts</button></div>
       <form id="seedForm" autocomplete="off">
         <label for="seedInput">Search for a song, artist, genre or mood</label>
         <div class="row">
@@ -39,6 +40,7 @@
         </div>
       </form>
       <div id="choices" class="choices" hidden></div>
+      <div id="searchAlt" hidden></div>
       <div id="setupNudge" class="nudge" hidden>
         <strong>One-time setup (2 minutes):</strong> songs are found on YouTube using a free Google key.
         <button id="nudgeOpen" class="link">Open Settings</button>
@@ -67,7 +69,6 @@
       <div id="concerts">
         <div class="cohead"><button type="button" id="coBack" class="link back" aria-label="Back" hidden>Back</button>
         <h2 id="coTitle" class="brtitle">Full Concerts</h2></div>
-        <input id="coSearch" type="text" placeholder="Artists, venues, cities, years" aria-label="Search concerts" autocomplete="off" spellcheck="false">
         <div id="coBody"></div>
         <p class="hint">Some show dates come from <a href="https://www.setlist.fm/" target="_blank" rel="noopener">setlist.fm</a>. Artist photos from <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia</a>.</p>
       </div>
@@ -437,14 +438,14 @@
   </div>
 </dialog>
 
-<script src="radio-core.js?v=200"></script>
-<script src="playlist-io.js?v=200"></script>
-<script src="sync-config.js?v=200"></script>
-<script src="sync.js?v=200"></script>
-<script src="partner.js?v=200"></script>
-<script src="vimeo.js?v=200"></script>
-<script src="timeline.js?v=200"></script>
-<script src="fests.js?v=200"></script>
-<script src="app.js?v=200"></script>
+<script src="radio-core.js?v=201"></script>
+<script src="playlist-io.js?v=201"></script>
+<script src="sync-config.js?v=201"></script>
+<script src="sync.js?v=201"></script>
+<script src="partner.js?v=201"></script>
+<script src="vimeo.js?v=201"></script>
+<script src="timeline.js?v=201"></script>
+<script src="fests.js?v=201"></script>
+<script src="app.js?v=201"></script>
 </body>
 </html>
