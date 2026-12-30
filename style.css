@@ -390,7 +390,7 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .coall{padding-right:36px}
 #ctBody{touch-action:pan-y;min-height:50vh;overflow:hidden;padding-bottom:8px}
 .ctgrid{display:grid;gap:8px;margin:6px auto;max-width:560px}.ctgrid.y{max-width:760px}
-.ctgrid.y{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.ctgrid.y{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ctgrid.m{grid-template-columns:repeat(3,1fr)}
 .ctgrid.d{grid-template-columns:repeat(7,1fr);gap:5px}
 .ctgrid .cttile{width:auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) var(--heat),transparent);background:color-mix(in srgb,var(--accent) var(--heat),var(--panel2));color:var(--text);transition:transform .15s}
