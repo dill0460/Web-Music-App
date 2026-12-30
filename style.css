@@ -591,7 +591,7 @@ dialog{border-radius:26px}
 .cofilt[open]{flex-basis:100%}.cofilt .coseg{margin:8px 0 0}
 /* the logo and gear float in the corners and take no row of their own */
 .top{position:relative;z-index:5;height:0;padding:0;margin-top:calc(12px + env(safe-area-inset-top))}
-.top h1 a>:not(.logo){display:none}.top h1,.top #btnSettings{position:absolute;top:0}.top h1{left:0}.top #btnSettings{right:0}.top .logo{width:36px;height:36px}
+body:not([data-tab=home]) .top h1 a>:not(.logo){display:none}.top h1,.top #btnSettings{position:absolute;top:0}.top h1{left:0}.top #btnSettings{right:0}.top .logo{width:36px;height:36px}
 body .hometabs{margin:0 42px 18px}
 body[data-tab=search] #seedForm{padding:0 44px}body[data-tab=search] #seedForm label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body[data-tab=search] #discover .hometabs{margin:0}
@@ -611,5 +611,5 @@ body.skin-radio[data-tab=collection] .colhead{margin:0 46px 4px;gap:8px}
 }
 /* Home keeps the full header: logo, name and tagline */
 body[data-tab=home] .top{height:auto;margin-top:0;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
-body[data-tab=home] .top h1,body[data-tab=home] .top #btnSettings{position:static}body[data-tab=home] .top h1 a>:not(.logo){display:revert}body[data-tab=home] .top .logo{width:38px;height:38px}
+body[data-tab=home] .top h1,body[data-tab=home] .top #btnSettings{position:static}body[data-tab=home] .top .logo{width:38px;height:38px}
 body[data-tab=home] .hometabs{margin:4px 0 18px}body[data-tab=home] #setupNudge{margin-left:0;margin-right:0}body[data-tab=home] .back{margin-left:0}
