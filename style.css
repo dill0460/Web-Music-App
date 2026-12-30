@@ -361,6 +361,7 @@ body:not([data-tab=home]) #concerts,body:not([data-ht=concerts]) #concerts{displ
 .skinds button{background:none;font-size:.95rem;padding:8px 20px}.skinds button.on{background:var(--text);color:var(--bg)}
 body[data-tab=search] .skinds{display:flex;align-self:center}
 .skinds,#searchAlt{order:-3}
+#searchAlt .corow .copic{flex:none;width:clamp(112px,20vw,180px)}   /* .srow span would stretch the picture to half the row */
 @media (min-width:1040px){body[data-tab=search] #seedForm{margin-top:66px}}   /* the menu sits up there on wide screens */
 body:not([data-tab=search]) #searchAlt,body[data-tab=search][data-sk]:not([data-sk=music]) :is(#choices,#setupNudge,#dcCats){display:none!important}
 #coBody h2{margin-top:22px}
